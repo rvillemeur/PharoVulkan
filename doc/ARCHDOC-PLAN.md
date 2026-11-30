@@ -698,11 +698,76 @@ the six notes to the order a compile passes through them;
 rather than comparing two lists of names by hand, so a phase emitted with no note fails whichever
 side was forgotten.
 
-### 2.7 Closing the slice
+### 2.7 Closing the slice — done, 2026-11-30
 
 `run_critics` on every class the slice touched. MuTalk limited to those classes, against a clean
 Iceberg checkout, with the score recorded before and after the test review. Commit at each green
 step.
+
+#### What the unit came to
+
+Critics are clean on `PVCompileRecording`, `PVCompileRecordingTest`, `PVKernelCompiler`,
+`PVCompilerExamples`, `PVDocumentationExamples`, `PVCompilerArchitectureTest` and the
+`CompiledMethod` extension. `PVCompilerTest` still reports `ReExcessiveMethodsRule`, which it reported before this
+slice and which three more tests do not make worse.
+
+MuTalk needed a clean checkout and the checkout was not clean: `SpvValidator >> validate:` held an
+uncommitted change of `#trimmed` to `#trimBoth`, made before this slice. It was committed on its own
+as `28469ad` rather than folded into the slice, and nothing it answers changes.
+
+Two things about MuTalk itself are worth writing down, because both made the numbers lie:
+
+- **The default test selection reports healthy code as dead.** The coverage-based strategy gave
+  `PVCompileRecording` a score of 30 and left 42 mutants of `fixtureRowsOfTheClampKernel` alive,
+  including the one that empties the method. Emptying it by hand fails two tests at once, so the
+  mutants were never really evaluated against the tests that kill them.
+  `MTAllTestsMethodsRunningTestSelectionStrategy` gives 72 on the same code. Believe the second
+  number, and hand-stub before believing any low one.
+- **The default test filter drops the slowest tenth of the suite.** `MTAnalysis` builds a
+  `MTCompositeTestFilter` of `MTRedTestFilter` and an `MTTimeTestFilter` at the ninetieth
+  percentile. The Order tab's gate records a whole compile, so it is in that slowest tenth and was
+  filtered out — the three compiler methods scored 0 with every mutant alive. With
+  `testFilter: MTRedTestFilter new` they score 47. A test that is slow because it does the real work
+  is exactly the test a mutation run must keep.
+
+The scores, before and after the test review, both with all tests run against each mutant and the
+red-test filter alone:
+
+| Mutated | Before | After |
+|---|---|---|
+| `PVCompileRecording`, 453 mutants | 72 | 72 |
+| `recordedCompile`, `inspectorOrder:`, `inspectorOrderContext:` of `PVKernelCompiler`, 74 mutants | 47 | 82 |
+
+The review added four assertions and split one test in three. `verdictBetween:and:` is asked for all
+four of its answers by name, `shapeOf:` and `rowDescription:` for a collection, a plain object,
+nothing recognised and a missing row, and both tabs are read cell by cell through their own columns
+rather than by recomputing what the columns would say. `inspectorOrderContext:` is asked both ways.
+`PVCompileRecording` stays at 72 because its remaining survivors are the prose of the six phase
+notes — 77 of the 125 — which only pinning the text would kill, and pinning documentation prose in a
+test buys nothing. The rest are column widths.
+
+The stages themselves were not mutated. `PVSPIRVEmitter` alone is a thousand-mutant run against a
+suite that compiles kernels, the emission added to each stage is one message send that the
+words-equal gate already pins, and the plan's rule is that a mutation run says something about the
+work in hand or is not worth its time.
+
+Two gates of `PVCompilerArchitectureTest` pinned the compiler package at eight examples and are now
+pinned at nine, because `compilerOfTheClampKernelBeforeItRuns` is a second compiler: *Pipeline* with
+no state beside its stages and *Order* with a whole run, both one click away.
+
+Committed as `a813f1a`, with the plan, `doc/architecture.md` and `CLAUDE.md` in `19ba06c`.
+
+#### Where the slice leaves the suite
+
+| Suite | Tests |
+|---|---|
+| `PVCompilerTest` | 101 |
+| `PVCompileRecordingTest` | 8 |
+| `PVCompilerArchitectureTest` | 27 |
+| `PVArchitectureTest` | 29 |
+| `PharoVulkan-Compiler-Tests` | 114, one erroring on `spirv-val was not found on PATH` |
+| `PharoVulkan-Documentation-Tests` | 35 |
+| `PharoVulkan-Tests` | 49 |
 
 ## 5. Acceptance, per unit
 
