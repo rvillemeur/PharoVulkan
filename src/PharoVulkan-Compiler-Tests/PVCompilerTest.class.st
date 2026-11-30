@@ -1551,6 +1551,26 @@ PVCompilerTest >> testTheKernelSendGateSeesASelectorNoClassImplements [
 ]
 
 { #category : 'tests' }
+PVCompilerTest >> testTheOrderTabIsOfferedOnlyOnACompilerThatHoldsAMethod [
+	"A compiler holding no method has nothing to record, and recording one would raise rather
+	 than show a reader an empty table. So the tab is offered on a compiler that holds a method
+	 and withheld on one that does not, which is what the context method decides."
+
+	| empty loaded |
+	empty := StInspectionContext new
+		         inspectedObject: PVKernelCompiler new;
+		         yourself.
+	PVKernelCompiler new inspectorOrderContext: empty.
+	self deny: empty isActive.
+	loaded := StInspectionContext new
+		          inspectedObject: PVCompilerExamples compilerOfTheClampKernelBeforeItRuns;
+		          yourself.
+	PVCompilerExamples compilerOfTheClampKernelBeforeItRuns
+		inspectorOrderContext: loaded.
+	self assert: loaded isActive
+]
+
+{ #category : 'tests' }
 PVCompilerTest >> testTheOrderViewRecordsAFreshCompileAndLeavesTheInspectedCompilerAlone [
 	"The Order tab answers what a compile of this method did, in order. It records the run on a
 	 compiler of its own, so a reader who opens the tab on a compiler that has not run yet finds
@@ -1565,9 +1585,17 @@ PVCompilerTest >> testTheOrderViewRecordsAFreshCompileAndLeavesTheInspectedCompi
 	compiler method: (PVKernelExamples >> #clampNegatives:data:out:).
 	presenter := self presenterOf: #inspectorOrder: on: compiler.
 	self assert: presenter isNotNil.
-	presenter items do: [ :item |
-		presenter columns do: [ :column |
-			self assert: (column evaluation value: item) isNotNil ] ].
+	self
+		assert: (presenter columns collect: [ :each | each title ]) asArray
+		equals: #( '#' 'Phase' 'Produced' 'Emitted from' ).
+	presenter items doWithIndex: [ :step :index |
+		| cells |
+		cells := (presenter columns collect: [ :each |
+			          each evaluation value: step ]) asArray.
+		self assert: (cells at: 1) equals: index printString.
+		self assert: (cells at: 2) equals: step phase asString.
+		self deny: (cells at: 3) isEmpty.
+		self assert: ((cells at: 4) includesSubstring: '>>') ].
 	phases := (presenter items collect: [ :each | each phase ]) asArray.
 	self
 		assert: phases

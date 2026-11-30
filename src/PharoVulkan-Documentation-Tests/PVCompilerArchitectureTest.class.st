@@ -368,7 +368,7 @@ PVCompilerArchitectureTest >> testEveryExampleTheReadingRunsCanRun [
 	self
 		assert: (checker brokenExamples collect: [ :each | each explanation ]) asArray
 		equals: #( ).
-	self assert: checker sampleInstances size equals: 8
+	self assert: checker sampleInstances size equals: 9
 ]
 
 { #category : 'tests' }
@@ -603,12 +603,13 @@ PVCompilerArchitectureTest >> testTheSampleInstancesOfTheCompilerPackageHoldWhat
 	self
 		assert: ((checker sampleInstances collect: [ :each | each class name ]) asSortedCollection
 			 collect: [ :each | each asString ]) asArray
-		equals: #( 'PVBlockSimulation' 'PVKernelCompiler' 'PVNestedLoopNode' 'PVSelectionNode'
+		equals: #( 'PVBlockSimulation' 'PVKernelCompiler' 'PVKernelCompiler'
+			   'PVNestedLoopNode' 'PVSelectionNode'
 			   'PVSelectorMapping' 'PVSelectorTable' 'PVStructuredCFGRecognizer'
 			   'PVTypeInferencer' ).
 	declaring := checker sampleInstances select: [ :each |
 		             (ArchDocRelation declaredBy: each class) isNotEmpty ].
-	self assert: declaring size equals: 7.
+	self assert: declaring size equals: 8.
 	self
 		assert: (checker sampleInstanceViolations collect: [ :each | each explanation ]) asArray
 		equals: #( )

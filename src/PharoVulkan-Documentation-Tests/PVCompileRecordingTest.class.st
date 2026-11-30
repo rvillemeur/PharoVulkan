@@ -65,6 +65,32 @@ PVCompileRecordingTest >> testACompileRecordedNowAnswersTheRowsTheFixturePins [
 ]
 
 { #category : 'tests' }
+PVCompileRecordingTest >> testARowSaysItsPhaseAndTheShapeOfWhatTheStageProduced [
+	"A row is a phase and a shape, and the shape is what a fixture can pin: a count and a class
+	 name for anything that holds things, a class name alone for anything that does not, and a
+	 plain sentence for the recogniser answering nothing. Both are read by the Fixture tab as one
+	 line of text, and a missing row reads as a dash rather than as an empty line."
+
+	self
+		assert: (PVCompileRecording shapeOf: (Array new: 4))
+		equals: '4 Array'.
+	self
+		assert: (PVCompileRecording shapeOf: Dictionary new)
+		equals: '0 Dictionary'.
+	self
+		assert: (PVCompileRecording shapeOf: 3 / 4)
+		equals: 'Fraction'.
+	self
+		assert: (PVCompileRecording shapeOf: nil)
+		equals: 'nothing recognised'.
+	self
+		assert:
+			(PVCompileRecording rowDescription: #( #blocksBuilt '4 Array' ))
+		equals: 'blocksBuilt · 4 Array'.
+	self assert: (PVCompileRecording rowDescription: nil) equals: '—'
+]
+
+{ #category : 'tests' }
 PVCompileRecordingTest >> testEveryStepOfARecordedCompileLandsOnADocumentedPhase [
 	"AlgoTrace answers the phases a trace used that nobody documented. A stage renamed in the
 	 compiler, or a new stage added to the route, shows up there — and in a reader's inspector as
@@ -97,31 +123,99 @@ PVCompileRecordingTest >> testTheDeclaredPhasesAreTheStagesOfTheRouteInOrder [
 ]
 
 { #category : 'tests' }
+PVCompileRecordingTest >> testTheFixtureTabShowsThePinnedRowsBesideTheRowsOfARecordingMadeNow [
+	"The cells are read, not recomputed: one line per pinned row, the pinned description beside
+	 the description of what the compile answers now, and 'same' in the verdict of every line
+	 while the fixture still describes the compiler."
+
+	| presenter |
+	presenter := self presenterOf: #inspectorFixture: on: self recordingOfTheClampKernel.
+	self
+		assert: (presenter columns collect: [ :each | each title ]) asArray
+		equals: #( '#' 'Pinned' 'Now' 'Verdict' ).
+	self
+		assert: presenter items size
+		equals: PVCompileRecording fixtureRowsOfTheClampKernel size.
+	presenter items doWithIndex: [ :line :index |
+		| cells |
+		cells := (presenter columns collect: [ :each |
+			          each evaluation value: line ]) asArray.
+		self assert: (cells at: 1) equals: index printString.
+		self assert: (cells at: 2) equals: (cells at: 3).
+		self assert: (cells at: 4) equals: 'same' ]
+]
+
+{ #category : 'tests' }
+PVCompileRecordingTest >> testTheRouteTabNamesEachStepItsPhaseAndTheProseDeclaredForIt [
+	"One line per step of the recording, numbered as the trace numbers them, carrying the phase
+	 the stage emitted and the prose declared for that phase. The prose is what makes the tab
+	 worth opening, so an empty cell in the last column is a fault."
+
+	| presenter |
+	presenter := self presenterOf: #inspectorRoute: on: self recordingOfTheClampKernel.
+	self
+		assert: (presenter columns collect: [ :each | each title ]) asArray
+		equals: #( '#' 'Phase' 'Produced' 'What it is' ).
+	presenter items doWithIndex: [ :step :index |
+		| cells |
+		cells := (presenter columns collect: [ :each |
+			          each evaluation value: step ]) asArray.
+		self assert: (cells at: 1) equals: index printString.
+		self assert: (cells at: 2) equals: step phase asString.
+		self deny: (cells at: 4) isEmpty ]
+]
+
+{ #category : 'tests' }
+PVCompileRecordingTest >> testTheVerdictOfTwoRowsSaysWhichWayTheyDiffer [
+	"The Fixture tab is only worth reading if the verdict in its last column is exact. A row the
+	 fixture pins and the compile no longer produces is 'gone'; a row the compile produces and
+	 the fixture does not pin is 'new'; two rows that differ at all are 'changed'; and only two
+	 equal rows are 'same'. Mutation testing said so: every one of these four answers can be
+	 turned into another without a test noticing until they are asked for by name."
+
+	| pinned |
+	pinned := #( #blocksBuilt '4 Array' ).
+	self
+		assert: (PVCompileRecording verdictBetween: pinned and: nil)
+		equals: 'gone'.
+	self
+		assert: (PVCompileRecording verdictBetween: nil and: pinned)
+		equals: 'new'.
+	self
+		assert: (PVCompileRecording verdictBetween: pinned and: pinned copy)
+		equals: 'same'.
+	self
+		assert:
+			(PVCompileRecording
+				 verdictBetween: pinned
+				 and: #( #blocksBuilt '5 Array' ))
+		equals: 'changed'.
+	self
+		assert:
+			(PVCompileRecording
+				 verdictBetween: pinned
+				 and: #( #structureRecognised '4 Array' ))
+		equals: 'changed'
+]
+
+{ #category : 'tests' }
 PVCompileRecordingTest >> testTheViewsOfARecordingBuildAndSayWhatTheFixturePins [
 	"A view is refused at the point a reader opens the object when it does not take the
 	 presenter builder, so both views are built here through an inspection context. The column
 	 blocks only run per drawn row, so each one is sent a row by hand — a view that builds and
-	 then raises on the first row would otherwise pass."
+	 then raises on the first row would otherwise pass. What the cells say is read by the two
+	 tests beside this one."
 
-	| recording |
-	recording := self recordingOfTheClampKernel.
 	#( #inspectorRoute: #inspectorFixture: ) do: [ :selector |
 		| presenter |
-		presenter := [ self presenterOf: selector on: recording ]
+		presenter := [ self presenterOf: selector on: self recordingOfTheClampKernel ]
 			             on: Error
 			             do: [ :error |
 			             self fail:
 					             selector , ' raised ' , error messageText asString ].
 		self assert: presenter isNotNil.
+		self deny: presenter items isEmpty.
 		presenter items do: [ :item |
 			presenter columns do: [ :column |
-				self assert: (column evaluation value: item) isNotNil ] ] ].
-	self
-		assert: ((self presenterOf: #inspectorFixture: on: recording) items
-				 collect: [ :each |
-					 PVCompileRecording
-						 verdictBetween: (each at: 2)
-						 and: (each at: 3) ]) asArray
-		equals: ((1 to: PVCompileRecording fixtureRowsOfTheClampKernel size)
-				 collect: [ :each | 'same' ]) asArray
+				self assert: (column evaluation value: item) isNotNil ] ] ]
 ]
