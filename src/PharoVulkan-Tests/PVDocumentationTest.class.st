@@ -151,11 +151,13 @@ PVDocumentationTest >> behaviourNamedBy: aString [
 	| isClassSide name class |
 	isClassSide := aString endsWith: self classSideSuffix.
 	name := isClassSide
-		ifTrue: [ (aString allButLast: self classSideSuffix size) trimmed ]
-		ifFalse: [ aString trimmed ].
+		        ifTrue: [ (aString allButLast: self classSideSuffix size) trimBoth ]
+		        ifFalse: [ aString trimBoth ].
 	class := Smalltalk at: name asSymbol ifAbsent: [ ^ nil ].
 	class isBehavior ifFalse: [ ^ nil ].
-	^ isClassSide ifTrue: [ class class ] ifFalse: [ class ]
+	^ isClassSide
+		  ifTrue: [ class class ]
+		  ifFalse: [ class ]
 ]
 
 { #category : 'private - constants' }
@@ -215,7 +217,7 @@ PVDocumentationTest >> isImplementedMethodToken: aToken [
 	index = 0 ifTrue: [ ^ false ].
 	behaviour := self behaviourNamedBy: (aToken first: index - 1).
 	behaviour ifNil: [ ^ false ].
-	selector := (aToken allButFirst: index - 1 + separator size) trimmed.
+	selector := (aToken allButFirst: index - 1 + separator size) trimBoth.
 	^ behaviour canUnderstand: selector asSymbol
 ]
 

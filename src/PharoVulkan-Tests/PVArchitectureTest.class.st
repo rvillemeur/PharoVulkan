@@ -19,12 +19,17 @@ Class {
 	#tag : 'Tests'
 }
 
-{ #category : 'dependencies' }
+{ #category : 'declaring' }
 PVArchitectureTest class >> allowedDependencies [
 	"The outgoing package references each package of this project may make, keyed by package
 	 name. This table is the agreement: a package missing from it is one nobody has placed in
 	 the layering, and an edge missing from a set is a dependency nobody has agreed to. The
-	 tests below fail on either, so adding a dependency means stating it here first."
+	 tests below fail on either, so adding a dependency means stating it here first.
+
+	 Only this project's own packages appear. The two external documentation libraries are
+	 bounded by CLAUDE.md and by the baseline: ArchDoc is reachable from
+	 PharoVulkan-Documentation alone, and AlgoTrace-Core will be named by PharoVulkan-Compiler
+	 when the compile route is recorded."
 
 	^ Dictionary newFrom: {
 		  'PharoVulkan-Bindings' -> #( 'PharoVulkan-Inspector' ).
@@ -43,6 +48,13 @@ PVArchitectureTest class >> allowedDependencies [
 			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Inspector'
 			   'PharoVulkan-SPIRV' ).
 		  'PharoVulkan-Generator' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-SPIRV' ).
+		  "The documentation of this project, read by ArchDoc. It names no package of ours:
+		   a component map names its classes as symbols and a relation is declared as a
+		   pragma, both of which are literals, so the documented packages pay nothing and
+		   this one points at nothing of theirs."
+		  'PharoVulkan-Documentation' -> #(  ).
+		  'PharoVulkan-Documentation-Tests' -> #( 'PharoVulkan-Documentation'
+			   'PharoVulkan-Examples' ).
 		  'PharoVulkan-Examples' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
 			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Graphics'
 			   'PharoVulkan-Inspector' 'PharoVulkan-SPIRV' ).
@@ -375,6 +387,26 @@ PVArchitectureTest >> testSpirvTestsStayInsideTheirAllowedDependencies [
 PVArchitectureTest >> testTheAggregateTestPackageStaysInsideItsAllowedDependencies [
 
 	self assertEdgesOfPackageNamed: 'PharoVulkan-Tests'
+]
+
+{ #category : 'tests' }
+PVArchitectureTest >> testTheDocumentationPackageStaysInsideItsAllowedDependencies [
+	"Its allowed set is empty, which is the whole point of the declaration form: a component map
+	 names its classes as symbols and a relation is declared as a pragma, so this package points
+	 at no class of the project it documents. That emptiness is also what keeps the documentation
+	 group loadable on a machine with no libvulkan.so.1 — a reference to a driver class would
+	 show up here as a stray edge to PharoVulkan-Core or PharoVulkan-Bindings."
+
+	self assertEdgesOfPackageNamed: 'PharoVulkan-Documentation'
+]
+
+{ #category : 'tests' }
+PVArchitectureTest >> testTheDocumentationTestsStayInsideTheirAllowedDependencies [
+	"The tests of the declarations read the declaration class and ask ArchDoc's own checker what
+	 it finds. They name no Vulkan class either: the classes they are about are reached through
+	 the package organiser and through the pragmas, by name."
+
+	self assertEdgesOfPackageNamed: 'PharoVulkan-Documentation-Tests'
 ]
 
 { #category : 'tests - layering' }

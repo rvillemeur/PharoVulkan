@@ -32,6 +32,13 @@ BaselineOfPharoVulkan >> baseline: spec [
 	 neither. PharoVulkan-Examples requires all six code packages rather than Graphics alone,
 	 because there is an example class for each of them; Graphics would pull the others in anyway,
 	 but then the declaration would stop saying what the package reaches."
+
+	"PharoVulkan-Documentation holds this project's declarations to ArchDoc, which reads them and
+	 draws them. It is the one package that requires an external project, and it is in the
+	 'documentation' group and in no other group — not in 'default' and not in 'tests' — so a
+	 load of the bindings, the compiler or the whole project fetches nothing from outside. The
+	 bound on that exception is written down in CLAUDE.md."
+
 	"There is one test package per code package that has tests, named for the package it covers
 	 and ending in -Tests, which is the convention Pharo's own tools and critics expect. Each
 	 requires the package it covers and whatever else its tests build on, which for most of them
@@ -45,6 +52,9 @@ BaselineOfPharoVulkan >> baseline: spec [
 
 	<baseline>
 	spec for: #common do: [
+		spec
+			baseline: 'ArchDoc'
+			with: [ spec repository: 'github://rvillemeur/ArchDoc:main/src' ].
 		spec
 			package: 'PharoVulkan-Inspector';
 			package: 'PharoVulkan-Bindings'
@@ -73,6 +83,10 @@ BaselineOfPharoVulkan >> baseline: spec [
 			package: 'PharoVulkan-Generator'
 			with: [
 				spec requires: #( 'PharoVulkan-SPIRV' 'PharoVulkan-Bindings' ) ];
+			package: 'PharoVulkan-Documentation'
+			with: [ spec requires: #( 'ArchDoc' ) ];
+			package: 'PharoVulkan-Documentation-Tests'
+			with: [ spec requires: #( 'PharoVulkan-Documentation' 'PharoVulkan-Examples' ) ];
 			package: 'PharoVulkan-Examples'
 			with: [
 				spec requires:
@@ -126,6 +140,9 @@ BaselineOfPharoVulkan >> baseline: spec [
 			group: 'core' with: #( 'PharoVulkan-Core' );
 			group: 'compute' with: #( 'PharoVulkan-Compute' );
 			group: 'graphics' with: #( 'PharoVulkan-Graphics' );
+			group: 'documentation'
+			with:
+				#( 'PharoVulkan-Documentation' 'PharoVulkan-Documentation-Tests' );
 			group: 'default'
 			with:
 				#( 'PharoVulkan-Bindings' 'PharoVulkan-Core' 'PharoVulkan-Compute'

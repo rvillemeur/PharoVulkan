@@ -138,9 +138,23 @@ These are hard constraints — not suggestions.
   Every extension method must carry a comment naming the target class and
   the reason the extension is here rather than upstream.
   When in doubt, subclass over extending.
-- **No third-party Pharo packages.** System libraries (`libvulkan.so.1`,
-  `libSDL2.so`) are acceptable. Pharo packages from external repositories
-  are not.
+- **No third-party Pharo packages in the Vulkan code.** System libraries
+  (`libvulkan.so.1`, `libSDL2.so`) are acceptable. Pharo packages from external
+  repositories are not — with one exception, decided on 2026-11-30 and bounded
+  here: the two documentation libraries, `ArchDoc` and `AlgoTrace`.
+  - `ArchDoc` is reachable from `PharoVulkan-Documentation` alone, which is in
+    the `documentation` group and in no other. A load of `bindings`, `spirv`,
+    `compiler`, `core`, `compute`, `graphics` or `default` fetches nothing new.
+  - `AlgoTrace-Core` is named by `PharoVulkan-Compiler`, so a load of
+    `compiler` or `default` does fetch it. That is the cost of recording the
+    compile route from the inside: the seven stages emit named phases carrying
+    the data each one produced, which a MetaLink crossing cannot. The package
+    names no user-interface class, so the groups still load in an image with no
+    Spec and no `libvulkan.so.1`.
+  - Nothing else. A third external package needs this bullet changed again, and
+    neither library may be named by `PharoVulkan-Bindings`, `-SPIRV`, `-Core`,
+    `-Compute`, `-Graphics` or `-Generator`. `PVArchitectureTest class >>
+    allowedDependencies` is what holds that, not this file.
 
 ## Key design decisions (frozen)
 

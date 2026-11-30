@@ -1,0 +1,277 @@
+# ArchDoc and AlgoTrace on the compile route
+
+Written on 2026-11-30, after the interview that settled it.
+
+This plan documents **the compile route** of PharoVulkan with the two documentation libraries the
+font route proved: [ArchDoc](https://github.com/rvillemeur/ArchDoc), which answers *which object
+holds which*, and [AlgoTrace](https://github.com/rvillemeur/AlgoTrace), which answers *what happened
+in what order*.
+
+The subject is `PharoVulkan-Compiler`: the seven stages that turn a Pharo method into SPIR-V words.
+No device, no window, no uFFI. The `compiler` baseline group loads in an image with no
+`libvulkan.so.1`, so every artefact of this plan can be built and read on a machine with no Vulkan
+driver, and nothing here can take the image down.
+
+## 1. The decisions, settled on 2026-11-30
+
+| # | Decision |
+|---|---|
+| 1 | The subject is the compile route — `PharoVulkan-Compiler` and, in a later slice, `PharoVulkan-SPIRV`. Not the device, not the graphics path. |
+| 2 | Two slices, in this order: the ArchDoc declarations first, the AlgoTrace recording second. A reader needs the map before the route. |
+| 3 | New packages `PharoVulkan-Documentation` and `PharoVulkan-Documentation-Tests`, and a `documentation` baseline group. The examples go in the existing `PharoVulkan-Examples`, which already reaches every code package, so no new edge appears in the dependency table for them. |
+| 4 | The four project-wide tabs on Pharo's `Package` are pulled up into ArchDoc, and each project declares itself. Done first, in ArchDoc, with VectorGraphics migrated onto it before PharoVulkan declares anything. |
+| 5 | The declaration is an abstract `ArchDocProject` in `ArchDoc-Core` with a class-side `packagePrefix`, found through `allSubclasses`. `VGDocumentation` and a new `PVDocumentation` subclass it. Tab titles and order unchanged. |
+| 6 | The move is split by what each tab needs: *Neighbours*, *Components* and *Architecture* into `ArchDoc-Roassal`; *Where to start* and the three gate methods into `ArchDoc-Core`. |
+| 7 | Slice one declares `PharoVulkan-Compiler` alone, one commit per package tag. `PharoVulkan-SPIRV` is a later slice; until then the *Neighbours* tab draws an edge to a package with no pictures behind it, and this plan says so rather than hiding it. |
+| 8 | The components of the compiler are six, named for a reader's question and not derived from the package tags. `PVSpirvValidator` is deliberately left out, and the coverage finding states it. |
+| 9 | Slice two records through **emission lines** in the stage classes, not through MetaLinks. We own this code, a phase carries data a crossing cannot, and the emission half of AlgoTrace has no sender outside its own packages yet. |
+
+### What this plan does not build
+
+- No `ArchDoc-Bloc` and no `AlgoTrace-Bloc`: `aBuilder newRoassal` and the inspector tables already
+  draw the picture, and a player is a second renderer of it.
+- No declarations in `PharoVulkan-SPIRV` or `PharoVulkan-Bindings` in slice one.
+- No device route, no graphics route, no window.
+- No Mermaid or SVG export: nothing outside the image has to read these diagrams yet.
+
+## 2. Slice zero — ArchDoc first (done, 2026-11-30)
+
+Slice zero is in the ArchDoc repository, and it is written up there as Phase D of
+`doc/ALTITUDE-PLAN.md`. It had to happen before this project could declare anything.
+
+The obstacle was arithmetic, not effort. The four tabs lived on Pharo's own `Package` class as
+extension methods of `VectorGraphics-Documentation`, and `BaselineOfVectorGraphics` pins
+PharoVulkan, so both projects live in one image. A method on `Package` exists once in that image: a
+second project defining `Package >> inspectionArchitecture:` would not duplicate the tab, it would
+collide with it, and the gate of whichever package loaded last would answer for the other project's
+packages.
+
+| Unit | What |
+|---|---|
+| D1 | `ArchDocProject` in `ArchDoc-Core`: class-side `packagePrefix`, `projects` (longest prefix first), `claiming:`, `declarationRoot`, `claimedPackageNames`, and a *Declared projects* view |
+| D2 | `isDocumentedByThisProject`, `archDocProject`, `archDocComponentMap` moved to `ArchDoc-Core`, gated on a declared project |
+| D3 | `Package >> inspectionWhereToStart:` and its context moved to `ArchDoc-Core` |
+| D4 | *Neighbours*, *Components*, *Architecture* and their contexts moved to `ArchDoc-Roassal` |
+| D5 | `VGDocumentation` subclasses `ArchDocProject`; its seven `Package` extensions are gone; `VGFontArchitectureTest >> testThisProjectDeclaresItselfToArchDoc` pins the declaration |
+| D6 | Two gates of ArchDoc's own suite widened to accept a class-side view and an example that answers a class |
+
+Green at the end: `ArchDoc-Tests` 120, `VectorGraphics-Documentation-Tests` 29,
+`VGArchitectureTest` 79.
+
+## 3. Slice one — the map of the compile route
+
+### 1.1 The project declares itself — done, 2026-11-30
+
+- `PharoVulkan-Documentation` and `PharoVulkan-Documentation-Tests` packages.
+- `PVDocumentation`, an `ArchDocProject` subclass answering `'PharoVulkan'`.
+- Two rows in `PVArchitectureTest class >> allowedDependencies`, and the two packages plus a
+  `documentation` group in `BaselineOfPharoVulkan`, with ArchDoc pinned at
+  `github://rvillemeur/ArchDoc:main/src` loading `default`.
+- First failing test: `PVDocumentationTest >> testThisProjectDeclaresItselfToArchDoc`, the shape
+  `VGFontArchitectureTest` now has — nothing references the declaration, so a test has to pin it.
+
+The `documentation` group must stay loadable with no `libvulkan.so.1`, like the `compiler` group.
+Nothing in `PharoVulkan-Documentation` may name a driver class, and the edge test of that package is
+what holds it: its allowed set is empty, so a reference to `PharoVulkan-Core` or
+`PharoVulkan-Bindings` fails as a stray edge.
+
+What it came to: `PVDocumentation` with `packagePrefix`, a *Claimed packages* view of what the
+declaration buys, `PVDocumentationExamples` in `PharoVulkan-Examples` reaching its objects through
+the package organiser so that package still loads without ArchDoc, and
+`PVCompilerArchitectureTest` with three tests. Two edge tests were added to `PVArchitectureTest`,
+which is 25 green; `PharoVulkan-Tests` is 44. `PharoVulkan-Documentation-Tests` requires
+`PharoVulkan-Examples`, because the example is exercised there and not in the package that holds it.
+
+ArchDoc changed once in this unit: `ArchDocProject class >> inspectorDeclaredProjectsContext:` now
+holds the *Declared projects* table to the root of the declaration hierarchy. Inherited, the table
+answered the same rows on every project's own declaration and crowded out the view that project
+wrote about itself. `ArchDoc-Tests` is 121.
+
+### 1.2 The declarations, one commit per tag
+
+A relation is declared as a pragma on the reader of the instance variable: `archRelation:to:`,
+`archRelation:to:opposite:`, `archCache:to:` or `archCache:to:opposite:`. A pragma is a literal, so
+the declaring package pays no dependency for it.
+
+`PharoVulkan-Compiler` holds 83 instance variables. 73 have a unary reader and take a pragma. The
+other 10 take a class-side declaration table, `archClassRelations`, which is the form the font route
+used for exactly this case:
+
+`PVStackSimulator>>handlers`, `PVTypeAnnotation>>shaderKind`, `PVBytecodeDecoder>>currentPc`,
+`PVBytecodeDecoder>>startPc`, `PVKernelCompiler>>regOps`, `PVKernelCompiler>>blocks`,
+`PVSpirvValidator>>output`, `PVSPIRVEmitter>>isVoidMain`, `PVSPIRVEmitter>>demandBuiltIns`,
+`PVSPIRVEmitter>>sharedVariables`.
+
+No accessor is added for the sake of a declaration. An instance variable that deliberately has no
+reader keeps none; the table says what it holds.
+
+One commit per package tag, in this order — `Pipeline` (7 classes), `Bytecode` (2), `Registers` (3),
+`Graph` (4), `Annotations` (3), `Selectors` (2), `Types` (2), `Validation` (1). A holding that is a
+cache, not a structural relation, is declared with `archCache:to:`: a cache's absence in a live
+object is not a finding, a relation's is.
+
+### 1.3 The component map
+
+`PVCompilerRouteMap`, an `ArchDocComponentMap` subclass claiming `PharoVulkan-Compiler`, with six
+components named for the question a reader arrives with. The classes are the whole package, checked
+against it:
+
+| Component | Classes |
+|---|---|
+| The seven stages | `PVKernelCompiler`, `PVBytecodeDecoder`, `PVCFGBuilder`, `PVStackSimulator`, `PVStructuredCFGRecognizer`, `PVTypeInferencer`, `PVSPIRVEmitter` |
+| What the method says it is | `PVTypeAnnotation`, `PVParamAnnotation`, `PVOutputAnnotation` |
+| The bytecode as read | `PVBytecodeBlock`, `PVBytecodeOp` |
+| The register model | `PVRegisterOp`, `PVBlockSimulation`, `PVBlockSimulator` |
+| The structured graph | `PVStructuredNode`, `PVLoopNode`, `PVNestedLoopNode`, `PVSelectionNode` |
+| What a selector means on the GPU | `PVSelectorTable`, `PVSelectorMapping`, `PVVec3`, `PVWorkItem` |
+
+That is 23 of the 24 classes of the package. `PVSpirvValidator` is claimed by no component on
+purpose: it drives the external `spirv-val` binary and is not a stage of the route. The map's
+`inspectionCoverage:` finding reports it as unmapped, which is the honest way to leave something
+out — a reader sees the omission and its reason rather than a complete-looking picture.
+
+`ManifestPharoVulkanCompiler` is left out as every manifest is: it is Pharo's own declaration
+object.
+
+### 1.4 The entry points
+
+`ManifestPharoVulkanCompiler class >> archDocEntryPoints`, answering the classes a newcomer reads
+first, in order: `PVKernelCompiler`, then `PVBytecodeDecoder`, then `PVSPIRVEmitter`. The
+*Where to start* tab puts them at the head of its table and marks them `declared`, so a reader can
+tell a row the author chose from a row the score chose.
+
+### 1.5 The architecture test
+
+`PVCompilerArchitectureTest` in `PharoVulkan-Documentation-Tests`, asking the checker rather than
+restating it:
+
+1. the checker's findings over `PharoVulkan-Compiler` are empty;
+2. every declaration resolves to a class the image holds;
+3. every declared opposite is reciprocal;
+4. every class of the package that holds state is claimed by exactly one component, apart from the
+   one deliberate omission, which is asserted by name;
+5. every name in `archDocEntryPoints` is a class of the package;
+6. the sample instances of the package do not contradict their own declarations.
+
+### 1.6 The examples
+
+`PVDocumentationExamples` in the existing `PharoVulkan-Examples`: one class-side
+`<sampleInstance>` per documentation object — the component map, the project model of PharoVulkan,
+the checker over the compiler package. Each rebuilds its object every call and asserts nothing.
+
+### 1.7 The prose that points at the tabs
+
+`doc/architecture.md` gains a short paragraph saying that the compiler package answers four tabs in
+the inspector, and `CLAUDE.md` gains the two new package rows in its table. Neither restates what
+the tabs draw: a diagram written out in Markdown is the drift this whole route exists to avoid.
+
+## 4. Slice two — the order of a compile
+
+### 2.1 The dependency, stated before it is made
+
+`PharoVulkan-Compiler -> 'AlgoTrace-Core'` in `PVArchitectureTest class >> allowedDependencies`, and
+AlgoTrace pinned in `BaselineOfPharoVulkan` at `github://rvillemeur/AlgoTrace:main/src` loading
+`core`, in the commit that first needs it.
+
+This is the cost of the emission route, and it is paid by every image that loads the `compiler`
+group. It is worth saying plainly: seven production classes change for documentation's sake, and the
+project's own rule is that image code changes only for a real bug.
+
+It also needed the hard constraint in `CLAUDE.md` amended. That rule read "no third-party Pharo
+packages" with no exception, and ArchDoc and AlgoTrace are exactly that. The rule was written to
+keep the bindings dependency-free, not to rule out documenting the compiler, so on 2026-11-30 it was
+amended rather than worked around: the exception is these two libraries and nothing else, ArchDoc is
+reachable from `PharoVulkan-Documentation` alone, and none of `-Bindings`, `-SPIRV`, `-Core`,
+`-Compute`, `-Graphics` or `-Generator` may name either library. `AlgoTrace-Core` names no
+user-interface class, so the `compiler` group still loads in an image with no Spec and no Vulkan
+driver. `PVArchitectureTest class >> allowedDependencies` is what holds the boundary; `CLAUDE.md`
+only states it.
+
+### 2.2 Emission through the dynamic variable, not an instance variable
+
+The stages are sent class-side — `PVBytecodeDecoder decode:`, `PVStackSimulator
+simulate:paramCount:`, `PVCFGBuilder buildBytecodeBlocks:` — and hold no tracer to send `phase:` to.
+So the emission reads `AlgoCurrentTracer`, the dynamic variable, which is a null-object tracer unless
+a recording is running. `PVKernelCompiler` wraps the compile in the recording, and no stage takes a
+new parameter.
+
+### 2.3 The phases
+
+One `within:data:do:` per stage, with the data the stage produced:
+
+| Phase | Data |
+|---|---|
+| `#bytecodeDecoded` | the bytecode operations |
+| `#registersSimulated` | the register operations |
+| `#typesInferred` | the type map |
+| `#blocksBuilt` | the basic blocks |
+| `#structureRecognised` | the structured nodes |
+| `#instructionsEmitted` | the SPIR-V words |
+
+### 2.4 The recorded run, kept as a fixture
+
+`PVCompileRecording` in `PharoVulkan-Documentation`: the declared phase list, a note for each, and
+the fixture rows of one real compile. The run is
+`PVCompilerExamples class >> compilerOfTheClampKernel` —
+`PVKernelCompiler new; method: (PVKernelExamples >> #clampNegatives:data:out:); compile` — which
+crosses all seven stages: `decode` runs five of them and the compute target runs the recogniser and
+the emitter. It needs no device.
+
+A reader of the documentation instruments nothing: the fixture is what the tab reads.
+
+### 2.5 The tab
+
+An *Order* tab on `PVKernelCompiler`, beside the *Pipeline* tab that already reads the seven stages
+out of the syntax tree of `decode`. *Pipeline* says what the stages are; *Order* says what they did,
+in order, with what each one produced and the source line that emitted it.
+
+### 2.6 The gate
+
+Two assertions, both cheap and both device-free, so they stay in the normal suite:
+
+1. the run recorded again equals the fixture, row for row — a stage that stops emitting, or emits in
+   a new order, fails here;
+2. the SPIR-V words emitted with recording on equal the words emitted with it off — the
+   documentation may not change what the compiler produces.
+
+### 2.7 Closing the slice
+
+`run_critics` on every class the slice touched. MuTalk limited to those classes, against a clean
+Iceberg checkout, with the score recorded before and after the test review. Commit at each green
+step.
+
+## 5. Acceptance, per unit
+
+No unit is done until all of this holds — the five artefacts of the project's cycle, plus the two
+gates that make them loadable:
+
+1. the failing test was written first and was seen to fail;
+2. the smallest code that passes it is in the image, and the suite is green;
+3. the duplication the green step introduced is gone, and the names say what the code means;
+4. a class-side `<sampleInstance>` example exists in `PharoVulkan-Examples`, rebuilding its object
+   every call, asserting nothing, runnable with one click;
+5. a custom `inspector<Name>: aBuilder` view exists, taking the builder, mutating nothing, asking
+   the real rule rather than restating it;
+6. `run_critics` is clean on every class the unit touched;
+7. the dependency the unit introduced is in `allowedDependencies` and in the baseline, in the same
+   commit;
+8. the `documentation` group still loads in an image with no `libvulkan.so.1`.
+
+`PharoVulkan-Documentation-Tests` and `PVArchitectureTest` must be green at the end of every unit,
+and `ArchDoc-Tests` at the end of any unit that touches ArchDoc.
+
+The aggregate PharoVulkan suite is never run in the image: the device test classes run alone and
+forked, after a commit.
+
+## 6. Deferred, with the condition that would start it
+
+- **`PharoVulkan-SPIRV` declarations.** The next slice after this one. 67 instance variables, 53
+  with a reader, 14 without; the `Constants` tag is 12 classes that hold no state at all, so there
+  is nothing to declare there. Start it when the compiler map has been read and found useful.
+- **`PharoVulkan-Bindings`.** 146 classes of generated uFFI structures. Start it only if a reader
+  asks for it: a declaration per generated class is a maintenance cost the generator would have to
+  carry.
+- **The graphics and device route.** Needs a driver, opens windows, and has taken the image down
+  before. Document it only with a recording made outside the suite.
+- **A second recorded run** — the tiled matmul, which has loops the clamp kernel has not. Start it
+  when the clamp recording proves too thin to explain the recogniser.
