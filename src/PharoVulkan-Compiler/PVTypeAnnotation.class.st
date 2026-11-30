@@ -124,7 +124,12 @@ PVTypeAnnotation >> localSize: anArray [
 ]
 
 { #category : 'accessing' }
-PVTypeAnnotation >> outputs [ ^ outputs
+PVTypeAnnotation >> outputs [
+	"One annotation per output the method declares. A compute kernel declares none and writes
+	 through its buffers instead, so this is empty far more often than not."
+
+	<archRelation: #many to: #PVOutputAnnotation>
+	^ outputs
 ]
 
 { #category : 'accessing' }
@@ -144,7 +149,10 @@ PVTypeAnnotation >> paramTempDefs [
 
 { #category : 'accessing' }
 PVTypeAnnotation >> params [
-^ params
+	"One annotation per parameter the method declares, in the order of the parameters."
+
+	<archRelation: #many to: #PVParamAnnotation>
+	^ params
 ]
 
 { #category : 'accessing' }

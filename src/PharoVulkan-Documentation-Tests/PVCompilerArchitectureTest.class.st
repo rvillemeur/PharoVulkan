@@ -6,6 +6,25 @@ Class {
 }
 
 { #category : 'declaring' }
+PVCompilerArchitectureTest class >> annotationDeclarations [
+	"What the method's own pragmas, read into objects, hold: the class, the role, the
+	 multiplicity and the target.
+
+	 An annotation of a method holds one object per declared parameter and one per declared
+	 output. A compute kernel declares no output, so outputs is a structural holding of many
+	 that is legitimately empty; that is no finding, because a holding of many may hold none.
+
+	 Left undeclared: whether the method is meant for the GPU, which kind of shader it is, the
+	 workgroup size, and the kind, the type, the name, the count, the location and the built-in
+	 number of a parameter or an output. Those are booleans, symbols and integers read out of
+	 the pragmas."
+
+	^ #(
+		   #( #PVTypeAnnotation #params #many #PVParamAnnotation )
+		   #( #PVTypeAnnotation #outputs #many #PVOutputAnnotation ) )
+]
+
+{ #category : 'declaring' }
 PVCompilerArchitectureTest class >> bytecodeDeclarations [
 	"What the bytecode as read holds, one row per declaration: the class, the role, the
 	 multiplicity and the target.
@@ -253,4 +272,12 @@ PVCompilerArchitectureTest >> testThisProjectDeclaresItselfToArchDoc [
 	compiler := Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler'.
 	self assert: compiler isDocumentedByThisProject.
 	self assert: compiler archDocProject title equals: 'PharoVulkan'
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testWhatTheMethodSaysItIsDeclaresWhatItHolds [
+	"The declarations of the Annotations tag: one object per declared parameter, one per declared
+	 output. The rest of what a pragma says is a boolean, a symbol or an integer."
+
+	self assertDeclarationsAre: self class annotationDeclarations
 ]
