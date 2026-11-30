@@ -84,6 +84,24 @@ PVArchitectureTest class >> allowedDependencies [
 		  'PharoVulkan-Tests' -> #( 'PharoVulkan-Core' 'PharoVulkan-Inspector' ) }
 ]
 
+{ #category : 'declarations' }
+PVArchitectureTest class >> allowedExternalDependencies [
+	"Which package of this project may name which package of a library outside it. The whole
+	 exception is written here: two documentation libraries, read from four places, and nothing
+	 else. PharoVulkan-Documentation declares this project's architecture to ArchDoc and its tests
+	 read the declarations back; PharoVulkan-Compiler emits the phases of a compile to AlgoTrace,
+	 which is why the compiler group fetches AlgoTrace-Core while nothing fetches ArchDoc but the
+	 documentation group.
+
+	 A package absent from this table may name no external package at all, which is the rule for
+	 the bindings, the SPIR-V builder, the lifecycle, the compute and graphics paths and the
+	 generator."
+
+	^ Dictionary newFrom: {
+			  ('PharoVulkan-Documentation' -> #( 'ArchDoc-Core' )).
+			  ('PharoVulkan-Documentation-Tests' -> #( 'ArchDoc-Core' )) }
+]
+
 { #category : 'reporting' }
 PVArchitectureTest class >> dependencyReport [
 	"One row per package of this project: its name, the edges allowedDependencies grants it,
@@ -109,6 +127,31 @@ PVArchitectureTest class >> edgesOf: aPackageName [
 	package methods do: [ :method |
 		found addAll: (self packagesNamedBy: method) ].
 	^ found copyWithout: aPackageName
+]
+
+{ #category : 'scanning' }
+PVArchitectureTest class >> externalPackagesNamedBy: aCompiledMethod [
+	"The packages of a library outside this project whose classes aCompiledMethod names.
+
+	 A package is external when its name begins with the name of a project the baseline requires,
+	 which is the convention both libraries follow — the baseline named ArchDoc holds ArchDoc-Core.
+	 Reading the baseline rather than a list written here means a third library cannot be loaded
+	 without appearing in this gate."
+
+	| prefixes |
+	prefixes := self externalProjectNames.
+	^ self packagesNamedBy: aCompiledMethod satisfying: [ :packageName |
+		  prefixes anySatisfy: [ :prefix | packageName beginsWith: prefix ] ]
+]
+
+{ #category : 'scanning' }
+PVArchitectureTest class >> externalProjectNames [
+	"The external projects the baseline requires, by name. A package whose name begins with one of
+	 these belongs to a library outside this project, so the scan reads what the baseline loads
+	 rather than a list kept in step with it by hand."
+
+	^ (BaselineOfPharoVulkan project version projects collect: [ :each |
+		   each name asString ]) asSet
 ]
 
 { #category : 'inspector' }
@@ -137,10 +180,22 @@ PVArchitectureTest class >> packageNameSeparator [
 
 { #category : 'scanning' }
 PVArchitectureTest class >> packagesNamedBy: aCompiledMethod [
-	"The packages of this project whose classes aCompiledMethod names, reading the literals of
-	 every block inside it as well as its own, to any depth. A block that closes over nothing is
-	 held as a CleanBlockClosure rather than as a CompiledBlock, so both forms are followed —
-	 missing the clean one blinds the scan to exactly the ensure: blocks the driver calls sit in."
+	"The packages of this project whose classes aCompiledMethod names."
+
+	^ self packagesNamedBy: aCompiledMethod satisfying: [ :packageName |
+		  packageName beginsWith: self projectPackageNamePrefix ]
+]
+
+{ #category : 'scanning' }
+PVArchitectureTest class >> packagesNamedBy: aCompiledMethod satisfying: aBlock [
+	"The packages whose classes aCompiledMethod names and whose name the block accepts, reading
+	 the literals of every block inside it as well as its own, to any depth. A block that closes
+	 over nothing is held as a CleanBlockClosure rather than as a CompiledBlock, so both forms are
+	 followed — missing the clean one blinds the scan to exactly the ensure: blocks the driver
+	 calls sit in.
+
+	 Two scans want this walk and differ only in which names they keep: the layering reads the
+	 packages of this project, the exception gate reads the packages of the libraries outside it."
 
 	| found scan |
 	found := Set new.
@@ -151,8 +206,8 @@ PVArchitectureTest class >> packagesNamedBy: aCompiledMethod [
 			        ifTrue: [
 				        literal value isBehavior ifTrue: [
 					        literal value instanceSide package ifNotNil: [ :package |
-						        (package name beginsWith: self projectPackageNamePrefix)
-							        ifTrue: [ found add: package name asString ] ] ] ]
+						        (aBlock value: package name asString) ifTrue: [
+							        found add: package name asString ] ] ] ]
 			        ifFalse: [
 				        literal class = CompiledBlock
 					        ifTrue: [ scan value: literal ]
@@ -309,6 +364,101 @@ PVArchitectureTest >> testEveryClassCommentOfThisProjectIsCrOnly [
 	"A mistyped query would leave nothing to scan and pass in silence."
 	self deny: commented isEmpty.
 	self assertEmpty: offenders asSortedCollection asArray
+]
+
+{ #category : 'tests' }
+PVArchitectureTest >> testEveryExternalPackageThisProjectNamesIsGranted [
+	"The layering table reads only packages of this project, so a reference to a library outside
+	 it is invisible there. This gate reads the other side: every package of an external project
+	 that a method of this project names must be granted by
+	 allowedExternalDependencies. CLAUDE.md states the bound in prose — the two documentation
+	 libraries and nothing else, and never from the bindings, the SPIR-V builder, the lifecycle,
+	 the compute or graphics paths or the generator — and this is what holds it."
+
+	| strays |
+	strays := Set new.
+	self class projectPackageNames do: [ :packageName |
+		(PackageOrganizer default packageNamed: packageName) methods do: [
+			:method |
+			| allowed |
+			allowed := (self class allowedExternalDependencies
+				            at: packageName
+				            ifAbsent: [ #(  ) ]) asSet.
+			(self class externalPackagesNamedBy: method) do: [ :each |
+				(allowed includes: each) ifFalse: [
+					strays add: method methodClass name asString , ' >> '
+						, method selector asString , ' -> ' , each ] ] ] ].
+	self assert: strays asSortedCollection asArray equals: #(  )
+]
+
+{ #category : 'tests' }
+PVArchitectureTest >> testEveryGrantedExternalDependencyIsDeclaredInTheBaseline [
+	"A package can load only what the baseline says it needs, and that holds for a library as
+	 much as for a sibling package: a grant the baseline leaves out works here and fails for
+	 whoever loads the granting package's group. The baseline names the project rather than its
+	 packages, so the project a granted package belongs to is what is looked for."
+
+	| declared missing |
+	declared := Dictionary new.
+	BaselineOfPharoVulkan project version packages do: [ :each |
+		declared at: each name put: each requires asSet ].
+	missing := Set new.
+	self class allowedExternalDependencies keysAndValuesDo: [
+		:packageName
+		:granted |
+		granted do: [ :each |
+			| required |
+			required := declared at: packageName ifAbsent: [ Set new ].
+			(self class externalProjectNames anySatisfy: [ :project |
+				 (each beginsWith: project) and: [ required includes: project ] ])
+				ifFalse: [ missing add: packageName , ' -> ' , each ] ] ].
+	self assert: missing asSortedCollection asArray equals: #(  )
+]
+
+{ #category : 'tests' }
+PVArchitectureTest >> testEveryGrantedExternalDependencyIsOneThePackageReallyMakes [
+	"A grant that stopped being real has to come out, or the table starts recording the history of
+	 the exception rather than its extent. This is the external half of
+	 testEveryAllowedDependencyIsOneThePackageReallyMakes."
+
+	| stale |
+	stale := Set new.
+	self class allowedExternalDependencies keysAndValuesDo: [
+		:packageName
+		:granted |
+		| actual |
+		actual := Set new.
+		(PackageOrganizer default packageNamed: packageName) methods do: [
+			:method | actual addAll: (self class externalPackagesNamedBy: method) ].
+		granted do: [ :each |
+			(actual includes: each) ifFalse: [
+				stale add: packageName , ' -> ' , each ] ] ].
+	self assert: stale asSortedCollection asArray equals: #(  )
+]
+
+{ #category : 'tests' }
+PVArchitectureTest >> testEveryGrantedExternalPackageBelongsToAProjectTheBaselineRequires [
+	"A grant to a library the baseline does not fetch works in this image, where the library was
+	 loaded by hand, and fails for whoever loads a group. Both halves are checked: the granting
+	 package is a package of this project, and the granted one belongs to a project the baseline
+	 requires. The external projects are named too, so this gate states the extent of the
+	 exception rather than only its shape."
+
+	| strays |
+	strays := Set new.
+	self class allowedExternalDependencies keysAndValuesDo: [
+		:packageName
+		:granted |
+		(self class projectPackageNames includes: packageName) ifFalse: [
+			strays add: 'not a package of this project: ' , packageName ].
+		granted do: [ :each |
+			(self class externalProjectNames anySatisfy: [ :prefix |
+				 each beginsWith: prefix ]) ifFalse: [
+				strays add: packageName , ' -> ' , each ] ] ].
+	self assert: strays asSortedCollection asArray equals: #(  ).
+	self
+		assert: self class externalProjectNames asSortedCollection asArray
+		equals: #( 'ArchDoc' )
 ]
 
 { #category : 'tests - declaring' }

@@ -86,7 +86,10 @@ BaselineOfPharoVulkan >> baseline: spec [
 			package: 'PharoVulkan-Documentation'
 			with: [ spec requires: #( 'ArchDoc' ) ];
 			package: 'PharoVulkan-Documentation-Tests'
-			with: [ spec requires: #( 'PharoVulkan-Documentation' 'PharoVulkan-Examples' ) ];
+			with: [
+				spec requires:
+					#( 'ArchDoc' 'PharoVulkan-Documentation'
+					   'PharoVulkan-Examples' ) ];
 			package: 'PharoVulkan-Examples'
 			with: [
 				spec requires:
