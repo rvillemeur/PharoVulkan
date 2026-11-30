@@ -87,7 +87,7 @@ holds the *Declared projects* table to the root of the declaration hierarchy. In
 answered the same rows on every project's own declaration and crowded out the view that project
 wrote about itself. `ArchDoc-Tests` is 121.
 
-### 1.2 The declarations, one commit per tag — `Pipeline` done, 2026-11-30
+### 1.2 The declarations, one commit per tag — done, 2026-11-30
 
 A relation is declared as a pragma on the reader of the instance variable: `archRelation:to:`,
 `archRelation:to:opposite:`, `archCache:to:` or `archCache:to:opposite:`. A pragma is a literal, so
@@ -167,6 +167,41 @@ ArchDoc gained three methods in this unit, test first:
 The example is the view for this unit: the checker's own `inspectionFindings:` and
 `inspectionCounts:` tabs, and the package's *Architecture* tab, already draw what was declared, so
 no PharoVulkan view was written. `ArchDoc-Tests` is 123.
+
+#### What the other tags came to
+
+Thirty-four declared edges over the package when the last tag was in. One commit per tag, in the
+order the plan set:
+
+| Tag | Declarations | What stayed undeclared |
+|---|---|---|
+| `Bytecode` | `ops` of a block, and `successors` and `predecessors` as each other's opposite | the identifier of a block, the program counter, the opcode and the operands |
+| `Registers` | `regOps` of a block simulation | every register number: the stack, the result register, the next number, the temporary map, the inputs of an operation |
+| `Graph` | fifteen slots over `PVLoopNode`, `PVNestedLoopNode` and `PVSelectionNode`, every one a basic block | nothing; a node holds blocks and nothing else |
+| `Annotations` | `params` and `outputs` of a type annotation | whether the method is for the GPU, the shader kind, the workgroup size, and the kind, type, name, count, location and built-in number |
+| `Selectors` | `table` of the selector table, one mapping per selector | the two symbols a mapping holds, and the keys, which are selectors |
+| `Types` | none | a work item is seven integers; `PVVec3` holds nothing |
+| `Validation` | none | the words given to the validator, the exit code, the output of the binary |
+
+`successors` and `predecessors` are the only pair of opposites in the package, and the test asserts
+each names the other. The empty tags are not silence: `PVCompilerArchitectureTest class >>
+classesThatDeclareNothing` names the eleven classes that hold no object of this project and says
+why, a test asserts they declare nothing, and a second test asserts every class of the package is
+either in a declaration table or in that list. A class added to the package fails that test, so the
+choice to declare it is made on purpose rather than by omission.
+
+ArchDoc gained one fix in the course of the tag, failing test first: `ArchDocChecker` read the slot
+named by the role and stopped there, so a declaration on an accessor named unlike its slot — a
+compiler exposing `regOps` as `registerOperations` — was passed over in silence. It now sends the
+accessor when there is no slot of that name, and reads the slot first where there is one, so an
+unbuilt cache still reads as absent rather than being built by the reading. `ArchDocBrokenSubject`
+gained the case; `ArchDoc-Tests` is 124.
+
+`PVCompilerArchitectureTest` is 12 green. Two design-review points were noted on the way and are
+left for the review at the end of the slice: `PVLoopNode` and `PVNestedLoopNode` repeat
+`preheaderBlock`, `headerBlock` and `exitBlock`, which `PVStructuredNode` could pull up; and the
+register model carries registers, program counters and SPIR-V ids as bare integers in dictionaries
+keyed by them, which is the primitive obsession the undeclared slots point at.
 
 ### 1.3 The component map
 

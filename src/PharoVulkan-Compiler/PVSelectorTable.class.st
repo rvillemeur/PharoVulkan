@@ -279,5 +279,9 @@ PVSelectorTable >> size [
 
 { #category : 'accessing' }
 PVSelectorTable >> table [
-^ table
+	"One mapping per selector a kernel may send, keyed by the selector as a string. The keys say
+	 what a kernel may write; the mappings say what it means in SPIR-V."
+
+	<archRelation: #many to: #PVSelectorMapping>
+	^ table
 ]

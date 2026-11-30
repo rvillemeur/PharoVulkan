@@ -6,6 +6,19 @@ Class {
 }
 
 { #category : 'declaring' }
+PVCompilerArchitectureTest class >> allDeclarationTables [
+	"Every declaration table of the compile route, one per package tag that declares anything."
+
+	^ {
+		  self pipelineDeclarations.
+		  self bytecodeDeclarations.
+		  self registerDeclarations.
+		  self graphDeclarations.
+		  self annotationDeclarations.
+		  self selectorDeclarations }
+]
+
+{ #category : 'declaring' }
 PVCompilerArchitectureTest class >> annotationDeclarations [
 	"What the method's own pragmas, read into objects, hold: the class, the role, the
 	 multiplicity and the target.
@@ -41,6 +54,22 @@ PVCompilerArchitectureTest class >> bytecodeDeclarations [
 		   #( #PVBytecodeBlock #ops #many #PVBytecodeOp )
 		   #( #PVBytecodeBlock #successors #many #PVBytecodeBlock )
 		   #( #PVBytecodeBlock #predecessors #many #PVBytecodeBlock ) )
+]
+
+{ #category : 'declaring' }
+PVCompilerArchitectureTest class >> classesThatDeclareNothing [
+	"The classes of the compile route that hold no object of this project, and so declare no
+	 relation. Naming them is what keeps the gate honest: without this list a forgotten
+	 declaration and a deliberate absence read the same.
+
+	 PVBytecodeOp, PVRegisterOp, PVParamAnnotation, PVOutputAnnotation, PVSelectorMapping and
+	 PVWorkItem hold numbers, symbols and literals. PVSpirvValidator holds the words it was
+	 given, an exit code and the output of the external binary. PVCFGBuilder, PVBlockSimulator,
+	 PVStructuredNode and PVVec3 hold nothing at all."
+
+	^ #( #PVBytecodeOp #PVRegisterOp #PVParamAnnotation #PVOutputAnnotation
+	     #PVSelectorMapping #PVWorkItem #PVSpirvValidator #PVCFGBuilder
+	     #PVBlockSimulator #PVStructuredNode #PVVec3 )
 ]
 
 { #category : 'declaring' }
@@ -117,6 +146,21 @@ PVCompilerArchitectureTest class >> registerDeclarations [
 	^ #( #( #PVBlockSimulation #regOps #many #PVRegisterOp ) )
 ]
 
+{ #category : 'declaring' }
+PVCompilerArchitectureTest class >> selectorDeclarations [
+	"What the table of selector meanings holds: the class, the role, the multiplicity and the
+	 target.
+
+	 The table maps the selector a kernel sends to the mapping that says what it means on the
+	 GPU. The declaration names the mapping, which is the object; the keys are selectors, which
+	 are strings, and a dictionary's keys are not a relation.
+
+	 A mapping itself holds two symbols — the SPIR-V operation and the type of its result — so
+	 it declares nothing."
+
+	^ #( #( #PVSelectorTable #table #many #PVSelectorMapping ) )
+]
+
 { #category : 'running' }
 PVCompilerArchitectureTest >> assertDeclarationsAre: aTable [
 	"Compare the declarations ArchDoc reads back against the rows of aTable, class by class and
@@ -159,6 +203,27 @@ PVCompilerArchitectureTest >> oppositeOf: aRole in: aClassName [
 
 	^ ((ArchDocRelation instanceDeclarationsOf: (Smalltalk at: aClassName))
 		   detect: [ :each | each role = aRole ]) oppositeRole
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testEveryClassOfTheCompilerPackageIsEitherDeclaredOrNamedAsHoldingNothing [
+	"The gate that makes the tables complete. A class added to the package lands in neither the
+	 declaration tables nor the list of classes that hold nothing, and fails here: the choice to
+	 declare it or to say why it declares nothing is then made on purpose rather than by
+	 omission. The manifest is not a class of the route."
+
+	| declared named classes |
+	declared := (self class allDeclarationTables flatCollect: [ :table |
+		             table collect: [ :row | row first ] ]) asSet.
+	named := self class classesThatDeclareNothing asSet.
+	classes := ((Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler')
+		            definedClasses
+		            reject: [ :each | each isManifest ]) collect: [ :each |
+		           each name asSymbol ].
+	self
+		assert: (classes reject: [ :each |
+				 (declared includes: each) or: [ named includes: each ] ]) asSortedCollection asArray
+		equals: #( )
 ]
 
 { #category : 'tests' }
@@ -217,6 +282,19 @@ PVCompilerArchitectureTest >> testTheClaimedPackagesViewShowsEveryPackageOfThisP
 ]
 
 { #category : 'tests' }
+PVCompilerArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclareNothing [
+	"A deliberate absence and a forgotten declaration read the same in a diagram, so the classes
+	 that declare nothing are named on my class side, with the reason, and asserted to declare
+	 nothing. Every class of the package is then either in a declaration table or in that list,
+	 which the next test checks."
+
+	self class classesThatDeclareNothing do: [ :className |
+		self
+			assert: (self declarationRowsOf: className) asArray
+			equals: #( ) ]
+]
+
+{ #category : 'tests' }
 PVCompilerArchitectureTest >> testTheExampleAnswersTheProjectModelOfThisProject [
 	"The examples of the documentation live in PharoVulkan-Examples, which loads without ArchDoc,
 	 so they reach their objects reflectively and no gate in that package can tell whether they
@@ -272,6 +350,14 @@ PVCompilerArchitectureTest >> testThisProjectDeclaresItselfToArchDoc [
 	compiler := Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler'.
 	self assert: compiler isDocumentedByThisProject.
 	self assert: compiler archDocProject title equals: 'PharoVulkan'
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testWhatASelectorMeansOnTheGpuDeclaresWhatItHolds [
+	"The declarations of the Selectors tag: the table holds one mapping per selector a kernel may
+	 send. The keys are selectors, and a dictionary's keys are not a relation."
+
+	self assertDeclarationsAre: self class selectorDeclarations
 ]
 
 { #category : 'tests' }
