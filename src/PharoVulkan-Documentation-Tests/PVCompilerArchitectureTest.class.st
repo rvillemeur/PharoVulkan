@@ -315,6 +315,33 @@ PVCompilerArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclare
 ]
 
 { #category : 'tests' }
+PVCompilerArchitectureTest >> testTheCompilerPackageSaysWhereAReaderStarts [
+	"A diagram of twenty-five boxes says what exists, not what to read first, and the formula
+	 that orders them knows nothing of intention. So the manifest declares the three classes a
+	 newcomer reads, in the order to read them: the compiler that runs the route, the decoder
+	 that reads the bytecode it starts from, and the emitter that writes the words it ends at.
+
+	 Every name declared is a class of the package, and the Where to start view puts the three at
+	 the head of its table and marks them declared, so a reader tells a row the author chose
+	 from a row the score chose."
+
+	| model order rows |
+	model := ArchDocModel onPackageNamed: 'PharoVulkan-Compiler'.
+	self
+		assert: model entryPointNames asArray
+		equals: #( #PVKernelCompiler #PVBytecodeDecoder #PVSPIRVEmitter ).
+	self
+		assert: (model entryPointClasses collect: [ :each | each name ]) asArray
+		equals: #( 'PVKernelCompiler' 'PVBytecodeDecoder' 'PVSPIRVEmitter' ).
+	order := ArchDocReadingOrder on: model graph.
+	rows := order nodesInOrder first: 3.
+	self
+		assert: (rows collect: [ :each | each name ]) asArray
+		equals: #( 'PVKernelCompiler' 'PVBytecodeDecoder' 'PVSPIRVEmitter' ).
+	self assert: (rows allSatisfy: [ :each | order isDeclared: each ])
+]
+
+{ #category : 'tests' }
 PVCompilerArchitectureTest >> testTheCoverageViewOfTheRouteMapCountsTwentyFourClassesWithOneUnmapped [
 	"What a reader of the altitude sees: the package defines twenty-five classes, the manifest
 	 describes the package rather than belongs to it, and of the twenty-four left one is unmapped
@@ -332,6 +359,21 @@ PVCompilerArchitectureTest >> testTheCoverageViewOfTheRouteMapCountsTwentyFourCl
 		assert: ((self presenterOf: #inspectionComponents: on: map) items collect: [ :each |
 			  each name ]) first
 		equals: 'The seven stages'
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheExampleAnswersThePackageWhoseTabsSayWhereToStart [
+	"The one click that opens the reading order from the browser. It answers Pharo's own Package
+	 object, whose Where to start and Architecture tabs ArchDoc adds, so this package names no
+	 class of the documentation library and keeps loading in an image where that library is
+	 absent."
+
+	| package |
+	package := PVDocumentationExamples packageOfTheCompileRoute.
+	self assert: package name equals: 'PharoVulkan-Compiler'.
+	self
+		assert: (package definedClasses anySatisfy: [ :each |
+				 each name = 'PVKernelCompiler' ])
 ]
 
 { #category : 'tests' }
@@ -409,6 +451,28 @@ PVCompilerArchitectureTest >> testTheStructuredGraphDeclaresWhatItHolds [
 	 holding nothing where it declares one block is reported there."
 
 	self assertDeclarationsAre: self class graphDeclarations
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheWhereToStartViewOfTheCompilerPackageHeadsItsTableWithTheDeclaredThree [
+	"What a reader of the package sees in the Where to start tab: the three declared classes
+	 first, in the order declared, each marked declared in the Start column, and the fourth row
+	 chosen by the score and marked with nothing. The rows are read off the view, so the tab a
+	 reader opens is the one this test gates."
+
+	| presenter rows start |
+	presenter := self
+		             presenterOf: #inspectionWhereToStart:
+		             on: (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler').
+	rows := presenter items.
+	start := presenter columns third evaluation.
+	self
+		assert: ((rows first: 3) collect: [ :each | each name ]) asArray
+		equals: #( 'PVKernelCompiler' 'PVBytecodeDecoder' 'PVSPIRVEmitter' ).
+	self
+		assert: ((rows first: 3) collect: [ :each | start value: each ]) asArray
+		equals: #( 'declared' 'declared' 'declared' ).
+	self assert: (start value: (rows at: 4)) equals: ''
 ]
 
 { #category : 'tests' }

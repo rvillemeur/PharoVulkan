@@ -15,6 +15,20 @@ Class {
 	#tag : 'Manifest'
 }
 
+{ #category : 'documentation' }
+ManifestPharoVulkanCompiler class >> archDocEntryPoints [
+	"Where a reader of this package starts, in the order to read them, which is the prose of the
+	 route said in a form a tool can read. PVKernelCompiler runs the whole route and names every
+	 stage of it, PVBytecodeDecoder reads the Pharo bytecode the route starts from, and
+	 PVSPIRVEmitter writes the words it ends at. What is between those two is understood once
+	 both ends are.
+
+	 A pragma-free literal array on the manifest, which is where Pharo already keeps what a
+	 package says about itself, so this package names no class of the documentation library."
+
+	^ #( #PVKernelCompiler #PVBytecodeDecoder #PVSPIRVEmitter )
+]
+
 { #category : 'code-critics' }
 ManifestPharoVulkanCompiler class >> ruleClassNotReferencedRuleV1FalsePositive [
 

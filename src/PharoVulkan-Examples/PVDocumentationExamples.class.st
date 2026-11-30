@@ -50,6 +50,19 @@ PVDocumentationExamples class >> declaredProjectOfTheCompilerPackage [
 ]
 
 { #category : 'examples' }
+PVDocumentationExamples class >> packageOfTheCompileRoute [
+	"Pharo's own Package object for PharoVulkan-Compiler. Inspect me for the tabs ArchDoc adds to
+	 a documented package: Where to start, which heads its table with the three classes the
+	 manifest declares, and Architecture, which draws what the declarations say.
+
+	 It is the package and not a model of it, so this package names no class of the documentation
+	 library and keeps loading in an image where that library is absent."
+
+	<sampleInstance>
+	^ Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler'
+]
+
+{ #category : 'examples' }
 PVDocumentationExamples class >> routeMapOfTheCompiler [
 	"The altitude above the classes of PharoVulkan-Compiler: the compile route in six parts, in
 	 the order it runs. Inspect me for the parts, the diagram and the coverage of the package.

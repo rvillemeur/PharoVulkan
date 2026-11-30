@@ -277,12 +277,64 @@ package.
 on `PharoVulkan-Documentation` and `PharoVulkan-Documentation-Tests` — the one critique it did raise
 was `PVDocumentation` itself sitting in no package tag, from unit 1.1, now tagged `Documentation`.
 
-### 1.4 The entry points
+### 1.4 The entry points — done, 2026-11-30
 
 `ManifestPharoVulkanCompiler class >> archDocEntryPoints`, answering the classes a newcomer reads
 first, in order: `PVKernelCompiler`, then `PVBytecodeDecoder`, then `PVSPIRVEmitter`. The
 *Where to start* tab puts them at the head of its table and marks them `declared`, so a reader can
 tell a row the author chose from a row the score chose.
+
+#### What the unit came to
+
+`ManifestPharoVulkanCompiler class >> archDocEntryPoints` answers
+`#( #PVKernelCompiler #PVBytecodeDecoder #PVSPIRVEmitter )`, with the reason in its comment: the
+compiler runs the whole route and names every stage of it, the decoder reads the bytecode the route
+starts from, the emitter writes the words it ends at, and what lies between those two ends is
+understood once both are. It is a literal array on the manifest, where Pharo already keeps what a
+package says about itself, so `PharoVulkan-Compiler` still names no class of the documentation
+library — the declaration costs that package no dependency, exactly as the relation pragmas of unit
+1.2 cost it none.
+
+Nothing else was needed: `ArchDocModel >> entryPointNames` already finds the method by reflection,
+`entryPointClasses` already drops a name the package does not define, `ArchDocChecker >>
+unknownEntryPoints` already reports it as a finding, and `ArchDocReadingOrder` already heads its
+table with the declared classes and marks them `declared`. The unit is a declaration and its gates.
+
+Three tests, two of them views:
+
+- `testTheCompilerPackageSaysWhereAReaderStarts` — the names declared, that each is a class of the
+  package, and that the reading order puts those three first and calls them declared.
+- `testTheWhereToStartViewOfTheCompilerPackageHeadsItsTableWithTheDeclaredThree` — the same read off
+  the *Where to start* presenter of Pharo's own `Package`, by evaluating the Start column per row:
+  `declared`, `declared`, `declared`, then empty. The tab a reader opens is the one the gate reads.
+- `testTheExampleAnswersThePackageWhoseTabsSayWhereToStart` — the example below.
+
+`PVDocumentationExamples class >> packageOfTheCompileRoute` answers
+`Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler'`: the one click from the browser to
+the package inspector, where ArchDoc's *Where to start* and *Architecture* tabs are. An example
+answering Pharo's own object names no class of the documentation library, which is the third time
+that route has been the answer in this slice.
+
+The order as it now reads, which is the reading the declaration was for:
+
+| Read | Node | Score | Reached by |
+|---|---|---|---|
+| 1 | `PVKernelCompiler` | 7801 | 0 (declared) |
+| 2 | `PVBytecodeDecoder` | 5178 | 1 (declared) |
+| 3 | `PVSPIRVEmitter` | 303564 | 6 (declared) |
+| 4 | `CompiledMethod` | 79434 | 1 |
+| 5 | `PVSelectorTable` | 36405 | 3 |
+
+Row four is `CompiledMethod`, a Pharo class, in the graph because `PVKernelCompiler >> method`
+declares it as a target. Telling a newcomer to read `CompiledMethod` fourth is noise, and it is
+ArchDoc's behaviour rather than this project's: the graph holds the declared targets as well as the
+classes of the package. Noted for ArchDoc — a reading order could weigh only the nodes the package
+defines — and left alone here, since this unit changes no library.
+
+`PVCompilerArchitectureTest` is 18 green, `PVArchitectureTest` 25 green, `run_critics` clean on the
+manifest and on both documentation packages. The forty-five critiques of `PharoVulkan-Compiler` are
+all pre-existing — the long methods of the emitter, the decoder's inherited protocol, and the
+`Number` extensions — and none is on what this unit added.
 
 ### 1.5 The architecture test
 
