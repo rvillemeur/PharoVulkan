@@ -88,29 +88,25 @@ SpvValidator >> validate: aByteArray [
 	 Uses LibC resultOfCommand: since OSSUnixSubprocess is unavailable in this image."
 
 	| path cmd exitCode |
-	path := FileReference
-		        newTempFilePrefix: self class temporaryFilePrefix
-		        suffix: self class spirvFileExtension.
+	path := FileReference newTempFilePrefix: self class temporaryFilePrefix suffix: self class spirvFileExtension.
 	[
-	path binaryWriteStreamDo: [ :s | s nextPutAll: aByteArray ].
-	cmd := self class spirvValPath , ' ' , path fullName , ' 2>&1; echo $?'.
-	exitCode := [
-	            | result lines |
-	            result := LibC resultOfCommand: cmd.
-	            lines := result lines.
-	            lines last trimmed asInteger ]
-		            on: Error
-		            do: [ :e |
-			            SpvValidationError new
-				            validatorOutput:
-					            'spirv-val not found or failed to run: ' , e messageText;
-				            signal.
-			            self class failureExitCode ].
-	exitCode = self class successExitCode ifFalse: [
-		SpvValidationError new
-			validatorOutput:
-				'spirv-val reported errors (exit ' , exitCode printString , ')';
-			signal ] ] ensure: [ path exists ifTrue: [ path delete ] ]
+		path binaryWriteStreamDo: [ :s | s nextPutAll: aByteArray ].
+		cmd := self class spirvValPath , ' ' , path fullName , ' 2>&1; echo $?'.
+		exitCode := [
+			            | result lines |
+			            result := LibC resultOfCommand: cmd.
+			            lines := result lines.
+			            lines last trimBoth asInteger ]
+			            on: Error
+			            do: [ :e |
+					            SpvValidationError new
+						            validatorOutput: 'spirv-val not found or failed to run: ' , e messageText;
+						            signal.
+					            self class failureExitCode ].
+		exitCode = self class successExitCode ifFalse: [
+				SpvValidationError new
+					validatorOutput: 'spirv-val reported errors (exit ' , exitCode printString , ')';
+					signal ] ] ensure: [ path exists ifTrue: [ path delete ] ]
 ]
 
 { #category : 'inspector' }
