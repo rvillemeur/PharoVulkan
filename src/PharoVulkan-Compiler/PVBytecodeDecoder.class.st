@@ -34,14 +34,14 @@ PVBytecodeDecoder class >> decode: aCompiledMethod [
 	^ ops
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> blockReturnConstant: aValue [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #returnConst operands: { aValue })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> blockReturnTop [
 
 	ops add:
@@ -53,13 +53,13 @@ PVBytecodeDecoder >> currentPc: anInteger [
 	currentPc := anInteger
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> doDup [
 
 	ops add: (PVBytecodeOp pc: startPc opcode: #dup operands: #(  ))
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> doPop [
 
 	ops add: (PVBytecodeOp pc: startPc opcode: #pop operands: #(  ))
@@ -73,7 +73,7 @@ PVBytecodeDecoder >> initialize [
 	startPc := 0
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> jump: offset [
 
 	ops add: (PVBytecodeOp
@@ -82,7 +82,7 @@ PVBytecodeDecoder >> jump: offset [
 			 operands: { (currentPc + offset) })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> jump: offset if: cond [
 
 	ops add: (PVBytecodeOp pc: startPc opcode: #jumpIf operands: {
@@ -90,21 +90,21 @@ PVBytecodeDecoder >> jump: offset if: cond [
 				 cond })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> methodReturnConstant: aValue [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #returnConst operands: { aValue })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> methodReturnReceiver [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #returnSelf operands: #(  ))
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> methodReturnTop [
 
 	ops add:
@@ -121,54 +121,54 @@ PVBytecodeDecoder >> ops [
 	^ ops
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> pc: n [
 	startPc := currentPc.
 	currentPc := n
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> popIntoReceiverVariable: anIndex [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #popInstVar operands: { anIndex })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> popIntoTemporaryVariable: anIndex [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #popTemp operands: { anIndex })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> pushConstant: aValue [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #pushConst operands: { aValue })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> pushReceiver [
 
 	ops add: (PVBytecodeOp pc: startPc opcode: #pushSelf operands: #(  ))
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> pushReceiverVariable: anIndex [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #pushInstVar operands: { anIndex })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> pushTemporaryVariable: anIndex [
 
 	ops add:
 		(PVBytecodeOp pc: startPc opcode: #pushTemp operands: { anIndex })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> send: selector super: isSuper numArgs: numArgs [
 
 	ops add: (PVBytecodeOp pc: startPc opcode: #send operands: {
@@ -177,7 +177,7 @@ PVBytecodeDecoder >> send: selector super: isSuper numArgs: numArgs [
 				 numArgs })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> storeIntoReceiverVariable: anIndex [
 
 	ops add:
@@ -187,7 +187,7 @@ PVBytecodeDecoder >> storeIntoReceiverVariable: anIndex [
 			 operands: { anIndex })
 ]
 
-{ #category : 'instruction client' }
+{ #category : 'instruction decoding' }
 PVBytecodeDecoder >> storeIntoTemporaryVariable: anIndex [
 
 	ops add:
