@@ -17,7 +17,10 @@ Class {
 
 { #category : 'accessing' }
 PVLoopNode >> bodyBlocks [
-^ bodyBlocks
+	"The blocks the loop runs while the condition holds."
+
+	<archRelation: #many to: #PVBytecodeBlock>
+	^ bodyBlocks
 ]
 
 { #category : 'accessing' }
@@ -54,7 +57,10 @@ PVLoopNode >> emitKernelWith: aCompiler [
 
 { #category : 'accessing' }
 PVLoopNode >> exitBlock [
-^ exitBlock
+	"The block control reaches when the condition fails."
+
+	<archRelation: #one to: #PVBytecodeBlock>
+	^ exitBlock
 ]
 
 { #category : 'accessing' }
@@ -64,7 +70,10 @@ PVLoopNode >> exitBlock: b [
 
 { #category : 'accessing' }
 PVLoopNode >> headerBlock [
-^ headerBlock
+	"The block that tests the loop condition, reached again from the body."
+
+	<archRelation: #one to: #PVBytecodeBlock>
+	^ headerBlock
 ]
 
 { #category : 'accessing' }
@@ -74,7 +83,10 @@ PVLoopNode >> headerBlock: b [
 
 { #category : 'accessing' }
 PVLoopNode >> preheaderBlock [
-^ preheaderBlock
+	"The block that runs before the loop, where the induction variable is set up."
+
+	<archRelation: #one to: #PVBytecodeBlock>
+	^ preheaderBlock
 ]
 
 { #category : 'accessing' }

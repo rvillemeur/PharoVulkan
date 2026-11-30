@@ -17,7 +17,10 @@ Class {
 
 { #category : 'accessing' }
 PVSelectionNode >> condBlock [
-^ condBlock
+	"The block that tests the condition of the selection."
+
+	<archRelation: #one to: #PVBytecodeBlock>
+	^ condBlock
 ]
 
 { #category : 'accessing' }
@@ -69,7 +72,10 @@ PVSelectionNode >> emitShaderWith: aCompiler executionModel: anExecutionModel [
 
 { #category : 'accessing' }
 PVSelectionNode >> falseBlocks [
-^ falseBlocks
+	"The blocks run when it does not; empty in a selection with no else arm."
+
+	<archRelation: #many to: #PVBytecodeBlock>
+	^ falseBlocks
 ]
 
 { #category : 'accessing' }
@@ -79,7 +85,10 @@ PVSelectionNode >> falseBlocks: b [
 
 { #category : 'accessing' }
 PVSelectionNode >> mergeBlock [
-^ mergeBlock
+	"The block both arms leave to."
+
+	<archRelation: #one to: #PVBytecodeBlock>
+	^ mergeBlock
 ]
 
 { #category : 'accessing' }
@@ -132,7 +141,10 @@ PVSelectionNode >> simulationsWith: ann selectorTable: st [
 
 { #category : 'accessing' }
 PVSelectionNode >> trueBlocks [
-^ trueBlocks
+	"The blocks run when the condition holds."
+
+	<archRelation: #many to: #PVBytecodeBlock>
+	^ trueBlocks
 ]
 
 { #category : 'accessing' }

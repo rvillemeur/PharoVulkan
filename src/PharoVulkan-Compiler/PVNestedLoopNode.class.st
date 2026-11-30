@@ -47,6 +47,9 @@ PVNestedLoopNode >> emitComputeKernelWith: aCompiler [
 
 { #category : 'accessing' }
 PVNestedLoopNode >> exitBlock [
+	"The block control reaches when the outer condition fails."
+
+	<archRelation: #one to: #PVBytecodeBlock>
 	^ exitBlock
 ]
 
@@ -57,6 +60,9 @@ PVNestedLoopNode >> exitBlock: aBlock [
 
 { #category : 'accessing' }
 PVNestedLoopNode >> headerBlock [
+	"The block that tests the outer condition."
+
+	<archRelation: #one to: #PVBytecodeBlock>
 	^ headerBlock
 ]
 
@@ -67,6 +73,9 @@ PVNestedLoopNode >> headerBlock: aBlock [
 
 { #category : 'accessing' }
 PVNestedLoopNode >> innerBodyBlocks [
+	"The blocks the inner loop runs."
+
+	<archRelation: #many to: #PVBytecodeBlock>
 	^ innerBodyBlocks
 ]
 
@@ -77,6 +86,9 @@ PVNestedLoopNode >> innerBodyBlocks: aBlock [
 
 { #category : 'accessing' }
 PVNestedLoopNode >> innerHeaderBlock [
+	"The block that tests the inner condition."
+
+	<archRelation: #one to: #PVBytecodeBlock>
 	^ innerHeaderBlock
 ]
 
@@ -87,6 +99,9 @@ PVNestedLoopNode >> innerHeaderBlock: aBlock [
 
 { #category : 'accessing' }
 PVNestedLoopNode >> innerMergeBlock [
+	"The block the inner loop leaves to, inside the outer body."
+
+	<archRelation: #one to: #PVBytecodeBlock>
 	^ innerMergeBlock
 ]
 
@@ -97,6 +112,9 @@ PVNestedLoopNode >> innerMergeBlock: aBlock [
 
 { #category : 'accessing' }
 PVNestedLoopNode >> innerPreheaderBlock [
+	"The block that runs before the inner loop, once per outer iteration."
+
+	<archRelation: #one to: #PVBytecodeBlock>
 	^ innerPreheaderBlock
 ]
 
@@ -128,6 +146,9 @@ PVNestedLoopNode >> inspectorRoles: aBuilder [
 
 { #category : 'accessing' }
 PVNestedLoopNode >> preheaderBlock [
+	"The block that runs before the outer loop."
+
+	<archRelation: #one to: #PVBytecodeBlock>
 	^ preheaderBlock
 ]
 

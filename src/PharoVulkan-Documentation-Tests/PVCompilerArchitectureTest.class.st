@@ -25,6 +25,36 @@ PVCompilerArchitectureTest class >> bytecodeDeclarations [
 ]
 
 { #category : 'declaring' }
+PVCompilerArchitectureTest class >> graphDeclarations [
+	"What the structured graph holds, one row per declaration: the class, the role, the
+	 multiplicity and the target.
+
+	 Every slot of every node is a basic block, because a node is the shape the recogniser found
+	 over the blocks: a loop is its preheader, its header, its body and its exit, a selection is
+	 its condition, its two arms and its merge. No node holds another node: the recogniser
+	 answers one node per shape, and a nested loop is its own class rather than a loop holding a
+	 loop. None of these declares an opposite, because a block does not know which shape it was
+	 recognised into."
+
+	^ #(
+		   #( #PVLoopNode #preheaderBlock #one #PVBytecodeBlock )
+		   #( #PVLoopNode #headerBlock #one #PVBytecodeBlock )
+		   #( #PVLoopNode #bodyBlocks #many #PVBytecodeBlock )
+		   #( #PVLoopNode #exitBlock #one #PVBytecodeBlock )
+		   #( #PVNestedLoopNode #preheaderBlock #one #PVBytecodeBlock )
+		   #( #PVNestedLoopNode #headerBlock #one #PVBytecodeBlock )
+		   #( #PVNestedLoopNode #innerPreheaderBlock #one #PVBytecodeBlock )
+		   #( #PVNestedLoopNode #innerHeaderBlock #one #PVBytecodeBlock )
+		   #( #PVNestedLoopNode #innerBodyBlocks #many #PVBytecodeBlock )
+		   #( #PVNestedLoopNode #innerMergeBlock #one #PVBytecodeBlock )
+		   #( #PVNestedLoopNode #exitBlock #one #PVBytecodeBlock )
+		   #( #PVSelectionNode #condBlock #one #PVBytecodeBlock )
+		   #( #PVSelectionNode #trueBlocks #many #PVBytecodeBlock )
+		   #( #PVSelectionNode #falseBlocks #many #PVBytecodeBlock )
+		   #( #PVSelectionNode #mergeBlock #one #PVBytecodeBlock ) )
+]
+
+{ #category : 'declaring' }
 PVCompilerArchitectureTest class >> pipelineDeclarations [
 	"What the seven stages of the compile route hold, one row per declaration: the class, the
 	 role, the multiplicity as the pragma states it, and the target.
@@ -196,6 +226,15 @@ PVCompilerArchitectureTest >> testTheSevenStagesDeclareWhatTheyHold [
 	 which is where the reasons are written down."
 
 	self assertDeclarationsAre: self class pipelineDeclarations
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheStructuredGraphDeclaresWhatItHolds [
+	"The declarations of the Graph tag: fifteen slots over three node classes, every one of them
+	 a basic block. The samples the examples answer are read by the checker, so a node left
+	 holding nothing where it declares one block is reported there."
+
+	self assertDeclarationsAre: self class graphDeclarations
 ]
 
 { #category : 'tests' }
