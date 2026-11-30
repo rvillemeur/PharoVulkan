@@ -320,6 +320,28 @@ PVCompilerArchitectureTest >> testEveryDeclaredOppositeOfTheCompilerPackageIsRec
 ]
 
 { #category : 'tests' }
+PVCompilerArchitectureTest >> testEveryDocumentationObjectOfTheCompileRouteHasAnExampleThatAnswersIt [
+	"One click per documentation object a reader of this project opens. Seven examples, each
+	 answering an object of a different class: the package itself, its declarations, a reading of
+	 them, the project the package belongs to, the map of the route, one part of that map, and
+	 the graph the map draws.
+
+	 The classes are asserted by name, so an example quietly answering something else — a nil
+	 from a package no project claims, say — fails here rather than in a reader's inspector."
+
+	| answers |
+	answers := #( #packageOfTheCompileRoute #declarationsOfTheCompileRoute
+	              #checkerOfTheCompilerPackage #declaredProjectOfTheCompilerPackage
+	              #routeMapOfTheCompiler #componentOfTheSevenStages
+	              #graphOfTheCompileRouteInParts ) collect: [ :each |
+		           (PVDocumentationExamples perform: each) class name ].
+	self
+		assert: answers asArray
+		equals: #( #Package #ArchDocModel #ArchDocChecker #ArchDocProjectModel
+		           #PVCompilerRouteMap #ArchDocComponent #ArchDocGraph )
+]
+
+{ #category : 'tests' }
 PVCompilerArchitectureTest >> testEveryEntryPointOfTheCompilerPackageNamesAClassOfIt [
 	"An entry point is a promise to a reader — start here — so one naming no class of the package
 	 points at nothing. The checker answers the same question the manifest was written for, and
@@ -511,6 +533,30 @@ PVCompilerArchitectureTest >> testTheExampleAnswersTheRouteMapOfTheCompiler [
 ]
 
 { #category : 'tests' }
+PVCompilerArchitectureTest >> testThePartAndTheGraphTheExamplesAnswerSayWhatTheMapDeclares [
+	"The two objects below the map read the map rather than restating it: the part holds the
+	 seven classes its row names, in the order of the row, and the graph holds one node per part
+	 with the arrows between the parts lifted from the arrows between their classes. Eleven
+	 lifted edges over six nodes, where the classes have thirty-four declarations between them."
+
+	| component graph |
+	component := PVDocumentationExamples componentOfTheSevenStages.
+	graph := PVDocumentationExamples graphOfTheCompileRouteInParts.
+	self assert: component name equals: 'The seven stages'.
+	self
+		assert: component classNames asArray
+		equals: #( #PVKernelCompiler #PVBytecodeDecoder #PVCFGBuilder #PVStackSimulator
+		           #PVStructuredCFGRecognizer #PVTypeInferencer #PVSPIRVEmitter ).
+	self assert: component unknownClassNames asArray equals: #( ).
+	self
+		assert: (graph nodes collect: [ :each | each name ]) asArray
+		equals: #( 'The seven stages' 'What the method says it is' 'The bytecode as read'
+		           'The register model' 'The structured graph'
+		           'What a selector means on the GPU' ).
+	self assert: graph edges size equals: 11
+]
+
+{ #category : 'tests' }
 PVCompilerArchitectureTest >> testTheRegisterModelDeclaresWhatItHolds [
 	"The declarations of the Registers tag. One row, because the rest of the model is register
 	 numbers; the sample the examples answer is read by the checker, which is what would report
@@ -583,6 +629,39 @@ PVCompilerArchitectureTest >> testTheStructuredGraphDeclaresWhatItHolds [
 	 holding nothing where it declares one block is reported there."
 
 	self assertDeclarationsAre: self class graphDeclarations
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheViewsOfEveryDocumentationObjectOfTheCompileRouteBuild [
+	"A documentation object a reader cannot open is no documentation. Every tab of every one of
+	 the seven examples is built here through the same context the inspector uses, so a view that
+	 raises — on an empty collection, on a nil, on a column block that runs per drawn row —
+	 fails here and not in front of a reader.
+
+	 Fifty tabs over seven objects, the Roassal diagrams among them. The count is asserted so
+	 that an example answering an object with no tabs at all cannot pass this gate."
+
+	| built |
+	built := 0.
+	#( #packageOfTheCompileRoute #declarationsOfTheCompileRoute
+	   #checkerOfTheCompilerPackage #declaredProjectOfTheCompilerPackage
+	   #routeMapOfTheCompiler #componentOfTheSevenStages
+	   #graphOfTheCompileRouteInParts ) do: [ :each |
+		| subject |
+		subject := PVDocumentationExamples perform: each.
+		(subject class allSelectors select: [ :selector |
+			 (selector beginsWith: 'inspection') and: [ selector last = $: ] ]) do: [
+			:selector |
+			| presenter |
+			presenter := [ self presenterOf: selector on: subject ]
+				             on: Error
+				             do: [ :error |
+					             self
+						             fail: each , ' ' , selector , ' raised '
+							             , error messageText asString ].
+			self assert: presenter isNotNil.
+			built := built + 1 ] ].
+	self assert: built equals: 50
 ]
 
 { #category : 'tests' }

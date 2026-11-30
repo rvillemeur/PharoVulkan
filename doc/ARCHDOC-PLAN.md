@@ -407,11 +407,62 @@ exactly one component per class, the one deliberate omission asserted by name, n
 `PharoVulkan-Documentation-Tests` is 24 green, and `PVCompilerTest` 96 of 97 — the one error is the
 pre-existing `spirv-val was not found on PATH`, which has nothing to do with this unit.
 
-### 1.6 The examples
+### 1.6 The examples — done, 2026-11-30
 
 `PVDocumentationExamples` in the existing `PharoVulkan-Examples`: one class-side
 `<sampleInstance>` per documentation object — the component map, the project model of PharoVulkan,
 the checker over the compiler package. Each rebuilds its object every call and asserts nothing.
+
+#### What the unit came to
+
+Seven examples, one per documentation object a reader opens, from the package down to one part of
+it. Four were written by units 1.1 to 1.4 as those units needed them; this unit asked what the
+class owed and wrote the three that were missing, each reached through a message on Pharo's
+`Package`:
+
+| Example | Answers | Tabs |
+|---|---|---|
+| `packageOfTheCompileRoute` | `Package` | 13 |
+| `declarationsOfTheCompileRoute` | `ArchDocModel` | 5 |
+| `checkerOfTheCompilerPackage` | `ArchDocChecker` | 5 |
+| `declaredProjectOfTheCompilerPackage` | `ArchDocProjectModel` | 4 |
+| `routeMapOfTheCompiler` | `PVCompilerRouteMap` | 9 |
+| `componentOfTheSevenStages` | `ArchDocComponent` | 7 |
+| `graphOfTheCompileRouteInParts` | `ArchDocGraph` | 7 |
+
+The one missing route cost ArchDoc a method. There was no way to reach the declarations of a
+package without naming `ArchDocModel`, which `PharoVulkan-Examples` may not do, so ArchDoc gained
+`Package >> archDocModel` — the same shape and the same gate as `archDocChecker`, one altitude
+below: the model reads the package, the checker reads the model and says what is wrong with it. Its
+test is `ArchDocProjectTest >> testADocumentedPackageAnswersAModelOfItself`, and it reads
+`ArchDoc-Examples` and not `ArchDoc-Core` for the non-empty case, because the library is read by
+its fixtures rather than by pragmas on itself. `ArchDoc-Tests` is 125 green, committed at
+`8491696`.
+
+Three gates in `PVCompilerArchitectureTest`:
+
+- `testEveryDocumentationObjectOfTheCompileRouteHasAnExampleThatAnswersIt` asserts the class of
+  each of the seven answers, so an example quietly answering `nil` — which is what every one of
+  these messages returns for a package no declared project claims — fails here rather than in a
+  reader's inspector.
+- `testTheViewsOfEveryDocumentationObjectOfTheCompileRouteBuild` builds all fifty tabs of the seven
+  objects through the inspector's own context, Roassal diagrams included. A view raising on an
+  empty collection or a nil fails here and not in front of a reader. The count is asserted, so an
+  example answering an object with no tabs cannot pass.
+- `testThePartAndTheGraphTheExamplesAnswerSayWhatTheMapDeclares` holds the two new objects to the
+  map they read: the part holds the seven classes its row names in the row's order and nothing it
+  cannot resolve, and the graph holds one node per part with eleven arrows lifted from the
+  thirty-four declarations between their classes.
+
+The class comment of `PVDocumentationExamples` now lists the seven with one line each, and states
+again why none of them names an ArchDoc class: the package is loaded by the `examples` and `tests`
+groups, which fetch no ArchDoc, so a class reference would break those loads. A scan of every
+literal binding of every method of `PharoVulkan-Examples` confirms it — no class of any `ArchDoc`
+package and none of `PharoVulkan-Documentation` is reachable from there.
+
+`PharoVulkan-Documentation-Tests` is 27 green, and `run_critics` is clean on
+`PVDocumentationExamples`, on `PVCompilerArchitectureTest` and on the new `Package` extension — the
+four critiques of `Package` itself are Pharo's own and pre-existing.
 
 ### 1.7 The prose that points at the tabs
 
