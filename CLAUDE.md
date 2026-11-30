@@ -22,7 +22,7 @@ rules it set.
 
 ## Package layout
 
-Sixteen packages: nine of code, seven of tests. Source layout `src/<PackageName>/` in Tonel
+Eighteen packages: ten of code, eight of tests. Source layout `src/<PackageName>/` in Tonel
 format. Iceberg manages commits of `src/` — do not use git directly for it.
 
 | Package | Classes | Purpose |
@@ -35,6 +35,7 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Graphics` | 18 | Graphics path: surface, swapchain, render pass, framebuffer, graphics pipeline, offscreen targets, scenes, and the SDL2 integration (tag `SDL2`) |
 | `PharoVulkan-Generator` | 13 | Reads `vk.xml` and `spirv.core.grammar.json` and emits binding classes. Dev time only, outside `default` |
 | `PharoVulkan-Examples` | 23 | One `<Subject>Examples` class per subject, holding the `<sampleInstance>` examples the inspector views and the tests read |
+| `PharoVulkan-Documentation` | 2 | This project's architecture declared to ArchDoc: `PVCompilerRouteMap`, which cuts `PharoVulkan-Compiler` into six parts in the order a compile passes through them, and `PVDocumentation`, the project declaration that turns the four ArchDoc tabs on for every package whose name shares this project's prefix. The one package that requires an external project, and in the `documentation` group alone |
 | `PharoVulkan-Inspector` | 1 | `PVFactRow`, one line of the two-column fact table every inspector view of this project shows, and the one declaration of that table. Depends on nothing, so every other package may require it |
 
 | Test package | Test classes | Fixtures |
@@ -45,7 +46,8 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (72) | `PVQueueFamilyStub` |
 | `PharoVulkan-Compute-Tests` | `PVComputeTest` (63) | `PVNoSubgroupArithmeticStub` |
 | `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (61), `VkImageTest` (8) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub` |
-| `PharoVulkan-Tests` | `PVArchitectureTest` (23), `PVDocumentationTest` (7), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
+| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27) | — |
+| `PharoVulkan-Tests` | `PVArchitectureTest` (25), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
 
 A test package is named for the package it covers and ends in `-Tests`, which is what Pharo's
 tools and Renraku's `ReTestClassNotInPackageWithTestEndingNameRule` expect. Its `Tests` tag holds
@@ -54,21 +56,26 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 ### Which package may depend on which
 
 This file does not say. `PVArchitectureTest class >> allowedDependencies` does, with one entry per
-package, and twenty-three tests hold both the code and the baseline to it: sixteen read each
+package, and twenty-five tests hold both the code and the baseline to it: eighteen read each
 package's own methods — `package methods`, so extension methods on base classes are read too —
 four check the table against the organiser, against what the code really references and against
 `BaselineOfPharoVulkan`, one proves the scan finds a reference planted inside three nested blocks,
 one holds every class comment of the project to CR-only line endings, and one holds every method to
 naming the capability and the memory models it passes to `addCapability:` and
 `setAddressingModel:memoryModel:` rather than writing their numbers.
-`PVDocumentationTest` holds `doc/architecture.md` to the image and `PVExamplesTest` holds the
-inspector views and the `<sampleInstance>` examples to their shape; both skip in an image with no
-checkout. Adding a dependency means stating it in the table and in the baseline, in the commit that
+`PVDocumentationTest` holds `doc/architecture.md` to the image — a capitalised name it backticks
+must be a class of the image, a class the checkout defines in a package this image did not load, a
+class variable, a package, or one of the names the class side says the image must not hold — and
+`PVExamplesTest` holds the inspector views and the `<sampleInstance>` examples to their shape; both
+skip in an image with no checkout. `PVCompilerArchitectureTest`, in the `documentation` group, holds
+the declarations themselves: one gate per kind of fault the reading can report, and one that builds
+every tab of every documentation object a reader can open. Adding a dependency means stating it in the table and in the baseline, in the commit that
 needs it; adding a package means giving it an entry, or the meta test fails.
 
 The baseline's groups: `bindings`, `spirv`, `compiler` (SPIR-V and compiler, no driver code, so it
 loads on a machine with no `libvulkan.so.1`), `core`, `compute`, `graphics`, `default` (Bindings,
-Core, Compute and Graphics), `generator`, `examples` and `tests`. `PharoVulkan-Inspector` is in no
+Core, Compute and Graphics), `generator`, `examples`, `tests` and `documentation` (the two
+documentation packages, which no other group names, so no other group fetches ArchDoc). `PharoVulkan-Inspector` is in no
 group of its own: the packages that build rows require it, so every group that loads one loads it.
 
 ## Working on a phase

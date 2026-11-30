@@ -96,15 +96,19 @@ PVDocumentationTest >> architectureDocumentFile [
 	^ repository location / self documentDirectoryName / self architectureDocumentName
 ]
 
-{ #category : 'private - tokenising' }
+{ #category : 'running' }
 PVDocumentationTest >> architectureDocumentMayName: aToken [
-	"A capitalised name of the document is held to one of four things: a class of the image, a
-	 class variable of a documented package, a package, or one of the names the class side says
-	 the image need not hold."
+	"A capitalised name of the document is held to one of five things: a class of the image, a
+	 class the checkout defines in a package this image did not load, a class variable of a
+	 documented package, a package, or one of the names the class side says the image need not
+	 hold."
 
 	(Smalltalk includesKey: aToken asSymbol) ifTrue: [ ^ true ].
-	(self classVariableNamesOfTheDocumentedPackages includes: aToken) ifTrue: [ ^ true ].
-	(PackageOrganizer default packageNamed: aToken ifAbsent: [ nil ]) ifNotNil: [ ^ true ].
+	(self classNamesTheCheckoutDefines includes: aToken) ifTrue: [ ^ true ].
+	(self classVariableNamesOfTheDocumentedPackages includes: aToken)
+		ifTrue: [ ^ true ].
+	(PackageOrganizer default packageNamed: aToken ifAbsent: [ nil ])
+		ifNotNil: [ ^ true ].
 	^ self class namesTheImageNeedNotHold includes: aToken
 ]
 
@@ -158,6 +162,24 @@ PVDocumentationTest >> behaviourNamedBy: aString [
 	^ isClassSide
 		  ifTrue: [ class class ]
 		  ifFalse: [ class ]
+]
+
+{ #category : 'accessing' }
+PVDocumentationTest >> classNamesTheCheckoutDefines [
+	"The class names the checkout defines, read from the names of the Tonel class files under src/
+	 rather than from the image. A package outside the group this image was loaded with defines
+	 classes the document may still name; PharoVulkan-Documentation is the one such package today.
+	 An extension file is left out, its name being a class of Pharo and not of this project."
+
+	| source |
+	source := self sourceDirectoryOfTheCheckout ifNil: [ ^ Set new ].
+	source exists ifFalse: [ ^ Set new ].
+	^ source directories inject: Set new into: [ :names :each |
+		  names
+			  addAll:
+				  ((each childrenMatching: '*.class.st') collect: [ :file |
+						   file basename copyUpTo: $. ]);
+			  yourself ]
 ]
 
 { #category : 'private - constants' }
@@ -289,6 +311,24 @@ PVDocumentationTest >> skipTheDocumentIsAbsent [
 	^ self skip: 'there is no checkout of ' , self repositoryName , ' in this image'
 ]
 
+{ #category : 'accessing' }
+PVDocumentationTest >> sourceDirectoryName [
+	^ 'src'
+]
+
+{ #category : 'accessing' }
+PVDocumentationTest >> sourceDirectoryOfTheCheckout [
+	"Answer src/ of the checkout, or nil when this image has no checkout of the project. Same
+	 reasoning as architectureDocumentFile: the sources on disk are a fact of the repository and
+	 not of the image."
+
+	| repository |
+	repository := IceRepository registry
+		              detect: [ :each | each name = self repositoryName ]
+		              ifNone: [ ^ nil ].
+	^ repository location / self sourceDirectoryName
+]
+
 { #category : 'private - constants' }
 PVDocumentationTest >> suffixOfATestPackage [
 	"Not named testPackageSuffix: SUnit collects every zero-argument selector beginning with
@@ -365,6 +405,29 @@ PVDocumentationTest >> testTheDocumentReportTheViewShowsAgreesWithTheGates [
 		assert: (report allSatisfy: [ :each | each third ])
 		description: 'these rows contradict the gates: '
 			, (report reject: [ :each | each third ]) printString
+]
+
+{ #category : 'tests' }
+PVDocumentationTest >> testTheGateAllowsAClassTheCheckoutDefinesInAPackageThisImageNeedNotLoad [
+	"The document may name a class of a package this image did not load. PharoVulkan-Documentation
+	 is in the 'documentation' group and in no other, so an image loaded with 'tests' holds none
+	 of its classes while the document still has to be able to name them — and the four names of
+	 namesTheImageNeedNotHold are not the answer, because that list asserts a name is absent
+	 everywhere, which these are not.
+
+	 The rule is read from the checkout: a capitalised name a Tonel file of src/ defines is one the
+	 document may write. The assertions below are on the rule itself rather than on
+	 architectureDocumentMayName:, because this image happens to hold the documentation package
+	 too, which would make an assertion through the whole chain say nothing."
+
+	| names |
+	names := self classNamesTheCheckoutDefines.
+	names ifEmpty: [ ^ self skipTheDocumentIsAbsent ].
+	self assert: (names includes: 'PVCompilerRouteMap').
+	self assert: (names includes: 'PVKernelCompiler').
+	self deny: (names includes: 'OrderedCollection').
+	self deny: (names includes: 'PVSSAConstructor').
+	self assert: (self architectureDocumentMayName: 'PVCompilerRouteMap')
 ]
 
 { #category : 'tests - names' }

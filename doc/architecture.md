@@ -13,9 +13,11 @@ PharoVulkan has two independent paths sharing the same binding and core layers:
 
 ## Package Layers
 
-Sixteen packages: nine of code, seven of tests. An arrow upward in this diagram is a dependency
+Eighteen packages: ten of code, eight of tests. An arrow upward in this diagram is a dependency
 downward in the layering, and nothing reaches up: `PharoVulkan-Bindings` and `PharoVulkan-SPIRV`
-name no other package of this project at all.
+name no other package of this project at all. The diagram draws sixteen of the eighteen: the two
+documentation packages stand outside the layering, because no package of the project requires them
+and they are in the `documentation` group alone.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -67,9 +69,9 @@ package, because `VkBuffer` raises `PVTypeError`.
 ### What enforces this
 
 `PVArchitectureTest class >> allowedDependencies` declares the allowed outgoing edges of every one
-of the sixteen packages, and twenty-two tests hold the code to that table:
+of the eighteen packages, and twenty-five tests hold the code to that table:
 
-- sixteen read one package's own methods — `package methods`, so an extension method this project
+- eighteen read one package's own methods — `package methods`, so an extension method this project
   adds to `Number` or `SequenceableCollection` is read as well — collect every package of this
   project their literals name, and fail naming each method whose reference the table does not
   grant;
@@ -82,7 +84,9 @@ of the sixteen packages, and twenty-two tests hold the code to that table:
   edges that way;
 - one holds every method of the project to naming the capability, the addressing model and the
   memory model it passes to `addCapability:` and `setAddressingModel:memoryModel:`, rather than
-  writing the specification's numbers there.
+  writing the specification's numbers there;
+- one holds every class comment of the project to CR-only line endings, which is what Pharo's own
+  tools write and what Tonel reads back unchanged.
 
 `PVArchitectureTest class >> inspectorDependencies:` shows declared and actual edges side by side,
 one row per package.
@@ -105,10 +109,37 @@ fail in an image with no checkout of the repository.
 | `core` | Core |
 | `compute` | Compute |
 | `graphics` | Graphics |
+| `documentation` | Documentation, Documentation-Tests |
 | `default` | Bindings, Core, Compute, Graphics |
 | `generator` | Generator |
 | `examples` | Examples |
 | `tests` | `default`, Examples, Generator and the seven test packages |
+
+### What the packages say about themselves
+
+`PharoVulkan-Documentation` declares this project's architecture to ArchDoc, which reads the
+declarations and draws them. Nothing here is written out in Markdown a second time: the point of
+declaring is that the drawing cannot drift from the code, and a diagram copied into this file
+would drift on the first rename.
+
+A reader opens it by inspecting a package — `Smalltalk packageOrganizer packageNamed:
+'PharoVulkan-Compiler'`, or the package in the browser. Four of its tabs come from the
+declarations — *Where to start*, *Neighbours*, *Architecture* and *Components* — above the
+*Overwiew* and *Belongs to Baselines* that Pharo shows for any package. Every other code package of
+the project answers three of the four: *Components* appears only where a component map claims the
+package, which today is the compiler alone. A package of Pharo answers none of them, which is what
+`PVDocumentation class >> packagePrefix` decides.
+
+`PVCompilerRouteMap` is that map: it cuts the twenty-four classes of `PharoVulkan-Compiler` into
+six parts in the order a compile passes through them, and `ManifestPharoVulkanCompiler class >>
+archDocEntryPoints` names the three classes a reader starts at. `PVCompilerArchitectureTest` holds
+all of it to the image — one gate per kind of fault the reading can report, and one that builds
+every tab of every documentation object a reader can open.
+
+`PVDocumentationExamples`, in `PharoVulkan-Examples`, holds one `<sampleInstance>` example per
+documentation object, so each is one click from the browser. Those examples reach their objects
+through messages ArchDoc adds to Pharo's `Package` and name no class of the documentation library,
+which is what lets the `examples` and `tests` groups keep loading in an image that has no ArchDoc.
 
 ---
 

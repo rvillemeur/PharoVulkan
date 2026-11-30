@@ -464,11 +464,44 @@ package and none of `PharoVulkan-Documentation` is reachable from there.
 `PVDocumentationExamples`, on `PVCompilerArchitectureTest` and on the new `Package` extension — the
 four critiques of `Package` itself are Pharo's own and pre-existing.
 
-### 1.7 The prose that points at the tabs
+### 1.7 The prose that points at the tabs — done, 2026-11-30
 
 `doc/architecture.md` gains a short paragraph saying that the compiler package answers four tabs in
 the inspector, and `CLAUDE.md` gains the two new package rows in its table. Neither restates what
 the tabs draw: a diagram written out in Markdown is the drift this whole route exists to avoid.
+
+#### What the unit came to
+
+`doc/architecture.md` gained a section, *What the packages say about themselves*: where the
+declarations live, how a reader opens them (inspect a package), which four tabs come from them —
+*Where to start*, *Neighbours*, *Architecture*, *Components* — and which two are Pharo's own. It
+says that every other code package answers three of the four, that *Components* needs a map
+claiming the package, and that a package of Pharo answers none, decided by `PVDocumentation class
+>> packagePrefix`. It names the map, the entry points, the test that holds them and the examples
+class, and it draws nothing: the reason is written down in the section itself.
+
+Counts corrected in both files, since the two packages of this slice made each of them wrong:
+sixteen packages became eighteen (ten of code, eight of tests), and the twenty-two tests of
+`PVArchitectureTest` became twenty-five, of which eighteen read one package's own methods. The
+layer diagram was left as it is and the prose now says why — the documentation packages stand
+outside the layering, no package of the project requiring them. `CLAUDE.md` gained the two table
+rows, the `documentation` group in its list of groups, and a sentence on what
+`PVCompilerArchitectureTest` holds.
+
+One production change was needed, and it was written test first. `PVDocumentationTest` held every
+capitalised name the document backticks to being a class of the *image*, so naming
+`PVCompilerRouteMap` in `architecture.md` would have failed the gate in any image loaded with
+`tests` and not `documentation` — which is every image that does not want ArchDoc. The gate now
+also accepts a class the checkout defines, read from the names of the Tonel files under `src/`
+(`classNamesTheCheckoutDefines`), so a package outside the loaded group can still be written about.
+`testTheGateAllowsAClassTheCheckoutDefinesInAPackageThisImageNeedNotLoad` asserts the new rule
+directly rather than through `architectureDocumentMayName:`, because this image holds the
+documentation package as well and the whole chain would say nothing; it asserts the two names on
+disk, denies a class of Pharo and denies one of the exempted names, whose list means the opposite
+thing — absent everywhere.
+
+`PharoVulkan-Tests` is 45 green, `PVDocumentationTest` 8 of them, and `run_critics` is clean on the
+class.
 
 ## 4. Slice two — the order of a compile
 
