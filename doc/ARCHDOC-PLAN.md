@@ -203,7 +203,7 @@ left for the review at the end of the slice: `PVLoopNode` and `PVNestedLoopNode`
 register model carries registers, program counters and SPIR-V ids as bare integers in dictionaries
 keyed by them, which is the primitive obsession the undeclared slots point at.
 
-### 1.3 The component map
+### 1.3 The component map — done, 2026-11-30
 
 `PVCompilerRouteMap`, an `ArchDocComponentMap` subclass claiming `PharoVulkan-Compiler`, with six
 components named for the question a reader arrives with. The classes are the whole package, checked
@@ -224,7 +224,58 @@ purpose: it drives the external `spirv-val` binary and is not a stage of the rou
 out — a reader sees the omission and its reason rather than a complete-looking picture.
 
 `ManifestPharoVulkanCompiler` is left out as every manifest is: it is Pharo's own declaration
-object.
+object. `ArchDocComponentMap >> claimedClasses` rejects it for us, so the map says nothing about it
+and the coverage count is of the twenty-four classes that belong to the route.
+
+#### What the unit came to
+
+The map is `PVCompilerRouteMap` in `PharoVulkan-Documentation`, tag `Documentation`, with the six
+components above as written. Its class comment states the complaint it answers — twenty-five boxes
+of class names in the *Architecture* tab say nothing about what the compiler is — and names the one
+class it leaves out.
+
+The coverage the map answers, which the test reads off the *Coverage* view rather than off the
+counting method, so that a class added to the package without a part moves a number a reader sees:
+
+| Row | Count |
+|---|---|
+| claimed | 24 |
+| mapped | 23 |
+| unmapped | 1 |
+| ambiguous | 0 |
+| not loaded | 0 |
+
+Three artefacts, and one consequence that was not foreseen:
+
+- `PVDocumentationExamples class >> routeMapOfTheCompiler`, the one click that opens the altitude
+  from the browser. It reaches the map through
+  `(Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler') archDocComponentMap`, the same
+  route as `checkerOfTheCompilerPackage` and for the same reason: `PharoVulkan-Examples` names no
+  class of `PharoVulkan-Documentation`, so it keeps loading in an image where ArchDoc is absent.
+- `PVCompilerArchitectureTest >> testTheRouteMapClaimsTheCompilerPackageAndMapsEveryStageOfIt`, the
+  gate on the map itself: the package it claims, six components, `PVSpirvValidator` the one
+  unmapped class, nothing ambiguous, nothing named that the image does not hold.
+- `PVCompilerArchitectureTest >> testTheCoverageViewOfTheRouteMapCountsTwentyFourClassesWithOneUnmapped`,
+  the view artefact of the cycle. The five views of a component map — *Components*, *Coverage*,
+  *Diagram*, *Findings*, *Where to start* — are ArchDoc's and need no PharoVulkan code; what this
+  unit owed was a test that they are built and say the right thing about *this* subject. All five
+  build; the Roassal diagram among them.
+- The consequence: `testEveryDeclarationOfTheCompilerPackageResolvesAndAgreesWithItsSamples` had
+  asserted the checker's findings were empty, and `ArchDocChecker >> componentFindings` folds in
+  what every map claiming the package says against itself. The deliberately unmapped validator is
+  therefore a standing finding, and the gate now names that one explanation instead of expecting
+  none. Any other finding still fails it, which is the property the gate was for.
+
+The test helper `presenterOf:on:` is a copy of ArchDoc's own, deliberately: `ArchDocArtefactTest`
+lives in `ArchDoc-Tests`, which the `documentation` group does not load — the ArchDoc baseline keeps
+its suite in a `tests` group of its own. Only Pharo's `StInspectionContext` and `SpApplication` are
+named here. A loop over the classes of `PharoVulkan-Documentation-Tests`, reading every method's
+literal bindings, confirms no class of `ArchDoc-Tests` or `ArchDoc-Examples` is reachable from this
+package.
+
+`PVCompilerArchitectureTest` is 15 green, `PVArchitectureTest` 25 green, and `run_critics` is clean
+on `PharoVulkan-Documentation` and `PharoVulkan-Documentation-Tests` — the one critique it did raise
+was `PVDocumentation` itself sitting in no package tag, from unit 1.1, now tagged `Documentation`.
 
 ### 1.4 The entry points
 

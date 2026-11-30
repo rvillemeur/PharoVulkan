@@ -48,3 +48,16 @@ PVDocumentationExamples class >> declaredProjectOfTheCompilerPackage [
 	^ (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler')
 		  archDocProject
 ]
+
+{ #category : 'examples' }
+PVDocumentationExamples class >> routeMapOfTheCompiler [
+	"The altitude above the classes of PharoVulkan-Compiler: the compile route in six parts, in
+	 the order it runs. Inspect me for the parts, the diagram and the coverage of the package.
+
+	 The map is reached through the package, so this package names no class of the documentation
+	 package and keeps loading in an image where the documentation library is absent."
+
+	<sampleInstance>
+	^ (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler')
+		  archDocComponentMap
+]

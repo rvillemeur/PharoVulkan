@@ -205,6 +205,22 @@ PVCompilerArchitectureTest >> oppositeOf: aRole in: aClassName [
 		   detect: [ :each | each role = aRole ]) oppositeRole
 ]
 
+{ #category : 'running' }
+PVCompilerArchitectureTest >> presenterOf: aSelector on: anObject [
+	"Build one view the way the inspector builds it, through a context that carries the builder.
+
+	 ArchDoc has this helper too, in its own test package, which this package does not load: a
+	 load of the documentation group fetches ArchDoc-Core and ArchDoc-Roassal and no suite. Only
+	 Pharo's own classes are named here."
+
+	| context |
+	context := StInspectionContext new
+		           inspectedObject: anObject;
+		           methodSelector: aSelector;
+		           yourself.
+	^ context newInspectionPresenterOnApplication: SpApplication new
+]
+
 { #category : 'tests' }
 PVCompilerArchitectureTest >> testEveryClassOfTheCompilerPackageIsEitherDeclaredOrNamedAsHoldingNothing [
 	"The gate that makes the tables complete. A class added to the package lands in neither the
@@ -232,6 +248,10 @@ PVCompilerArchitectureTest >> testEveryDeclarationOfTheCompilerPackageResolvesAn
 	 or a sample instance holding something other than what it declares are all reported here
 	 rather than found by a reader of the diagram.
 
+	 One finding is expected and named: PVSpirvValidator belongs to no component of the route map
+	 on purpose, and the coverage finding is how the map says so. Naming it here keeps the gate
+	 shut on everything else.
+
 	 The checker is the one the example answers, so a reader clicking that example in the browser
 	 reads exactly what this test gates."
 
@@ -240,7 +260,7 @@ PVCompilerArchitectureTest >> testEveryDeclarationOfTheCompilerPackageResolvesAn
 	self assert: checker sampleInstances isNotEmpty.
 	self
 		assert: (checker findings collect: [ :finding | finding explanation ]) asArray
-		equals: #( )
+		equals: #( 'PVSpirvValidator is defined by PharoVulkan-Compiler, which this map claims, and no component names it' )
 ]
 
 { #category : 'tests' }
@@ -295,6 +315,26 @@ PVCompilerArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclare
 ]
 
 { #category : 'tests' }
+PVCompilerArchitectureTest >> testTheCoverageViewOfTheRouteMapCountsTwentyFourClassesWithOneUnmapped [
+	"What a reader of the altitude sees: the package defines twenty-five classes, the manifest
+	 describes the package rather than belongs to it, and of the twenty-four left one is unmapped
+	 on purpose. The numbers are read off the view, so a class added to the package without a
+	 part moves the count here."
+
+	| map rows |
+	map := PVDocumentationExamples routeMapOfTheCompiler.
+	rows := (self presenterOf: #inspectionCoverage: on: map) items.
+	self
+		assert: (rows collect: [ :each | each first -> each second ]) asArray
+		equals: { 'claimed' -> 24. 'mapped' -> 23. 'unmapped' -> 1. 'ambiguous' -> 0.
+			 'not loaded' -> 0 }.
+	self
+		assert: ((self presenterOf: #inspectionComponents: on: map) items collect: [ :each |
+			  each name ]) first
+		equals: 'The seven stages'
+]
+
+{ #category : 'tests' }
 PVCompilerArchitectureTest >> testTheExampleAnswersTheProjectModelOfThisProject [
 	"The examples of the documentation live in PharoVulkan-Examples, which loads without ArchDoc,
 	 so they reach their objects reflectively and no gate in that package can tell whether they
@@ -309,12 +349,49 @@ PVCompilerArchitectureTest >> testTheExampleAnswersTheProjectModelOfThisProject 
 ]
 
 { #category : 'tests' }
+PVCompilerArchitectureTest >> testTheExampleAnswersTheRouteMapOfTheCompiler [
+	"The example is the one click that opens the altitude from the browser. It reaches the map
+	 through the package, so PharoVulkan-Examples names no class of the documentation package
+	 and keeps loading in an image where the documentation library is absent."
+
+	| map |
+	map := PVDocumentationExamples routeMapOfTheCompiler.
+	self assert: map class equals: PVCompilerRouteMap.
+	self
+		assert: (map components collect: [ :each | each name ]) first
+		equals: 'The seven stages'
+]
+
+{ #category : 'tests' }
 PVCompilerArchitectureTest >> testTheRegisterModelDeclaresWhatItHolds [
 	"The declarations of the Registers tag. One row, because the rest of the model is register
 	 numbers; the sample the examples answer is read by the checker, which is what would report
 	 a simulation holding something other than register operations."
 
 	self assertDeclarationsAre: self class registerDeclarations
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheRouteMapClaimsTheCompilerPackageAndMapsEveryStageOfIt [
+	"The component map is the altitude a reader meets first, so a class added to the route must be
+	 put in a part of it. The map answers its own faults: a class no part names, a class two parts
+	 name, and a part naming a class the image does not hold.
+
+	 PVSpirvValidator is left unmapped on purpose. It drives the external spirv-val binary and is
+	 no stage of the route, and the honest way to say so is the coverage finding rather than a
+	 part invented to hold it. That one finding is named here, so any other fails."
+
+	| map |
+	map := PVCompilerRouteMap new.
+	self
+		assert: PVCompilerRouteMap packageNames asArray
+		equals: #( 'PharoVulkan-Compiler' ).
+	self assert: map components size equals: 6.
+	self
+		assert: (map unmappedClasses collect: [ :each | each name ]) asArray
+		equals: #( #PVSpirvValidator ).
+	self assert: map ambiguousClasses asArray equals: #( ).
+	self assert: map unknownClassNames asArray equals: #( )
 ]
 
 { #category : 'tests' }

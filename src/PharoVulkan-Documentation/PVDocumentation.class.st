@@ -12,8 +12,9 @@ Key method: `PVDocumentation class >> packagePrefix`, which the gate of the proj
 Class {
 	#name : 'PVDocumentation',
 	#superclass : 'ArchDocProject',
-	#category : 'PharoVulkan-Documentation',
-	#package : 'PharoVulkan-Documentation'
+	#category : 'PharoVulkan-Documentation-Documentation',
+	#package : 'PharoVulkan-Documentation',
+	#tag : 'Documentation'
 }
 
 { #category : 'inspecting' }
