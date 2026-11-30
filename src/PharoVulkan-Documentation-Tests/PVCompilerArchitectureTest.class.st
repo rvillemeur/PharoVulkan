@@ -54,6 +54,20 @@ PVCompilerArchitectureTest class >> pipelineDeclarations [
 		   #( #PVSPIRVEmitter #sharedVariables #many #SpvGlobalVariable ) )
 ]
 
+{ #category : 'declaring' }
+PVCompilerArchitectureTest class >> registerDeclarations [
+	"What the register model holds, one row per declaration: the class, the role, the
+	 multiplicity and the target.
+
+	 A simulation of one block holds the register operations that block produced. Everything else
+	 the model carries is a register number: the simulated stack, the register a block left its
+	 value in, the next number to hand out, the temporary-to-register map, and the inputs and the
+	 result of an operation. Those are integers, so they are left undeclared — an arrow to
+	 Integer would say nothing about the route, and PVBlockSimulator holds no state at all."
+
+	^ #( #( #PVBlockSimulation #regOps #many #PVRegisterOp ) )
+]
+
 { #category : 'running' }
 PVCompilerArchitectureTest >> assertDeclarationsAre: aTable [
 	"Compare the declarations ArchDoc reads back against the rows of aTable, class by class and
@@ -165,6 +179,15 @@ PVCompilerArchitectureTest >> testTheExampleAnswersTheProjectModelOfThisProject 
 	self assert: model title equals: 'PharoVulkan'.
 	self assert:
 		(model packages anySatisfy: [ :each | each name = 'PharoVulkan-Compiler' ])
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheRegisterModelDeclaresWhatItHolds [
+	"The declarations of the Registers tag. One row, because the rest of the model is register
+	 numbers; the sample the examples answer is read by the checker, which is what would report
+	 a simulation holding something other than register operations."
+
+	self assertDeclarationsAre: self class registerDeclarations
 ]
 
 { #category : 'tests' }

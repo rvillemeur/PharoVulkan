@@ -126,6 +126,9 @@ PVBlockSimulation >> nextReg [
 
 { #category : 'accessing' }
 PVBlockSimulation >> regOps [
+	"The register operations this block produced, in the order the bytecode ran them."
+
+	<archRelation: #many to: #PVRegisterOp>
 	^ regOps
 ]
 
