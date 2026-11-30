@@ -505,7 +505,7 @@ class.
 
 ## 4. Slice two — the order of a compile
 
-### 2.1 The dependency, stated before it is made
+### 2.1 The dependency, stated before it is made — done, 2026-11-30
 
 `PharoVulkan-Compiler -> 'AlgoTrace-Core'` in `PVArchitectureTest class >> allowedDependencies`, and
 AlgoTrace pinned in `BaselineOfPharoVulkan` at `github://rvillemeur/AlgoTrace:main/src` loading
@@ -525,7 +525,27 @@ user-interface class, so the `compiler` group still loads in an image with no Sp
 driver. `PVArchitectureTest class >> allowedDependencies` is what holds the boundary; `CLAUDE.md`
 only states it.
 
-### 2.2 Emission through the dynamic variable, not an instance variable
+#### What the unit came to
+
+The grant is narrower than the unit expected and it is written in two tables, not one.
+`PVArchitectureTest class >> allowedExternalDependencies` is the table of what each package may name
+from outside the project, and it now holds four entries: `AlgoTrace-Core` for
+`PharoVulkan-Compiler` and for `PharoVulkan-Compiler-Tests`, and `AlgoTrace-Core` with
+`ArchDoc-Core` for the two documentation packages. A package absent from that table may name no external package at
+all, so the bound is stated by the table's silence as much as by its entries.
+
+The baseline pins AlgoTrace at `github://rvillemeur/AlgoTrace:main/src` loading `core`, and four
+packages require it: `PharoVulkan-Compiler`, `PharoVulkan-Compiler-Tests`,
+`PharoVulkan-Documentation` and `PharoVulkan-Documentation-Tests`. Two gates hold the two tables
+together — one refuses a grant the baseline does not declare, the other refuses a grant the package
+does not really make — and both fired during the unit, once for a baseline entry that was missing
+and once for grants written before the code that needed them. The second is the useful one: it
+means a grant cannot be left behind after the code that justified it is gone.
+
+`BaselineOfPharoVulkan project version projects` now answers `#('ArchDoc' 'AlgoTrace')`, and a gate
+asserts exactly that, so a third external project cannot arrive unnoticed.
+
+### 2.2 Emission through the dynamic variable, not an instance variable — done, 2026-11-30
 
 The stages are sent class-side — `PVBytecodeDecoder decode:`, `PVStackSimulator
 simulate:paramCount:`, `PVCFGBuilder buildBytecodeBlocks:` — and hold no tracer to send `phase:` to.
@@ -533,7 +553,31 @@ So the emission reads `AlgoCurrentTracer`, the dynamic variable, which is a null
 a recording is running. `PVKernelCompiler` wraps the compile in the recording, and no stage takes a
 new parameter.
 
-### 2.3 The phases
+#### What the unit came to
+
+No stage took a parameter and no stage holds a tracer. Each one sends `AlgoCurrentTracer value
+phase:data:` as its last act before answering, which is a single message send to a null object when
+no recording is running.
+
+Three emissions needed more than a line, and each one taught the same thing: the emission has to
+describe the route as it is, not as a reader would like it to be.
+
+- `PVCFGBuilder class >> buildBytecodeBlocks:` answers early when there are no bytecode operations.
+  The degenerate path emits too, with an empty array, because a reader of a recording has to see
+  that the stage ran and found nothing rather than see the stage missing.
+- `PVStructuredCFGRecognizer class >> recognizeFrom:` emits `nil` when it recognises nothing. That
+  is the shape of the refusal the compiler then signals, so it belongs in the recording.
+- `PVSPIRVEmitter` serialises in six places — the compute kernel and its three control-flow shapes
+  through `finishComputeMain:interfaces:`, the generic kernel, the two shader kernels and the two
+  selections. Rather than six emissions, all six tails now answer through one new method,
+  `emitted:`, which emits and answers its argument. One funnel, and a seventh route added later
+  cannot forget to emit.
+
+The type map is emitted with `phase:dataBlock:` and a `copy`, built only while a recording runs. One
+inferencer accumulates across the blocks of a structured kernel, so a reader handed the map itself
+would see the last state of the compile in every step of the recording.
+
+### 2.3 The phases — done, 2026-11-30
 
 One `within:data:do:` per stage, with the data the stage produced:
 
@@ -546,7 +590,21 @@ One `within:data:do:` per stage, with the data the stage produced:
 | `#structureRecognised` | the structured nodes |
 | `#instructionsEmitted` | the SPIR-V words |
 
-### 2.4 The recorded run, kept as a fixture
+#### What the unit came to
+
+The table above is right about which phase carries what, and wrong about `within:data:do:`: every
+stage emits a flat `phase:data:`, so the recording is a list of ten steps and not a tree. Nesting
+would have claimed a containment the route does not have — the stages are sent one after another
+from `decode` and from the target selector, not one inside the next.
+
+It is also wrong about the count. A recorded compile of the clamp kernel emits ten steps over six
+phases, because `#typesInferred` stands five times: once for the parameters and once per basic block
+of the structured kernel. That is the route's own shape, and the first driving test was written
+expecting six steps and corrected to the ten the compiler really emits. The gate asserts both the
+full sequence and the sequence with `#typesInferred` removed, so the five-fold inference is pinned
+as a fact and the five other stages are pinned as a single pass each.
+
+### 2.4 The recorded run, kept as a fixture — done, 2026-11-30
 
 `PVCompileRecording` in `PharoVulkan-Documentation`: the declared phase list, a note for each, and
 the fixture rows of one real compile. The run is
@@ -557,13 +615,62 @@ the emitter. It needs no device.
 
 A reader of the documentation instruments nothing: the fixture is what the tab reads.
 
-### 2.5 The tab
+#### What the unit came to
+
+`PVCompileRecording` takes whatever compiled method it is handed, so `PharoVulkan-Documentation`
+names no kernel: the clamp kernel lives in `PharoVulkan-Compute`, and a recording that named it
+would have made the documentation package depend on the compute path. That fault was found by the
+dependency gate, not by reading.
+
+The prose lives on its class side, as six `<algorithmPhase:order:>` notes, one per stage of the
+route. It is declared here and not in `PharoVulkan-Compiler` because the stages emit and the
+explaining is this package's work; a reader of a trace is shown the notes because the recording
+makes itself the subject of the recording.
+
+`#rows` answers the phase and the *shape* of what each stage produced — `'20 Array'`,
+`'10 Dictionary'`, `'PVSelectionNode'`, `'748 ByteArray'` — never the objects. Register numbers and
+SPIR-V ids are integers nobody checks by eye, while the count of them is the fact that changes when
+a stage changes. `fixtureRowsOfTheClampKernel` pins ten such rows of one real compile, and the
+*Fixture* tab shows pinned against now with a verdict per row, so a reader sees what moved without
+running a test.
+
+The example reaches the recording through a new extension, `CompiledMethod >> pvCompileRecording`,
+in `PharoVulkan-Documentation`. `PharoVulkan-Documentation-Tests` requires `PharoVulkan-Examples`,
+so an example naming a class of `PharoVulkan-Documentation` would close a loop; the message on
+Pharo's own `CompiledMethod` is the same route the ArchDoc examples already take through `Package`.
+
+Committed as `d8fa304`.
+
+### 2.5 The tab — done, 2026-11-30
 
 An *Order* tab on `PVKernelCompiler`, beside the *Pipeline* tab that already reads the seven stages
 out of the syntax tree of `decode`. *Pipeline* says what the stages are; *Order* says what they did,
 in order, with what each one produced and the source line that emitted it.
 
-### 2.6 The gate
+#### What the unit came to
+
+*Order* is a four-column table: the step number, the phase, what the stage produced and the line of
+code the emission came from, which AlgoTrace carries as the step's emission. *Pipeline* reads the
+stages out of the syntax tree of `decode` and says what they are; *Order* reads a run and says what
+they did.
+
+The run is recorded when the tab opens, on a compiler of the inspected compiler's own class and
+never on the inspected one. A compile fills in the annotation, the register operations, the type map
+and the blocks, so recording on the inspected object would change what a reader is looking at merely
+because they opened a tab. The gate asserts that: it opens the tab on a compiler that has not run
+and then finds all four instance variables still `nil`.
+
+The tab reads no prose, because `PharoVulkan-Compiler` may not name the documentation package where
+the notes live. A reader who wants the prose opens a `PVCompileRecording`, and the class comment of
+the recording says so.
+
+`compilerOfTheClampKernelBeforeItRuns` is the example: one click gives a compiler holding the kernel
+and nothing else, so *Pipeline* with no state beside its stages and *Order* with a whole run can be
+read side by side.
+
+Committed as `81c52ce`.
+
+### 2.6 The gate — done, 2026-11-30
 
 Two assertions, both cheap and both device-free, so they stay in the normal suite:
 
@@ -571,6 +678,25 @@ Two assertions, both cheap and both device-free, so they stay in the normal suit
    a new order, fails here;
 2. the SPIR-V words emitted with recording on equal the words emitted with it off — the
    documentation may not change what the compiler produces.
+
+#### What the unit came to
+
+Both assertions exist and both are device-free.
+
+`PVCompileRecordingTest >> testACompileRecordedNowAnswersTheRowsTheFixturePins` is the first: it
+compares a recording made now against `fixtureRowsOfTheClampKernel`, row for row. A stage that stops
+emitting, emits in a new order or produces a different count of anything fails there.
+
+`PVCompilerTest >> testRecordingACompileDoesNotChangeTheWordsItEmits` is the second: the words a
+recorded compile answers equal the words `PVCompilerExamples compilerOfTheClampKernel` answers with
+no recording running, and the data of the last step equals them too. The documentation may not
+change what the compiler produces, and this is the assertion that says so.
+
+Two more gates were added beside them. `testTheDeclaredPhasesAreTheStagesOfTheRouteInOrder` holds
+the six notes to the order a compile passes through them;
+`testEveryStepOfARecordedCompileLandsOnADocumentedPhase` asks the trace for its undocumented phases
+rather than comparing two lists of names by hand, so a phase emitted with no note fails whichever
+side was forgotten.
 
 ### 2.7 Closing the slice
 

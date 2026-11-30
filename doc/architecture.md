@@ -141,6 +141,36 @@ documentation object, so each is one click from the browser. Those examples reac
 through messages ArchDoc adds to Pharo's `Package` and name no class of the documentation library,
 which is what lets the `examples` and `tests` groups keep loading in an image that has no ArchDoc.
 
+### What a compile says about itself
+
+The seven stages of `PharoVulkan-Compiler` emit as they run. Each one sends `phase:data:` to
+`AlgoCurrentTracer`, the dynamic variable AlgoTrace holds, which answers a null tracer unless a
+recording is running: outside a recording a stage pays one message send and no stage takes a
+parameter for it. The emissions are flat, not nested, because the stages are sent one after another
+and not one inside the next.
+
+`PVCompileRecording` is one such run. Given a compiled method it compiles it on a fresh
+`PVKernelCompiler` inside a recording with itself as the subject, so the six phase notes declared on
+its class side are the prose a reader of the trace is shown. Those notes live in
+`PharoVulkan-Documentation` and not in the compiler: the stages emit, and the explaining is the
+documentation package's work. Its `rows` answer the phase and the shape of what each stage produced
+— a count and a class name, never the objects — and `fixtureRowsOfTheClampKernel` pins the ten rows
+of one real compile, which a gate compares against a recording made now.
+
+Ten rows over six phases, because `typesInferred` stands five times: once for the parameters and
+once per basic block of a structured kernel, since one inferencer accumulates across the blocks.
+That is the route's own shape, and the recording says so rather than restating the pipeline from the
+source.
+
+`PVKernelCompiler` answers an *Order* tab beside its *Pipeline* tab. *Pipeline* reads the stages out
+of the syntax tree of `decode` and says what they are; *Order* records a run when the tab opens and
+says what they did, with the line of code each emission came from. The run is made on a compiler of
+its own class, never on the inspected one, because a compile fills in the annotation, the register
+operations, the type map and the blocks — a view may not change what a reader is looking at. The tab
+shows no prose, because `PharoVulkan-Compiler` may not name the package the notes live in; a reader
+who wants the prose opens a `PVCompileRecording`. A second gate holds the whole route to answering
+the same SPIR-V words whether or not a recording is running.
+
 ---
 
 ## Key Classes

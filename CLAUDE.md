@@ -35,19 +35,19 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Graphics` | 18 | Graphics path: surface, swapchain, render pass, framebuffer, graphics pipeline, offscreen targets, scenes, and the SDL2 integration (tag `SDL2`) |
 | `PharoVulkan-Generator` | 13 | Reads `vk.xml` and `spirv.core.grammar.json` and emits binding classes. Dev time only, outside `default` |
 | `PharoVulkan-Examples` | 23 | One `<Subject>Examples` class per subject, holding the `<sampleInstance>` examples the inspector views and the tests read |
-| `PharoVulkan-Documentation` | 2 | This project's architecture declared to ArchDoc: `PVCompilerRouteMap`, which cuts `PharoVulkan-Compiler` into six parts in the order a compile passes through them, and `PVDocumentation`, the project declaration that turns the four ArchDoc tabs on for every package whose name shares this project's prefix. The one package that requires an external project, and in the `documentation` group alone |
+| `PharoVulkan-Documentation` | 3 | This project's architecture declared to ArchDoc and the prose of its compile route: `PVCompilerRouteMap`, which cuts `PharoVulkan-Compiler` into six parts in the order a compile passes through them, `PVDocumentation`, the project declaration that turns the four ArchDoc tabs on for every package whose name shares this project's prefix, and `PVCompileRecording`, one recorded compile of one kernel method with a note per phase and the fixture rows of a real run. It also extends Pharo's `CompiledMethod` with `pvCompileRecording`, so an example can build a recording without naming a class of this package. In the `documentation` group alone |
 | `PharoVulkan-Inspector` | 1 | `PVFactRow`, one line of the two-column fact table every inspector view of this project shows, and the one declaration of that table. Depends on nothing, so every other package may require it |
 
 | Test package | Test classes | Fixtures |
 |---|---|---|
 | `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (286) | — |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (37) | — |
-| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (98), `PVSpirvValidatorTest` (33) | `PVCfgShapeFixture`, `PVMissingToolValidatorStub` |
+| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (101), `PVSpirvValidatorTest` (33) | `PVCfgShapeFixture`, `PVMissingToolValidatorStub` |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (72) | `PVQueueFamilyStub` |
 | `PharoVulkan-Compute-Tests` | `PVComputeTest` (63) | `PVNoSubgroupArithmeticStub` |
 | `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (61), `VkImageTest` (8) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub` |
-| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27) | — |
-| `PharoVulkan-Tests` | `PVArchitectureTest` (25), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
+| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVCompileRecordingTest` (4) | — |
+| `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
 
 A test package is named for the package it covers and ends in `-Tests`, which is what Pharo's
 tools and Renraku's `ReTestClassNotInPackageWithTestEndingNameRule` expect. Its `Tests` tag holds
@@ -56,13 +56,17 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 ### Which package may depend on which
 
 This file does not say. `PVArchitectureTest class >> allowedDependencies` does, with one entry per
-package, and twenty-five tests hold both the code and the baseline to it: eighteen read each
+package, and twenty-nine tests hold both the code and the baseline to it: eighteen read each
 package's own methods — `package methods`, so extension methods on base classes are read too —
 four check the table against the organiser, against what the code really references and against
 `BaselineOfPharoVulkan`, one proves the scan finds a reference planted inside three nested blocks,
 one holds every class comment of the project to CR-only line endings, and one holds every method to
 naming the capability and the memory models it passes to `addCapability:` and
-`setAddressingModel:memoryModel:` rather than writing their numbers.
+`setAddressingModel:memoryModel:` rather than writing their numbers. What a package may name from
+*outside* the project is a second table, `allowedExternalDependencies`, and four more tests hold it:
+a package absent from it may name no external package at all, a grant must be one the package
+really makes, a grant must be declared in the baseline, and the external projects the baseline
+requires must be exactly `ArchDoc` and `AlgoTrace`.
 `PVDocumentationTest` holds `doc/architecture.md` to the image — a capitalised name it backticks
 must be a class of the image, a class the checkout defines in a package this image did not load, a
 class variable, a package, or one of the names the class side says the image must not hold — and
@@ -161,7 +165,8 @@ These are hard constraints — not suggestions.
   - Nothing else. A third external package needs this bullet changed again, and
     neither library may be named by `PharoVulkan-Bindings`, `-SPIRV`, `-Core`,
     `-Compute`, `-Graphics` or `-Generator`. `PVArchitectureTest class >>
-    allowedDependencies` is what holds that, not this file.
+    allowedDependencies` and `allowedExternalDependencies` are what hold that,
+    not this file.
 
 ## Key design decisions (frozen)
 
