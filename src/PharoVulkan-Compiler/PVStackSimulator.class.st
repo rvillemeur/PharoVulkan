@@ -73,7 +73,11 @@ PVStackSimulator >> nextReg: n [
 
 { #category : 'accessing' }
 PVStackSimulator >> regOps [
-^ regOps
+	"The register operations I produced while walking the bytecode. I start with none and add
+	 one per operation that writes, so an unrun simulator answers an empty collection."
+
+	<archRelation: #many to: #PVRegisterOp>
+	^ regOps
 ]
 
 { #category : 'simulating' }

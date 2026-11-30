@@ -5,6 +5,76 @@ Class {
 	#package : 'PharoVulkan-Documentation-Tests'
 }
 
+{ #category : 'declaring' }
+PVCompilerArchitectureTest class >> pipelineDeclarations [
+	"What the seven stages of the compile route hold, one row per declaration: the class, the
+	 role, the multiplicity as the pragma states it, and the target.
+
+	 A stage is built with what it needs and fills the rest as it works, so the products of a
+	 compile are caches: before PVKernelCompiler >> compile they are absent, and an absent cache
+	 is no fault. What was given at creation — the method to compile, the blocks a recogniser is
+	 handed, the annotation an emitter is told to emit for — is structural.
+
+	 Left undeclared on purpose: register numbers, SPIR-V result ids, program counters and the
+	 dictionaries keyed by them. Those hold integers and symbols, not objects of this project, so
+	 a declaration would draw an arrow to Integer and say nothing about the route. The primitive
+	 obsession they are is a finding for a design review, not something a diagram can fix."
+
+	^ #(
+		   #( #PVBytecodeDecoder #ops #many #PVBytecodeOp )
+		   #( #PVKernelCompiler #method #one #CompiledMethod )
+		   #( #PVKernelCompiler #annotation #cacheOne #PVTypeAnnotation )
+		   #( #PVKernelCompiler #registerOperations #cacheMany #PVRegisterOp )
+		   #( #PVKernelCompiler #selectorTable #cacheOne #PVSelectorTable )
+		   #( #PVKernelCompiler #basicBlocks #cacheMany #PVBytecodeBlock )
+		   #( #PVStackSimulator #regOps #many #PVRegisterOp )
+		   #( #PVStructuredCFGRecognizer #blocks #many #PVBytecodeBlock )
+		   #( #PVTypeInferencer #annotation #one #PVTypeAnnotation )
+		   #( #PVSPIRVEmitter #annotation #one #PVTypeAnnotation )
+		   #( #PVSPIRVEmitter #selectorTable #one #PVSelectorTable )
+		   #( #PVSPIRVEmitter #sharedVariables #many #SpvGlobalVariable ) )
+]
+
+{ #category : 'running' }
+PVCompilerArchitectureTest >> declarationRowsOf: aClassName [
+	"The declarations of one class as rows of the shape the table above uses, read from ArchDoc
+	 rather than from the source, so a pragma and a class-side table row read the same."
+
+	^ ((ArchDocRelation instanceDeclarationsOf: (Smalltalk at: aClassName))
+		   collect: [ :each |
+			   | multiplicity |
+			   multiplicity := each isToMany
+				                    ifTrue: [ each isCache
+						                     ifTrue: [ #cacheMany ]
+						                     ifFalse: [ #many ] ]
+				                    ifFalse: [ each isCache
+						                     ifTrue: [ #cacheOne ]
+						                     ifFalse: [ #one ] ].
+			   {
+				   aClassName.
+				   each role.
+				   multiplicity.
+				   each targetName } ]) asSortedCollection: [ :one :other |
+		  one second <= other second ]
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testEveryDeclarationOfTheCompilerPackageResolvesAndAgreesWithItsSamples [
+	"The gate of the declarations: a target class that is gone, an opposite only one side states,
+	 or a sample instance holding something other than what it declares are all reported here
+	 rather than found by a reader of the diagram.
+
+	 The checker is the one the example answers, so a reader clicking that example in the browser
+	 reads exactly what this test gates."
+
+	| checker |
+	checker := PVDocumentationExamples checkerOfTheCompilerPackage.
+	self assert: checker sampleInstances isNotEmpty.
+	self
+		assert: (checker findings collect: [ :finding | finding explanation ]) asArray
+		equals: #( )
+]
+
 { #category : 'tests' }
 PVCompilerArchitectureTest >> testTheClaimedPackagesViewShowsEveryPackageOfThisProject [
 	"The view builds through the presenter builder Pharo hands it, so it is built here the way
@@ -40,6 +110,21 @@ PVCompilerArchitectureTest >> testTheExampleAnswersTheProjectModelOfThisProject 
 	self assert: model title equals: 'PharoVulkan'.
 	self assert:
 		(model packages anySatisfy: [ :each | each name = 'PharoVulkan-Compiler' ])
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheSevenStagesDeclareWhatTheyHold [
+	"The declarations of the Pipeline tag, class by class and in both directions: a holding
+	 nobody declared fails here, and so does a declaration whose holding is gone. The expected
+	 rows are the table on my class side, which is where the reasons are written down."
+
+	| expected |
+	expected := self class pipelineDeclarations.
+	(expected collect: [ :each | each first ]) asSet asSortedCollection do: [ :className |
+		self
+			assert: (self declarationRowsOf: className) asArray
+			equals: ((expected select: [ :each | each first = className ]) asSortedCollection: [
+					 :one :other | one second <= other second ]) asArray ]
 ]
 
 { #category : 'tests' }

@@ -104,7 +104,12 @@ PVBytecodeDecoder >> methodReturnTop [
 
 { #category : 'accessing' }
 PVBytecodeDecoder >> ops [
-^ ops
+	"The bytecode operations I decoded, in the order the method runs them. I collect them as
+	 InstructionClient calls me back, so a decoder nobody has run answers an empty collection
+	 rather than nothing."
+
+	<archRelation: #many to: #PVBytecodeOp>
+	^ ops
 ]
 
 { #category : 'instruction client' }

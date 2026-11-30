@@ -22,6 +22,21 @@ Class {
 	#tag : 'Pipeline'
 }
 
+{ #category : 'documentation' }
+PVSPIRVEmitter class >> archRelations [
+	"What an instance of me holds in a slot no accessor of mine exposes. Each row is the role,
+	 the multiplicity, the target and the opposite; nil names no opposite.
+
+	 sharedVariables are the workgroup-shared arrays I declared while emitting a kernel that
+	 takes one, one global variable per shared parameter.
+
+	 regMap, typeMap, outputVarIds, demandBuiltIns and isVoidMain are left undeclared: they hold
+	 SPIR-V result ids, which are integers, and a flag. An arrow to Integer would say nothing
+	 about the route."
+
+	^ #( #( #sharedVariables #many #SpvGlobalVariable nil ) )
+]
+
 { #category : 'constants' }
 PVSPIRVEmitter class >> bufferElementTypes [
 	"The element type symbol each kernel buffer type holds. One source for the type the
@@ -411,7 +426,11 @@ PVSPIRVEmitter class >> vulkanMemoryModelCapability [
 
 { #category : 'accessing' }
 PVSPIRVEmitter >> annotation [
-^ annotation
+	"What the method I emit says it is: its execution model, its parameters and its outputs. It
+	 is given to me, because I emit nothing without it."
+
+	<archRelation: #one to: #PVTypeAnnotation>
+	^ annotation
 ]
 
 { #category : 'accessing' }
@@ -2444,6 +2463,10 @@ PVSPIRVEmitter >> reservePhiResultsFor: aLoopLevel [
 
 { #category : 'accessing' }
 PVSPIRVEmitter >> selectorTable [
+	"What a Pharo selector means in SPIR-V. It is given to me, and a send it does not name is
+	 what I refuse to emit."
+
+	<archRelation: #one to: #PVSelectorTable>
 	^ selectorTable
 ]
 

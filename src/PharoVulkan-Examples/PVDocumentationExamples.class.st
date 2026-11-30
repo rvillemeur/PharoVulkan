@@ -14,6 +14,27 @@ Class {
 }
 
 { #category : 'examples' }
+PVDocumentationExamples class >> checkerOfTheCompilerPackage [
+	"A reading of PharoVulkan-Compiler: the declarations of the compile route, what the examples
+	 of the route hold against them, and the arrows the manifest forbids. Inspect me and the
+	 Findings tab is empty when the declarations and the code agree.
+
+	 The checker is reached through the package, and the holder of the compiler examples is named
+	 because this project keeps every example in one package: the other holders drive the device
+	 or the external validator, and a reading may not run those.
+
+	 No class of the documentation library is named here, so this package keeps loading in an
+	 image where that library is absent."
+
+	<sampleInstance>
+	| checker |
+	checker := (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler')
+		           archDocChecker.
+	checker sampleClasses: { PVCompilerExamples }.
+	^ checker
+]
+
+{ #category : 'examples' }
 PVDocumentationExamples class >> declaredProjectOfTheCompilerPackage [
 	"The project model ArchDoc answers for a package of this project. Opening it is what a reader
 	 of PharoVulkan-Compiler sees in the Where to start, Neighbours, Components and Architecture

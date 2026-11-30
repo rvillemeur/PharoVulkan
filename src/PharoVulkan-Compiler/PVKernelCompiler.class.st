@@ -65,7 +65,11 @@ PVKernelCompiler class >> stageClassNames [
 
 { #category : 'accessing' }
 PVKernelCompiler >> annotation [
-^ annotation
+	"What the method's pragmas say it is: a kernel or a shader, its parameters and its outputs.
+	 I read it in compile, so it is absent in a compiler nobody has run."
+
+	<archCache: #one to: #PVTypeAnnotation>
+	^ annotation
 ]
 
 { #category : 'accessing' }
@@ -75,8 +79,10 @@ PVKernelCompiler >> annotation: ann [
 
 { #category : 'accessing' }
 PVKernelCompiler >> basicBlocks [
-	"The basic blocks the CFG builder left, which the recogniser reads to find a shape."
+	"The basic blocks the CFG builder left, which the recogniser reads to find a shape. Decoding
+	 produces them, so they are absent until decode has run."
 
+	<archCache: #many to: #PVBytecodeBlock>
 	^ blocks
 ]
 
@@ -192,7 +198,11 @@ PVKernelCompiler >> isCompute [
 
 { #category : 'accessing' }
 PVKernelCompiler >> method [
-^ method
+	"The Pharo method I compile to SPIR-V. It is given to me before anything runs, and
+	 everything else I hold is read out of it."
+
+	<archRelation: #one to: #CompiledMethod>
+	^ method
 ]
 
 { #category : 'accessing' }
@@ -252,13 +262,19 @@ PVKernelCompiler >> recognizedNodeOr: aMessageText [
 
 { #category : 'accessing' }
 PVKernelCompiler >> registerOperations [
-	"The register IR the stack simulator left, which every target emits from."
+	"The register IR the stack simulator left, which every target emits from. Decoding produces
+	 it, so it is absent until decode has run."
 
+	<archCache: #many to: #PVRegisterOp>
 	^ regOps
 ]
 
 { #category : 'accessing' }
 PVKernelCompiler >> selectorTable [
+	"What a Pharo selector means on the GPU. decode takes the standard table, so it is absent
+	 until then."
+
+	<archCache: #one to: #PVSelectorTable>
 	^ selectorTable
 ]
 

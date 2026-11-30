@@ -15,7 +15,11 @@ Class {
 
 { #category : 'accessing' }
 PVTypeInferencer >> annotation [
-^ annotation
+	"What the method's pragmas say it is. It is given to me before I infer anything, because the
+	 declared parameter types are where inference starts."
+
+	<archRelation: #one to: #PVTypeAnnotation>
+	^ annotation
 ]
 
 { #category : 'accessing' }

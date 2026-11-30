@@ -87,7 +87,7 @@ holds the *Declared projects* table to the root of the declaration hierarchy. In
 answered the same rows on every project's own declaration and crowded out the view that project
 wrote about itself. `ArchDoc-Tests` is 121.
 
-### 1.2 The declarations, one commit per tag
+### 1.2 The declarations, one commit per tag — `Pipeline` done, 2026-11-30
 
 A relation is declared as a pragma on the reader of the instance variable: `archRelation:to:`,
 `archRelation:to:opposite:`, `archCache:to:` or `archCache:to:opposite:`. A pragma is a literal, so
@@ -103,12 +103,70 @@ used for exactly this case:
 `PVSPIRVEmitter>>sharedVariables`.
 
 No accessor is added for the sake of a declaration. An instance variable that deliberately has no
-reader keeps none; the table says what it holds.
+reader keeps none; the table says what it holds. A reader under another name is still a reader:
+`PVKernelCompiler` exposes `blocks` as `basicBlocks` and `regOps` as `registerOperations`, and the
+pragma goes on the accessor, not on a slot name.
 
 One commit per package tag, in this order — `Pipeline` (7 classes), `Bytecode` (2), `Registers` (3),
 `Graph` (4), `Annotations` (3), `Selectors` (2), `Types` (2), `Validation` (1). A holding that is a
 cache, not a structural relation, is declared with `archCache:to:`: a cache's absence in a live
 object is not a finding, a relation's is.
+
+#### What the `Pipeline` tag came to
+
+Twelve declarations over the seven stages, read back by ArchDoc as twelve declared edges:
+
+| Class | Role | Kind | Target |
+|---|---|---|---|
+| `PVBytecodeDecoder` | `ops` | many | `PVBytecodeOp` |
+| `PVKernelCompiler` | `method` | one | `CompiledMethod` |
+| `PVKernelCompiler` | `annotation` | cache of one | `PVTypeAnnotation` |
+| `PVKernelCompiler` | `registerOperations` | cache of many | `PVRegisterOp` |
+| `PVKernelCompiler` | `selectorTable` | cache of one | `PVSelectorTable` |
+| `PVKernelCompiler` | `basicBlocks` | cache of many | `PVBytecodeBlock` |
+| `PVStackSimulator` | `regOps` | many | `PVRegisterOp` |
+| `PVStructuredCFGRecognizer` | `blocks` | many | `PVBytecodeBlock` |
+| `PVTypeInferencer` | `annotation` | one | `PVTypeAnnotation` |
+| `PVSPIRVEmitter` | `annotation` | one | `PVTypeAnnotation` |
+| `PVSPIRVEmitter` | `selectorTable` | one | `PVSelectorTable` |
+| `PVSPIRVEmitter` | `sharedVariables` | many | `SpvGlobalVariable` |
+
+What the compiler reads out of the method — the annotation, the register operations, the selector
+table and the basic blocks — is declared with `archCache:to:`, because `compile` produces it and an
+unrun compiler holds none of it. What a stage is given when it is made — the method, the blocks a
+recogniser reads, the annotation an emitter emits for — is structural. `sharedVariables` has no
+reader and is declared in `PVSPIRVEmitter class >> archRelations`.
+
+Left undeclared on purpose: register numbers, SPIR-V result ids, program counters, the dictionaries
+keyed by them, and `isVoidMain`. They hold integers, symbols and a flag, so an arrow to `Integer`
+would say nothing about the route. The primitive obsession they are is a point for the design review
+at the end of the slice, not something a declaration can fix. The reasons are written down in
+`PVCompilerArchitectureTest class >> pipelineDeclarations`, which is also the expected table of the
+test.
+
+Two tests hold the tag. `testTheSevenStagesDeclareWhatTheyHold` compares the declarations ArchDoc
+reads back against that table, class by class, so a dropped pragma and an undeclared new holding both
+fail. `testEveryDeclarationOfTheCompilerPackageResolvesAndAgreesWithItsSamples` asserts the checker's
+findings are empty and that it read at least one live sample, which is what makes the sample check
+more than a tautology. `PVCompilerArchitectureTest` is 5 green, `PVCompilerTest` 97 with one
+environmental error (`spirv-val was not found on PATH`, which predates this unit).
+
+ArchDoc gained three methods in this unit, test first:
+
+- `ArchDocChecker >> sampleClasses:`, because this project keeps every example of every package in
+  one `PharoVulkan-Examples`. Without it a reading of the compiler would run the device and
+  validator examples as well, which drives hardware and shells out to a binary. The default is
+  unchanged: every class of the `-Examples` sibling.
+- `ArchDocChecker >> packageName`, so a reader of a findings table asks the checker rather than
+  reaching through it to the model.
+- `Package >> archDocChecker`, a sibling of `archDocProject` and `archDocComponentMap`, so
+  `PVDocumentationExamples class >> checkerOfTheCompilerPackage` reaches a checker without naming a
+  class of ArchDoc. That keeps `PharoVulkan-Examples` loadable in an image where ArchDoc is absent,
+  which is the rule unit 1.1 set and the reason its own example goes through the package too.
+
+The example is the view for this unit: the checker's own `inspectionFindings:` and
+`inspectionCounts:` tabs, and the package's *Architecture* tab, already draw what was declared, so
+no PharoVulkan view was written. `ArchDoc-Tests` is 123.
 
 ### 1.3 The component map
 

@@ -19,7 +19,11 @@ PVStructuredCFGRecognizer class >> recognizeFrom: aBlockArray [
 
 { #category : 'accessing' }
 PVStructuredCFGRecognizer >> blocks [
-^ blocks
+	"The basic blocks I look for a shape in. They are given to me when I am made, so I never
+	 hold none."
+
+	<archRelation: #many to: #PVBytecodeBlock>
+	^ blocks
 ]
 
 { #category : 'recognizing' }
