@@ -95,11 +95,13 @@ BaselineOfPharoVulkan >> baseline: spec [
 			with: [
 				spec requires: #( 'PharoVulkan-SPIRV' 'PharoVulkan-Bindings' ) ];
 			package: 'PharoVulkan-Documentation'
-			with: [ spec requires: #( 'ArchDoc' ) ];
+			with: [
+				spec requires:
+					#( 'AlgoTrace' 'ArchDoc' 'PharoVulkan-Compiler' ) ];
 			package: 'PharoVulkan-Documentation-Tests'
 			with: [
 				spec requires:
-					#( 'ArchDoc' 'PharoVulkan-Documentation'
+					#( 'AlgoTrace' 'ArchDoc' 'PharoVulkan-Documentation'
 					   'PharoVulkan-Examples' ) ];
 			package: 'PharoVulkan-Examples'
 			with: [

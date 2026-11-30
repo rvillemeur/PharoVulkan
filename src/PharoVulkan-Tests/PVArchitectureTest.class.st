@@ -52,7 +52,7 @@ PVArchitectureTest class >> allowedDependencies [
 		   a component map names its classes as symbols and a relation is declared as a
 		   pragma, both of which are literals, so the documented packages pay nothing and
 		   this one points at nothing of theirs."
-		  'PharoVulkan-Documentation' -> #(  ).
+		  'PharoVulkan-Documentation' -> #( 'PharoVulkan-Compiler' ).
 		  'PharoVulkan-Documentation-Tests' -> #( 'PharoVulkan-Documentation'
 			   'PharoVulkan-Examples' ).
 		  'PharoVulkan-Examples' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
@@ -90,10 +90,10 @@ PVArchitectureTest class >> allowedExternalDependencies [
 
 	 There are two documentation libraries and nothing else. ArchDoc reads the declarations
 	 PharoVulkan-Documentation writes and draws them, and its classes are named in that package
-	 and in its tests. AlgoTrace holds the tracer every stage of the compile route emits into,
-	 and one class of it is named in the compiler package — AlgoCurrentTracer, the dynamic
-	 variable the stages read — and two more in the compiler's tests, which record a compile and
-	 read its steps.
+	 and in its tests. AlgoTrace holds the tracer every stage of the compile route emits into:
+	 AlgoCurrentTracer is named in the compiler package, and PVCompileRecording names AlgoTrace
+	 itself in the documentation package, because recording a compile is what the documentation
+	 of its order reads.
 
 	 A package absent from this table may name no external package at all, which is what keeps a
 	 library out of the bindings, the device lifecycle, the dispatch and the renderer."
@@ -101,8 +101,10 @@ PVArchitectureTest class >> allowedExternalDependencies [
 	^ Dictionary newFrom: {
 			  ('PharoVulkan-Compiler' -> #( 'AlgoTrace-Core' )).
 			  ('PharoVulkan-Compiler-Tests' -> #( 'AlgoTrace-Core' )).
-			  ('PharoVulkan-Documentation' -> #( 'ArchDoc-Core' )).
-			  ('PharoVulkan-Documentation-Tests' -> #( 'ArchDoc-Core' )) }
+			  ('PharoVulkan-Documentation'
+			   -> #( 'AlgoTrace-Core' 'ArchDoc-Core' )).
+			  ('PharoVulkan-Documentation-Tests'
+			   -> #( 'AlgoTrace-Core' 'ArchDoc-Core' )) }
 ]
 
 { #category : 'reporting' }

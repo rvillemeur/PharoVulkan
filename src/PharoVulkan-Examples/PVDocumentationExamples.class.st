@@ -115,6 +115,20 @@ PVDocumentationExamples class >> packageOfTheCompileRoute [
 ]
 
 { #category : 'examples' }
+PVDocumentationExamples class >> recordingOfTheClampCompile [
+	"A compile of the clamp kernel, recorded: ten steps over the six stages of the route, each
+	 one carrying what the stage produced and the line that emitted it.
+
+	 The recording is reached by sending pvCompileRecording to the method itself, so this package
+	 names no class of PharoVulkan-Documentation — the same route the other examples here take
+	 through Package."
+
+	<sampleInstance>
+	^ (PVKernelExamples >> #clampNegatives:data:out:) pvCompileRecording
+		  record
+]
+
+{ #category : 'examples' }
 PVDocumentationExamples class >> routeMapOfTheCompiler [
 	"The altitude above the classes of PharoVulkan-Compiler: the compile route in six parts, in
 	 the order it runs. Inspect me for the parts, the diagram and the coverage of the package.
