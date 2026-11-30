@@ -10,6 +10,21 @@ Class {
 }
 
 { #category : 'building' }
+PVCFGBuilder class >> blocksAtLeaders: sortedLeaders [
+	"One empty block per leader, numbered from one in the order the leaders run, answered as a
+	 dictionary from the leader's program counter to its block."
+
+	| blockMap |
+	blockMap := Dictionary new.
+	sortedLeaders doWithIndex: [ :pc :index |
+		| block |
+		block := PVBytecodeBlock new initialize.
+		block id: index.
+		blockMap at: pc put: block ].
+	^ blockMap
+]
+
+{ #category : 'building' }
 PVCFGBuilder class >> buildBytecodeBlocks: bytecodeOps [
 	"Stage four: split flat bytecodeOps into PVBytecodeBlocks, wired to their successors and
 	 predecessors.
@@ -18,59 +33,72 @@ PVCFGBuilder class >> buildBytecodeBlocks: bytecodeOps [
 	 a recording has to see that the stage ran and found nothing, rather than see the stage
 	 missing."
 
-	| leaders blockMap blocks sorted basicBlocks |
-	leaders := Set new.
+	| leaders blockMap blocks |
 	bytecodeOps isEmpty ifTrue: [
 		AlgoCurrentTracer value phase: #blocksBuilt data: #(  ).
 		^ #(  ) ].
+	leaders := self leaderPcsIn: bytecodeOps.
+	blockMap := self blocksAtLeaders: leaders.
+	self fill: blockMap atLeaders: leaders from: bytecodeOps.
+	blocks := (leaders collect: [ :pc | blockMap at: pc ]) asArray.
+	self wire: blocks through: blockMap.
+	AlgoCurrentTracer value phase: #blocksBuilt data: blocks.
+	^ blocks
+]
+
+{ #category : 'building' }
+PVCFGBuilder class >> fill: blockMap atLeaders: sortedLeaders from: bytecodeOps [
+	"Each operation belongs to the block whose leader is the highest program counter at or below
+	 it, which is how a jump into the middle of a straight run cuts that run in two."
+
+	bytecodeOps do: [ :op |
+		| leader |
+		leader := (sortedLeaders select: [ :pc | pc <= op pc ]) last.
+		(blockMap at: leader) ops add: op ]
+]
+
+{ #category : 'building' }
+PVCFGBuilder class >> leaderPcsIn: bytecodeOps [
+	"The program counters a basic block can start at: the first operation, every jump target, and
+	 whatever follows a jump. Answered sorted, because the blocks are numbered in that order and
+	 an operation belongs to the last leader at or before it."
+
+	| leaders |
+	leaders := Set new.
 	leaders add: bytecodeOps first pc.
-	bytecodeOps doWithIndex: [ :op :i |
-			(#( #jump #jumpIf ) includes: op opcode) ifTrue: [
-					leaders add: op operands first.
-					i < bytecodeOps size ifTrue: [
-						leaders add: (bytecodeOps at: i + 1) pc ] ] ].
-	sorted := leaders asSortedCollection.
-	blockMap := Dictionary new.
-	sorted doWithIndex: [ :pc :i |
-			| blk |
-			blk := PVBytecodeBlock new initialize.
-			blk id: i.
-			blockMap at: pc put: blk ].
-	"Assign each op to the block whose leader pc is highest but <= op.pc"
-	bytecodeOps do: [:op |
-		| blkPc |
-		blkPc := (sorted select: [:pc | pc <= op pc]) last.
-		(blockMap at: blkPc) ops add: op].
-	blocks := sorted collect: [ :pc | blockMap at: pc ].
-	"Wire successors and predecessors"
-	blocks doWithIndex: [ :blk :i |
-			| term |
-			term := blk terminator.
-			term isNil ifTrue: [ "Fall-through to next block"
-					i < blocks size ifTrue: [
-							| next |
-							next := blocks at: i + 1.
-							blk successors add: next.
-							next predecessors add: blk ] ].
-			(term notNil and: [ term opcode = #jump ]) ifTrue: [
-					| target |
-					target := blockMap at: term operands first ifAbsent: [ nil ].
-					target ifNotNil: [
-							blk successors add: target.
-							target predecessors add: blk ] ].
-			(term notNil and: [ term opcode = #jumpIf ]) ifTrue: [
-					| ftTarget jTarget |
-					"Fall-through: next block in sorted order"
-					i < blocks size ifTrue: [
-							ftTarget := blocks at: i + 1.
-							blk successors add: ftTarget.
-							ftTarget predecessors add: blk ].
-					"Jump target"
-					jTarget := blockMap at: term operands first ifAbsent: [ nil ].
-					jTarget ifNotNil: [
-							blk successors add: jTarget.
-							jTarget predecessors add: blk ] ] ].
-	basicBlocks := blocks asArray.
-	AlgoCurrentTracer value phase: #blocksBuilt data: basicBlocks.
-	^ basicBlocks
+	bytecodeOps doWithIndex: [ :op :index |
+		(#( #jump #jumpIf ) includes: op opcode) ifTrue: [
+			leaders add: op operands first.
+			index < bytecodeOps size ifTrue: [
+				leaders add: (bytecodeOps at: index + 1) pc ] ] ].
+	^ leaders asSortedCollection
+]
+
+{ #category : 'building' }
+PVCFGBuilder class >> link: aBlock to: aBlockOrNil [
+	"Nothing to link when the target is not a leader: such a jump leaves the method, and the
+	 block it ends has no successor inside the graph."
+
+	aBlockOrNil ifNil: [ ^ self ].
+	aBlock successors add: aBlockOrNil.
+	aBlockOrNil predecessors add: aBlock
+]
+
+{ #category : 'building' }
+PVCFGBuilder class >> wire: blocks through: blockMap [
+	"Successors and predecessors, from the terminator of each block. A block ending in no jump
+	 falls through to the next one; a jump reaches its target alone; a conditional jump reaches
+	 the next block first and then its target, which is the order the successors are read back
+	 in. A block ending in a return reaches nothing."
+
+	blocks doWithIndex: [ :block :index |
+		| terminator next |
+		terminator := block terminator.
+		next := index < blocks size
+			        ifTrue: [ blocks at: index + 1 ]
+			        ifFalse: [ nil ].
+		(terminator isNil or: [ terminator opcode = #jumpIf ]) ifTrue: [
+			self link: block to: next ].
+		(terminator notNil and: [ #( #jump #jumpIf ) includes: terminator opcode ]) ifTrue: [
+			self link: block to: (blockMap at: terminator operands first ifAbsent: [ nil ]) ] ]
 ]
