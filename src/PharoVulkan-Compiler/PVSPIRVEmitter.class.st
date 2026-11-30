@@ -579,7 +579,7 @@ PVSPIRVEmitter >> compileKernel: regOps annotation: ann name: funcName [
 	self annotation: ann.
 	self module beShaderModule.
 	self emitKernelFunction: regOps name: funcName.
-	^ self module serialize
+	^ self emitted: self module serialize
 ]
 
 { #category : 'compilation' }
@@ -708,7 +708,7 @@ PVSPIRVEmitter >> compileLoop: loopNode annotation: ann [
 			 resultId: nil
 			 operands: { retSpvId }).
 	mod addFunction: spvFunc.
-	^ mod serialize
+	^ self emitted: mod serialize
 ]
 
 { #category : 'compiling' }
@@ -818,7 +818,7 @@ PVSPIRVEmitter >> compileSelection: selNode annotation: ann [
 			 resultId: nil
 			 operands: { phiId }).
 	mod addFunction: spvFunc.
-	^ mod serialize
+	^ self emitted: mod serialize
 ]
 
 { #category : 'compiling' }
@@ -910,7 +910,7 @@ PVSPIRVEmitter >> compileShaderKernel: regOps annotation: ann executionModel: ex
 				addExecutionMode: spvFunc
 				mode: SpvExecutionMode originUpperLeft
 				literals: #(  ) ].
-	^ mod serialize
+	^ self emitted: mod serialize
 ]
 
 { #category : 'compiling' }
@@ -1056,7 +1056,7 @@ PVSPIRVEmitter >> compileShaderKernelSelection: selNode annotation: ann executio
 				addExecutionMode: spvFunc
 				mode: SpvExecutionMode originUpperLeft
 				literals: #(  ) ].
-	^ mod serialize
+	^ self emitted: mod serialize
 ]
 
 { #category : 'emitting - cooperative matrix' }
@@ -2212,6 +2212,20 @@ PVSPIRVEmitter >> emitWorkgroupBarrier: op block: blk [
 	regMap at: op result put: (self spvIdFor: op inputs first)
 ]
 
+{ #category : 'emitting' }
+PVSPIRVEmitter >> emitted: aWordArray [
+	"Stage seven, answered: the SPIR-V words of the module just serialised.
+
+	 Six routes end in a serialisation — the compute kernel and its three control-flow shapes
+	 through finishComputeMain:interfaces:, the generic kernel, the two shader kernels and the two
+	 selections — and each answers through here, so a recorded compile emits the words once
+	 whichever route it took. Outside a recording AlgoCurrentTracer answers the null tracer and
+	 this costs one message send."
+
+	AlgoCurrentTracer value phase: #instructionsEmitted data: aWordArray.
+	^ aWordArray
+]
+
 { #category : 'emitting compute' }
 PVSPIRVEmitter >> ensureBuiltIn: aBuiltInNumber [
 	"An input built-in that only the kernel body asks for, created on first use and kept by
@@ -2280,7 +2294,7 @@ PVSPIRVEmitter >> finishComputeMain: spvFunc interfaces: interfaces [
 		addExecutionMode: spvFunc
 		mode: SpvExecutionMode localSize
 		literals: annotation localSize.
-	^ module serialize
+	^ self emitted: module serialize
 ]
 
 { #category : 'initialization' }

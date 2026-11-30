@@ -324,6 +324,44 @@ PVCompilerTest >> testAMappingAnswersTheEmitterSelectorOfItsOwnOperation [
 		equals: nil
 ]
 
+{ #category : 'tests' }
+PVCompilerTest >> testARecordedCompileEmitsEveryStageOfTheRouteInOrder [
+	"The stages emit the moment each one finishes, so a reader of the recording sees what the
+	 compile did rather than what the source of decode says it would do. The stages are sent
+	 class-side and hold no tracer, so each reads AlgoCurrentTracer: outside a recording that is
+	 the null tracer and the emission costs one message send.
+
+	 The clamp kernel crosses the whole route — the prologue runs the first four stages, the
+	 recogniser reads the blocks, and the emitter writes the words — and it needs no device.
+
+	 Types are inferred five times, not once: one inferencer accumulates over the blocks of a
+	 structured kernel, so the prologue infers over the flat register operations and the selection
+	 infers again over each of its four blocks. The recording says so, which is the point of
+	 recording the run rather than reading the pipeline out of the source."
+
+	| trace phases |
+	trace := AlgoTrace
+		         recordDuring: [
+			         | compiler |
+			         compiler := PVKernelCompiler new.
+			         compiler method:
+				         (PVKernelExamples >> #clampNegatives:data:out:).
+			         compiler compile ]
+		         subject: PVKernelCompiler new.
+	phases := (trace steps collect: [ :each | each phase ]) asArray.
+	self
+		assert: phases
+		equals: #( #bytecodeDecoded #registersSimulated #typesInferred
+		           #blocksBuilt #structureRecognised #typesInferred #typesInferred
+		           #typesInferred #typesInferred #instructionsEmitted ).
+	self
+		assert: (phases copyWithoutAll: #( #typesInferred ))
+		equals: #( #bytecodeDecoded #registersSimulated #blocksBuilt
+		           #structureRecognised #instructionsEmitted ).
+	self assert: trace result isCollection.
+	self deny: trace isTruncated
+]
+
 { #category : 'tests - block simulation' }
 PVCompilerTest >> testASimulatedBlockNamesItsFiveParts [
 	| node sim |
@@ -1144,6 +1182,33 @@ PVCompilerTest >> testRecognizesSelection [
 	self assert: (node isKindOf: PVSelectionNode).
 	self assert: node trueBlocks size equals: 1.
 	self assert: node falseBlocks size equals: 1
+]
+
+{ #category : 'tests' }
+PVCompilerTest >> testRecordingACompileDoesNotChangeTheWordsItEmits [
+	"The documentation may not change what the compiler produces. The same kernel is compiled
+	 twice, once inside a recording and once outside one, and the two word arrays are compared
+	 element for element — a stage that computed something for the recording's sake, or emitted a
+	 copy instead of the thing itself, fails here.
+
+	 The words of the recording's last step are compared too, so the data a reader reads is the
+	 data the compiler answered and not a rebuilt likeness of it."
+
+	| recorded plain trace |
+	trace := AlgoTrace
+		         recordDuring: [
+			         | compiler |
+			         compiler := PVKernelCompiler new.
+			         compiler method:
+				         (PVKernelExamples >> #clampNegatives:data:out:).
+			         compiler compile ]
+		         subject: PVKernelCompiler new.
+	recorded := trace result.
+	plain := PVCompilerExamples compilerOfTheClampKernel compile.
+	self assert: recorded asArray equals: plain asArray.
+	self
+		assert: trace steps last data asArray
+		equals: plain asArray
 ]
 
 { #category : 'tests' }

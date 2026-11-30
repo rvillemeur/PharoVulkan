@@ -23,7 +23,13 @@ PVStackSimulator class >> simulate: aBytecodeOpArray [
 
 { #category : 'simulating' }
 PVStackSimulator class >> simulate: aBytecodeOpArray paramCount: n [
-^ self new simulate: aBytecodeOpArray paramCount: n
+	"Stage two: the register operations the bytecode leaves behind once the stack is simulated
+	 away. The emission carries them, read by AlgoCurrentTracer for the same reason as stage one."
+
+	| registerOps |
+	registerOps := self new simulate: aBytecodeOpArray paramCount: n.
+	AlgoCurrentTracer value phase: #registersSimulated data: registerOps.
+	^ registerOps
 ]
 
 { #category : 'initialization' }

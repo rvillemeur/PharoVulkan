@@ -11,11 +11,18 @@ Class {
 
 { #category : 'building' }
 PVCFGBuilder class >> buildBytecodeBlocks: bytecodeOps [
-	"Split flat bytecodeOps into PVBytecodeBlocks."
+	"Stage four: split flat bytecodeOps into PVBytecodeBlocks, wired to their successors and
+	 predecessors.
 
-	| leaders blockMap blocks sorted |
+	 The emission carries the blocks, and it is emitted on the degenerate path too: a reader of
+	 a recording has to see that the stage ran and found nothing, rather than see the stage
+	 missing."
+
+	| leaders blockMap blocks sorted basicBlocks |
 	leaders := Set new.
-	bytecodeOps isEmpty ifTrue: [ ^ #(  ) ].
+	bytecodeOps isEmpty ifTrue: [
+		AlgoCurrentTracer value phase: #blocksBuilt data: #(  ).
+		^ #(  ) ].
 	leaders add: bytecodeOps first pc.
 	bytecodeOps doWithIndex: [ :op :i |
 			(#( #jump #jumpIf ) includes: op opcode) ifTrue: [
@@ -63,5 +70,7 @@ PVCFGBuilder class >> buildBytecodeBlocks: bytecodeOps [
 					jTarget ifNotNil: [
 							blk successors add: jTarget.
 							jTarget predecessors add: blk ] ] ].
-	^ blocks asArray
+	basicBlocks := blocks asArray.
+	AlgoCurrentTracer value phase: #blocksBuilt data: basicBlocks.
+	^ basicBlocks
 ]

@@ -34,10 +34,14 @@ BaselineOfPharoVulkan >> baseline: spec [
 	 but then the declaration would stop saying what the package reaches."
 
 	"PharoVulkan-Documentation holds this project's declarations to ArchDoc, which reads them and
-	 draws them. It is the one package that requires an external project, and it is in the
-	 'documentation' group and in no other group — not in 'default' and not in 'tests' — so a
-	 load of the bindings, the compiler or the whole project fetches nothing from outside. The
-	 bound on that exception is written down in CLAUDE.md."
+	 draws them. It is in the 'documentation' group and in no other group — not in 'default'
+	 and not in 'tests' — so a load of the bindings or of the whole project fetches nothing
+	 from it. PharoVulkan-Compiler requires AlgoTrace, whose tracer every stage of the compile
+	 route emits into, and that one is loaded by 'default' and by the 'compiler' group: the
+	 emission sits in the compiler's own methods, not in a package a reader may leave out.
+	 Those two libraries are the whole of what this project fetches from outside itself, and
+	 the bound is written down in CLAUDE.md and held by
+	 PVArchitectureTest class >> allowedExternalDependencies."
 
 	"There is one test package per code package that has tests, named for the package it covers
 	 and ending in -Tests, which is the convention Pharo's own tools and critics expect. Each
@@ -54,7 +58,12 @@ BaselineOfPharoVulkan >> baseline: spec [
 	spec for: #common do: [
 		spec
 			baseline: 'ArchDoc'
-			with: [ spec repository: 'github://rvillemeur/ArchDoc:main/src' ].
+			with: [ spec repository: 'github://rvillemeur/ArchDoc:main/src' ];
+			baseline: 'AlgoTrace'
+			with: [
+				spec
+					repository: 'github://rvillemeur/AlgoTrace:main/src';
+					loads: #( 'core' ) ].
 		spec
 			package: 'PharoVulkan-Inspector';
 			package: 'PharoVulkan-Bindings'
@@ -63,7 +72,9 @@ BaselineOfPharoVulkan >> baseline: spec [
 			with: [ spec requires: #( 'PharoVulkan-Inspector' ) ];
 			package: 'PharoVulkan-Compiler'
 			with: [
-				spec requires: #( 'PharoVulkan-Inspector' 'PharoVulkan-SPIRV' ) ];
+				spec requires:
+					#( 'AlgoTrace' 'PharoVulkan-Inspector'
+					   'PharoVulkan-SPIRV' ) ];
 			package: 'PharoVulkan-Core'
 			with: [
 				spec requires:
@@ -110,8 +121,8 @@ BaselineOfPharoVulkan >> baseline: spec [
 			package: 'PharoVulkan-Compiler-Tests'
 			with: [
 				spec requires:
-					#( 'PharoVulkan-Compiler' 'PharoVulkan-SPIRV' 'PharoVulkan-Compute'
-					   'PharoVulkan-Examples' ) ];
+					#( 'AlgoTrace' 'PharoVulkan-Compiler' 'PharoVulkan-SPIRV'
+					   'PharoVulkan-Compute' 'PharoVulkan-Examples' ) ];
 			package: 'PharoVulkan-Core-Tests'
 			with: [
 				spec requires:

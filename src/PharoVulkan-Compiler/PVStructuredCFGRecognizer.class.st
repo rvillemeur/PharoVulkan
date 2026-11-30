@@ -14,7 +14,17 @@ Class {
 
 { #category : 'recognizing' }
 PVStructuredCFGRecognizer class >> recognizeFrom: aBlockArray [
-	^ self new initialize: aBlockArray; recognize
+	"Stage five: the structured node the blocks make — a loop, nested loops, a selection — or nil
+	 for a shape this recogniser does not know.
+
+	 The emission carries the node, nil included: a reader of a recording has to see that the
+	 stage ran and recognised nothing, which is the shape of the refusal the compiler then
+	 signals."
+
+	| node |
+	node := self new initialize: aBlockArray; recognize.
+	AlgoCurrentTracer value phase: #structureRecognised data: node.
+	^ node
 ]
 
 { #category : 'accessing' }

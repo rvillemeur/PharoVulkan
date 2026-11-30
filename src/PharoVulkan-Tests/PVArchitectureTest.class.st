@@ -84,20 +84,23 @@ PVArchitectureTest class >> allowedDependencies [
 		  'PharoVulkan-Tests' -> #( 'PharoVulkan-Core' 'PharoVulkan-Inspector' ) }
 ]
 
-{ #category : 'declarations' }
+{ #category : 'accessing' }
 PVArchitectureTest class >> allowedExternalDependencies [
-	"Which package of this project may name which package of a library outside it. The whole
-	 exception is written here: two documentation libraries, read from four places, and nothing
-	 else. PharoVulkan-Documentation declares this project's architecture to ArchDoc and its tests
-	 read the declarations back; PharoVulkan-Compiler emits the phases of a compile to AlgoTrace,
-	 which is why the compiler group fetches AlgoTrace-Core while nothing fetches ArchDoc but the
-	 documentation group.
+	"Which package of this project may name which package of a library outside it.
 
-	 A package absent from this table may name no external package at all, which is the rule for
-	 the bindings, the SPIR-V builder, the lifecycle, the compute and graphics paths and the
-	 generator."
+	 There are two documentation libraries and nothing else. ArchDoc reads the declarations
+	 PharoVulkan-Documentation writes and draws them, and its classes are named in that package
+	 and in its tests. AlgoTrace holds the tracer every stage of the compile route emits into,
+	 and one class of it is named in the compiler package — AlgoCurrentTracer, the dynamic
+	 variable the stages read — and two more in the compiler's tests, which record a compile and
+	 read its steps.
+
+	 A package absent from this table may name no external package at all, which is what keeps a
+	 library out of the bindings, the device lifecycle, the dispatch and the renderer."
 
 	^ Dictionary newFrom: {
+			  ('PharoVulkan-Compiler' -> #( 'AlgoTrace-Core' )).
+			  ('PharoVulkan-Compiler-Tests' -> #( 'AlgoTrace-Core' )).
 			  ('PharoVulkan-Documentation' -> #( 'ArchDoc-Core' )).
 			  ('PharoVulkan-Documentation-Tests' -> #( 'ArchDoc-Core' )) }
 ]
@@ -458,7 +461,7 @@ PVArchitectureTest >> testEveryGrantedExternalPackageBelongsToAProjectTheBaselin
 	self assert: strays asSortedCollection asArray equals: #(  ).
 	self
 		assert: self class externalProjectNames asSortedCollection asArray
-		equals: #( 'ArchDoc' )
+		equals: #( 'AlgoTrace' 'ArchDoc' )
 ]
 
 { #category : 'tests - declaring' }

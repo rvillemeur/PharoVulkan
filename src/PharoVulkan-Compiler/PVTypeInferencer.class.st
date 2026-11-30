@@ -29,12 +29,23 @@ PVTypeInferencer >> annotation: ann [
 
 { #category : 'inferring' }
 PVTypeInferencer >> inferAll: regOps selectorTable: st [
-	"Seed param types from annotation"
-	annotation params doWithIndex: [ :p :i |
-		typeMap at: i put: p type ].
+	"Stage three: the type of every register, seeded from the annotation's parameter types and
+	 inferred over the register operations.
+
+	 The emission carries a copy of the map, built only while a recording is running: one
+	 inferencer accumulates across the blocks of a structured kernel, so a reader handed the map
+	 itself would see the last state of the compile in every step rather than the state at that
+	 step. This method runs once in the prologue and once per simulated block afterwards, so
+	 #typesInferred is emitted several times in one compile, which is the route as it is and not a
+	 shape the recording imposes on it."
+
+	annotation params doWithIndex: [ :p :i | typeMap at: i put: p type ].
 	regOps do: [ :op |
-		(#(return returnSelf self pop) includes: op opcode) ifFalse: [
+		(#( return returnSelf self pop ) includes: op opcode) ifFalse: [
 			self inferOp: op selectorTable: st ] ].
+	AlgoCurrentTracer value
+		phase: #typesInferred
+		dataBlock: [ typeMap copy ].
 	^ typeMap
 ]
 

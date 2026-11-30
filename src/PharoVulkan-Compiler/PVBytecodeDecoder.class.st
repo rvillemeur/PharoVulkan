@@ -16,13 +16,22 @@ Class {
 
 { #category : 'decoding' }
 PVBytecodeDecoder class >> decode: aCompiledMethod [
-	| client stream |
+	"Stage one of the route: the Pharo bytecode of the method as a flat array of PVBytecodeOp.
+
+	 The emission names the moment a reader of a recorded compile wants to see, and carries what
+	 this stage produced. Outside a recording AlgoCurrentTracer answers the null tracer, so the
+	 emission costs one message send; the stage is sent class-side and holds no tracer of its own,
+	 which is why the tracer is read from the dynamic variable rather than passed in."
+
+	| client stream ops |
 	client := self new.
 	stream := InstructionStream on: aCompiledMethod.
 	client currentPc: stream pc.
 	[ stream atEnd ] whileFalse: [
 		stream interpretNextInstructionFor: client ].
-	^ client ops asArray
+	ops := client ops asArray.
+	AlgoCurrentTracer value phase: #bytecodeDecoded data: ops.
+	^ ops
 ]
 
 { #category : 'instruction client' }
