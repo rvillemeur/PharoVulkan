@@ -173,6 +173,45 @@ PVKernelCompiler >> decode [
 	blocks := PVCFGBuilder buildBytecodeBlocks: bytecodeOps
 ]
 
+{ #category : 'inspecting' }
+PVKernelCompiler >> inspectorOrder: aBuilder [
+	<inspectorPresentationOrder: 20 title: 'Order'>
+	"What a compile of my method actually did, in order: the phase each stage emitted, what it
+	 produced, and the line of code the emission came from. Pipeline says what the stages are,
+	 read out of the syntax tree of decode; Order says what they did, read out of a run.
+
+	 The run is recorded here and now on a compiler of my own, so the tab cannot drift from the
+	 compiler and cannot change the compiler a reader is inspecting. #typesInferred standing
+	 several times is the route and not a fault: one inferencer accumulates over the blocks of a
+	 structured kernel."
+
+	| trace |
+	trace := self recordedCompile.
+	^ aBuilder newTable
+		  addColumn: ((SpStringTableColumn
+				    title: '#'
+				    evaluated: [ :each | each index printString ]) width: 44);
+		  addColumn: (SpStringTableColumn
+				   title: 'Phase'
+				   evaluated: [ :each | each phase asString ]);
+		  addColumn: (SpStringTableColumn
+				   title: 'Produced'
+				   evaluated: [ :each | each summary ]);
+		  addColumn: (SpStringTableColumn
+				   title: 'Emitted from'
+				   evaluated: [ :each | each emission printString ]);
+		  items: trace steps;
+		  yourself
+]
+
+{ #category : 'inspecting' }
+PVKernelCompiler >> inspectorOrderContext: aContext [
+	"A compiler holding no method has nothing to record, and recording one would raise rather
+	 than show a reader an empty table."
+
+	^ aContext active: method notNil
+]
+
 { #category : 'inspector' }
 PVKernelCompiler >> inspectorPipeline: aBuilder [
 	"How far a compile got: the stages of the decode in the order they run, the target that
@@ -258,6 +297,21 @@ PVKernelCompiler >> recognizedNodeOr: aMessageText [
 	node := PVStructuredCFGRecognizer recognizeFrom: blocks.
 	node ifNil: [ PVTypeError signal: aMessageText ].
 	^ node
+]
+
+{ #category : 'inspecting' }
+PVKernelCompiler >> recordedCompile [
+	"A compile of my method, recorded: every stage of the route emits into AlgoCurrentTracer as
+	 it finishes, so the trace says what the compile did and in what order.
+
+	 The run is made on a compiler of my class and never on me. A compile fills in the
+	 annotation, the register operations, the type map and the blocks, so recording on the
+	 inspected object would change what a reader is looking at merely because they opened a tab."
+
+	| fresh |
+	fresh := self class new.
+	fresh method: method.
+	^ AlgoTrace recordDuring: [ fresh compile ] subject: fresh
 ]
 
 { #category : 'accessing' }

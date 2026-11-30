@@ -26,6 +26,21 @@ PVCompilerExamples class >> compilerOfTheClampKernel [
 ]
 
 { #category : 'examples' }
+PVCompilerExamples class >> compilerOfTheClampKernelBeforeItRuns [
+	"One click: a compiler holding the clamp kernel and nothing else — no annotation, no register
+	 operations, no blocks. Open the Pipeline tab to see the stages with no state beside them,
+	 then the Order tab, which records a compile of its own and shows what the stages did. The
+	 compiler inspected stays unrun, which is the point of the tab recording on a compiler of its
+	 own."
+
+	<sampleInstance>
+	| compiler |
+	compiler := PVKernelCompiler new.
+	compiler method: (PVKernelExamples >> #clampNegatives:data:out:).
+	^ compiler
+]
+
+{ #category : 'examples' }
 PVCompilerExamples class >> inferencerOfTheClampKernel [
 	"One click: the inferencer that typed the registers of the clamp kernel, seeded from the
 	 kernel's declared parameters. Open the Types tab to read the type of every register it

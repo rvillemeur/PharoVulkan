@@ -277,6 +277,24 @@ PVCompilerTest >> operandsOf: anOpcode in: bytes [
 	^ found asArray
 ]
 
+{ #category : 'support' }
+PVCompilerTest >> presenterOf: aSelector on: anObject [
+	"Build one view the way the inspector builds it, through a context that carries the builder.
+
+	 The same helper stands in PVCompilerArchitectureTest and in PVCompileRecordingTest. The three
+	 copies cannot be pulled up: they live in PharoVulkan-Compiler-Tests,
+	 PharoVulkan-Documentation-Tests and PharoVulkan-Tests, and a common superclass would need one
+	 of those packages to require another, which the dependency table refuses. Only Pharo's own
+	 classes are named here."
+
+	| context |
+	context := StInspectionContext new
+		           inspectedObject: anObject;
+		           methodSelector: aSelector;
+		           yourself.
+	^ context newInspectionPresenterOnApplication: SpApplication new
+]
+
 { #category : 'helpers' }
 PVCompilerTest >> projectPackagePrefix [
 	^ 'PharoVulkan-'
@@ -1530,6 +1548,34 @@ PVCompilerTest >> testTheKernelSendGateSeesASelectorNoClassImplements [
 	self
 		assertCollection: (self selectorsNoClassImplementsAmong: { #at:put:. hole })
 		hasSameElements: { hole }
+]
+
+{ #category : 'tests' }
+PVCompilerTest >> testTheOrderViewRecordsAFreshCompileAndLeavesTheInspectedCompilerAlone [
+	"The Order tab answers what a compile of this method did, in order. It records the run on a
+	 compiler of its own, so a reader who opens the tab on a compiler that has not run yet finds
+	 it still has not run: a view that compiled on the inspected object would fill in its
+	 annotation, its register operations and its blocks behind the reader's back.
+
+	 Every column block is sent a row by hand, because a column block only runs per drawn row and
+	 a view that builds and then raises on the first row would otherwise pass."
+
+	| compiler presenter phases |
+	compiler := PVKernelCompiler new.
+	compiler method: (PVKernelExamples >> #clampNegatives:data:out:).
+	presenter := self presenterOf: #inspectorOrder: on: compiler.
+	self assert: presenter isNotNil.
+	presenter items do: [ :item |
+		presenter columns do: [ :column |
+			self assert: (column evaluation value: item) isNotNil ] ].
+	phases := (presenter items collect: [ :each | each phase ]) asArray.
+	self
+		assert: phases
+		equals: #( #bytecodeDecoded #registersSimulated #typesInferred
+		           #blocksBuilt #structureRecognised #typesInferred #typesInferred
+		           #typesInferred #typesInferred #instructionsEmitted ).
+	#( 'annotation' 'regOps' 'typeMap' 'blocks' ) do: [ :each |
+		self assert: (compiler instVarNamed: each) isNil ]
 ]
 
 { #category : 'tests - inspecting' }
