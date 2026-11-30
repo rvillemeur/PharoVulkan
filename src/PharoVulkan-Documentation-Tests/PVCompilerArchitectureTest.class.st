@@ -175,6 +175,14 @@ PVCompilerArchitectureTest >> assertDeclarationsAre: aTable [
 ]
 
 { #category : 'running' }
+PVCompilerArchitectureTest >> checker [
+	"The reading of PharoVulkan-Compiler that every gate of this class asks, built by the example
+	 a reader clicks in the browser, so the test and the reader read the same thing."
+
+	^ PVDocumentationExamples checkerOfTheCompilerPackage
+]
+
+{ #category : 'running' }
 PVCompilerArchitectureTest >> declarationRowsOf: aClassName [
 	"The declarations of one class as rows of the shape the table above uses, read from ArchDoc
 	 rather than from the source, so a pragma and a class-side table row read the same."
@@ -243,24 +251,122 @@ PVCompilerArchitectureTest >> testEveryClassOfTheCompilerPackageIsEitherDeclared
 ]
 
 { #category : 'tests' }
+PVCompilerArchitectureTest >> testEveryDeclarationOfTheCompilerPackageNamesAClassThisImageHolds [
+	"A declaration naming a class nothing answers is a misspelling or a package left unloaded,
+	 and either way the diagram draws an edge to nothing. The count of declarations is asserted
+	 too: an empty reading would pass this gate while saying nothing."
+
+	| checker |
+	checker := self checker.
+	self deny: (ArchDocModel onPackageNamed: 'PharoVulkan-Compiler') relations isEmpty.
+	self
+		assert: (checker unresolvedRelations collect: [ :each | each explanation ]) asArray
+		equals: #( )
+]
+
+{ #category : 'tests' }
 PVCompilerArchitectureTest >> testEveryDeclarationOfTheCompilerPackageResolvesAndAgreesWithItsSamples [
-	"The gate of the declarations: a target class that is gone, an opposite only one side states,
-	 or a sample instance holding something other than what it declares are all reported here
-	 rather than found by a reader of the diagram.
+	"The aggregate gate, over every kind of fault the checker can report at once: a target class
+	 that is gone, an opposite only one side states, a sample or a class holding something other
+	 than what it declares, an edge into a forbidden package, an entry point naming nothing, an
+	 example that raises, and what a map claiming this package says about its own coverage.
 
 	 One finding is expected and named: PVSpirvValidator belongs to no component of the route map
 	 on purpose, and the coverage finding is how the map says so. Naming it here keeps the gate
 	 shut on everything else.
 
-	 The checker is the one the example answers, so a reader clicking that example in the browser
-	 reads exactly what this test gates."
+	 The eight kinds are added up and compared with the aggregate, so a kind ArchDoc adds later
+	 is covered by a test of its own here or this gate fails. The checker is the one the example
+	 answers, so a reader clicking that example in the browser reads exactly what this gates."
 
-	| checker |
-	checker := PVDocumentationExamples checkerOfTheCompilerPackage.
+	| checker byKind |
+	checker := self checker.
 	self assert: checker sampleInstances isNotEmpty.
+	byKind := #( #unresolvedRelations #missingOpposites #sampleInstanceViolations
+	             #classSideViolations #forbiddenDependencies #unknownEntryPoints
+	             #brokenExamples #componentFindings ) inject: 0 into: [ :sum :each |
+		          sum + (checker perform: each) size ].
+	self assert: byKind equals: checker findings size.
 	self
 		assert: (checker findings collect: [ :finding | finding explanation ]) asArray
 		equals: #( 'PVSpirvValidator is defined by PharoVulkan-Compiler, which this map claims, and no component names it' )
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testEveryDeclaredOppositeOfTheCompilerPackageIsReciprocal [
+	"An opposite only one side states makes the graph say two different things depending on which
+	 end a reader starts from. The pair that exists is named, so this gate cannot pass by there
+	 being no opposite at all: the blocks of the control-flow graph are the one two-way holding
+	 of the package.
+
+	 Naming both sides is this project's convention, stricter than ArchDoc's rule. ArchDoc calls
+	 a pair reciprocal when the other side holds a relation of the named role pointing back,
+	 whether or not it names the opposite in turn — ArchDocCheckerTest states that on purpose. A
+	 deliberate break showed it: dropping opposite: from predecessors raises no finding from the
+	 checker, and it is this inventory that fails. Here both sides say it, so a reader of either
+	 accessor is told about the other."
+
+	| checker withOpposite |
+	checker := self checker.
+	withOpposite := (ArchDocModel onPackageNamed: 'PharoVulkan-Compiler') relations
+		                select: [ :each | each hasOpposite ].
+	self
+		assert: (withOpposite collect: [ :each |
+				 each declaringClass name , '>>' , each role ]) asArray
+		equals: #( 'PVBytecodeBlock>>successors' 'PVBytecodeBlock>>predecessors' ).
+	self
+		assert: (checker missingOpposites collect: [ :each | each explanation ]) asArray
+		equals: #( )
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testEveryEntryPointOfTheCompilerPackageNamesAClassOfIt [
+	"An entry point is a promise to a reader — start here — so one naming no class of the package
+	 points at nothing. The checker answers the same question the manifest was written for, and
+	 the three declared names are asserted so a manifest gone silent fails here too."
+
+	| checker |
+	checker := self checker.
+	self
+		assert: (ArchDocModel onPackageNamed: 'PharoVulkan-Compiler') entryPointNames asArray
+		equals: #( #PVKernelCompiler #PVBytecodeDecoder #PVSPIRVEmitter ).
+	self
+		assert: (checker unknownEntryPoints collect: [ :each | each explanation ]) asArray
+		equals: #( )
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testEveryExampleTheReadingRunsCanRun [
+	"An example is the only way this library reaches a live object, so one that raises is a hole
+	 in the reading rather than a detail of the examples package. Eight examples are run and
+	 eight objects come back, which is what makes the sample half of every other gate real."
+
+	| checker |
+	checker := self checker.
+	self
+		assert: (checker brokenExamples collect: [ :each | each explanation ]) asArray
+		equals: #( ).
+	self assert: checker sampleInstances size equals: 8
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testNoClassOfTheCompilerPackageDeclaresStateOfItsOwnClassObject [
+	"The gate on class-object state, and what it is quiet about today. No class of the package
+	 declares archClassRelations: the one class-side table here, PVSPIRVEmitter class >>
+	 archRelations, declares the state of an instance and not of the class object. So the
+	 violation set is empty because there is nothing to check, which is said here out loud rather
+	 than read as a clean bill — the day a class caches something of its own, this gate starts
+	 biting without being rewritten."
+
+	| checker declaring |
+	checker := self checker.
+	declaring := (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-Compiler')
+		             definedClasses select: [ :each |
+		             (ArchDocRelation declaredBy: each class) isNotEmpty ].
+	self assert: (declaring collect: [ :each | each name ]) asArray equals: #( ).
+	self
+		assert: (checker classSideViolations collect: [ :each | each explanation ]) asArray
+		equals: #( )
 ]
 
 { #category : 'tests' }
@@ -434,6 +540,32 @@ PVCompilerArchitectureTest >> testTheRouteMapClaimsTheCompilerPackageAndMapsEver
 		equals: #( #PVSpirvValidator ).
 	self assert: map ambiguousClasses asArray equals: #( ).
 	self assert: map unknownClassNames asArray equals: #( )
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheSampleInstancesOfTheCompilerPackageHoldWhatTheirClassesDeclare [
+	"The half of the reading that reaches live objects: an example is built, and every structural
+	 holding its class declares is read off it. A cache nobody has built yet reads as absent and
+	 is no violation; a structural holding that is nil, empty or holds the wrong kind of object
+	 is one.
+
+	 The samples are named, and seven of the eight have declarations to check, so neither an
+	 empty example class nor a package of undeclared classes can pass this gate in silence."
+
+	| checker declaring |
+	checker := self checker.
+	self
+		assert: ((checker sampleInstances collect: [ :each | each class name ]) asSortedCollection
+			 collect: [ :each | each asString ]) asArray
+		equals: #( 'PVBlockSimulation' 'PVKernelCompiler' 'PVNestedLoopNode' 'PVSelectionNode'
+			   'PVSelectorMapping' 'PVSelectorTable' 'PVStructuredCFGRecognizer'
+			   'PVTypeInferencer' ).
+	declaring := checker sampleInstances select: [ :each |
+		             (ArchDocRelation declaredBy: each class) isNotEmpty ].
+	self assert: declaring size equals: 7.
+	self
+		assert: (checker sampleInstanceViolations collect: [ :each | each explanation ]) asArray
+		equals: #( )
 ]
 
 { #category : 'tests' }

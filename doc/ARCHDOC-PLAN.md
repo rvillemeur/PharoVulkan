@@ -336,7 +336,7 @@ manifest and on both documentation packages. The forty-five critiques of `PharoV
 all pre-existing — the long methods of the emitter, the decoder's inherited protocol, and the
 `Number` extensions — and none is on what this unit added.
 
-### 1.5 The architecture test
+### 1.5 The architecture test — done, 2026-11-30
 
 `PVCompilerArchitectureTest` in `PharoVulkan-Documentation-Tests`, asking the checker rather than
 restating it:
@@ -348,6 +348,64 @@ restating it:
    one deliberate omission, which is asserted by name;
 5. every name in `archDocEntryPoints` is a class of the package;
 6. the sample instances of the package do not contradict their own declarations.
+
+#### What the unit came to
+
+The one aggregate gate of unit 1.2 became seven tests: one per kind of fault the checker reports,
+each asking the checker and none restating it, plus the aggregate that holds them together.
+
+| Gate | Asks | Guard against a vacuous pass |
+|---|---|---|
+| `testEveryDeclarationOfTheCompilerPackageNamesAClassThisImageHolds` | `unresolvedRelations` | the model declares at least one relation |
+| `testEveryDeclaredOppositeOfTheCompilerPackageIsReciprocal` | `missingOpposites` | the two sides of the control-flow pair are named |
+| `testTheSampleInstancesOfTheCompilerPackageHoldWhatTheirClassesDeclare` | `sampleInstanceViolations` | the eight sample classes are named, and seven have declarations to check |
+| `testNoClassOfTheCompilerPackageDeclaresStateOfItsOwnClassObject` | `classSideViolations` | the set of classes declaring `archClassRelations` is asserted empty, so the gate says why it is quiet |
+| `testEveryEntryPointOfTheCompilerPackageNamesAClassOfIt` | `unknownEntryPoints` | the three declared names are asserted |
+| `testEveryExampleTheReadingRunsCanRun` | `brokenExamples` | eight examples run and eight objects come back |
+| `testEveryDeclarationOfTheCompilerPackageResolvesAndAgreesWithItsSamples` | `findings`, and the one expected coverage finding by name | the eight kinds are summed and compared with the aggregate |
+
+Every gate asserts an empty answer, so each was broken on purpose to watch it bite, and the image
+was restored and compared against `src/` afterwards:
+
+- `PVSelectorTable >> table` retargeted at `#PVSelectorMappingNoSuchClass`: three tests failed —
+  the resolution gate, the aggregate, and unit 1.2's table of what the selector tag declares.
+- `PVBytecodeBlock >> predecessors` with its `opposite:` dropped: the reciprocity gate failed on
+  its inventory, and unit 1.2's bytecode table with it.
+
+The second break taught something about ArchDoc that the plan had wrong. `missingOpposites` raised
+no finding for it: `ArchDocChecker >> isReciprocal:` asks whether the target declares a relation of
+the named role pointing back, not whether it names the opposite in turn, and
+`ArchDocCheckerTest >> testAnOppositeTheTargetDoesNotDeclareIsReported` asserts that on purpose —
+its fixture has `child opposite: #children` where `children` names no opposite, and that is no
+finding. So stating the opposite on both sides is this project's convention rather than ArchDoc's
+rule, which is what the test comment now says, and the inventory assertion is what holds it. No
+ArchDoc change: the library behaves as its own suite declares.
+
+The eight counts the reading answers today, which is what the aggregate is the sum of:
+
+| Kind | Count |
+|---|---|
+| `unresolvedRelations` | 0 |
+| `missingOpposites` | 0 |
+| `sampleInstanceViolations` | 0 |
+| `classSideViolations` | 0 |
+| `forbiddenDependencies` | 0 |
+| `unknownEntryPoints` | 0 |
+| `brokenExamples` | 0 |
+| `componentFindings` | 1 — the deliberately unmapped `PVSpirvValidator` |
+
+A helper `checker` on the test side builds that reading through
+`PVDocumentationExamples checkerOfTheCompilerPackage`, so every gate reads what a reader clicking
+the example reads, and the forbidden-dependency kind is quiet for the honest reason that
+`ManifestPharoVulkanCompiler` forbids no package pattern — the project's layering rule is held by
+`PVArchitectureTest`, one altitude up, where a rule about how packages may depend on each other
+belongs.
+
+Plan item 4 is held by unit 1.3's `testTheRouteMapClaimsTheCompilerPackageAndMapsEveryStageOfIt`:
+exactly one component per class, the one deliberate omission asserted by name, nothing ambiguous.
+
+`PharoVulkan-Documentation-Tests` is 24 green, and `PVCompilerTest` 96 of 97 — the one error is the
+pre-existing `spirv-val was not found on PATH`, which has nothing to do with this unit.
 
 ### 1.6 The examples
 
