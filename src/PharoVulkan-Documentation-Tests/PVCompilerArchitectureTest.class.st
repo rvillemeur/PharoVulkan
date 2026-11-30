@@ -6,6 +6,25 @@ Class {
 }
 
 { #category : 'declaring' }
+PVCompilerArchitectureTest class >> bytecodeDeclarations [
+	"What the bytecode as read holds, one row per declaration: the class, the role, the
+	 multiplicity and the target.
+
+	 A block holds the operations between two jumps and its two sides of the control flow graph.
+	 successors and predecessors are each other's opposite, so the checker reports either one
+	 declared without the other.
+
+	 Left undeclared: the identifier of a block, the program counter, the opcode and the operands
+	 of an operation. Those are integers, symbols and literals read out of the method, not
+	 objects of this project."
+
+	^ #(
+		   #( #PVBytecodeBlock #ops #many #PVBytecodeOp )
+		   #( #PVBytecodeBlock #successors #many #PVBytecodeBlock )
+		   #( #PVBytecodeBlock #predecessors #many #PVBytecodeBlock ) )
+]
+
+{ #category : 'declaring' }
 PVCompilerArchitectureTest class >> pipelineDeclarations [
 	"What the seven stages of the compile route hold, one row per declaration: the class, the
 	 role, the multiplicity as the pragma states it, and the target.
@@ -36,6 +55,19 @@ PVCompilerArchitectureTest class >> pipelineDeclarations [
 ]
 
 { #category : 'running' }
+PVCompilerArchitectureTest >> assertDeclarationsAre: aTable [
+	"Compare the declarations ArchDoc reads back against the rows of aTable, class by class and
+	 in both directions: a holding nobody declared fails here, and so does a declaration whose
+	 row is gone."
+
+	(aTable collect: [ :each | each first ]) asSet asSortedCollection do: [ :className |
+		self
+			assert: (self declarationRowsOf: className) asArray
+			equals: ((aTable select: [ :each | each first = className ]) asSortedCollection: [
+					 :one :other | one second <= other second ]) asArray ]
+]
+
+{ #category : 'running' }
 PVCompilerArchitectureTest >> declarationRowsOf: aClassName [
 	"The declarations of one class as rows of the shape the table above uses, read from ArchDoc
 	 rather than from the source, so a pragma and a class-side table row read the same."
@@ -58,6 +90,14 @@ PVCompilerArchitectureTest >> declarationRowsOf: aClassName [
 		  one second <= other second ]
 ]
 
+{ #category : 'running' }
+PVCompilerArchitectureTest >> oppositeOf: aRole in: aClassName [
+	"The role the declaration of aRole names on the other side, or nil when it names none."
+
+	^ ((ArchDocRelation instanceDeclarationsOf: (Smalltalk at: aClassName))
+		   detect: [ :each | each role = aRole ]) oppositeRole
+]
+
 { #category : 'tests' }
 PVCompilerArchitectureTest >> testEveryDeclarationOfTheCompilerPackageResolvesAndAgreesWithItsSamples [
 	"The gate of the declarations: a target class that is gone, an opposite only one side states,
@@ -73,6 +113,21 @@ PVCompilerArchitectureTest >> testEveryDeclarationOfTheCompilerPackageResolvesAn
 	self
 		assert: (checker findings collect: [ :finding | finding explanation ]) asArray
 		equals: #( )
+]
+
+{ #category : 'tests' }
+PVCompilerArchitectureTest >> testTheBytecodeAsReadDeclaresWhatItHolds [
+	"The declarations of the Bytecode tag, with the two sides of the control flow graph named as
+	 each other's opposite: a block reached from another is a predecessor of it, and a
+	 declaration of one side alone is a finding of the checker."
+
+	self assertDeclarationsAre: self class bytecodeDeclarations.
+	self
+		assert: (self oppositeOf: #successors in: #PVBytecodeBlock)
+		equals: #predecessors.
+	self
+		assert: (self oppositeOf: #predecessors in: #PVBytecodeBlock)
+		equals: #successors
 ]
 
 { #category : 'tests' }
@@ -114,17 +169,10 @@ PVCompilerArchitectureTest >> testTheExampleAnswersTheProjectModelOfThisProject 
 
 { #category : 'tests' }
 PVCompilerArchitectureTest >> testTheSevenStagesDeclareWhatTheyHold [
-	"The declarations of the Pipeline tag, class by class and in both directions: a holding
-	 nobody declared fails here, and so does a declaration whose holding is gone. The expected
-	 rows are the table on my class side, which is where the reasons are written down."
+	"The declarations of the Pipeline tag. The expected rows are the table on my class side,
+	 which is where the reasons are written down."
 
-	| expected |
-	expected := self class pipelineDeclarations.
-	(expected collect: [ :each | each first ]) asSet asSortedCollection do: [ :className |
-		self
-			assert: (self declarationRowsOf: className) asArray
-			equals: ((expected select: [ :each | each first = className ]) asSortedCollection: [
-					 :one :other | one second <= other second ]) asArray ]
+	self assertDeclarationsAre: self class pipelineDeclarations
 ]
 
 { #category : 'tests' }
