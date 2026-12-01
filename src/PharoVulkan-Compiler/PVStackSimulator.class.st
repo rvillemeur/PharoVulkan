@@ -44,27 +44,163 @@ self initializeHandlers
 
 { #category : 'initialization' }
 PVStackSimulator >> initializeHandlers [
-handlers := Dictionary new.
-handlers at: #dup put: [:op | stack addLast: stack last].
-handlers at: #pushTemp put: [:op | | r | r := tempDefs at: op operands first ifAbsent: [self newReg]. stack addLast: r].
-handlers at: #popTemp put: [:op | | r | r := stack removeLast. tempDefs at: op operands first put: r. regOps add: (PVRegisterOp pc: op pc opcode: #move result: r inputs: {r} literal: nil)].
-handlers at: #storeTemp put: [:op | tempDefs at: op operands first put: stack last].
-handlers at: #pushInstVar put: [:op | | r | r := self newReg. regOps add: (PVRegisterOp pc: op pc opcode: #instVar result: r inputs: #() literal: op operands first). stack addLast: r].
-handlers at: #storeInstVar put: [:op | regOps add: (PVRegisterOp pc: op pc opcode: #storeInstVar result: nil inputs: {stack last} literal: op operands first)].
-handlers at: #popInstVar put: [:op | | r | r := stack removeLast. regOps add: (PVRegisterOp pc: op pc opcode: #storeInstVar result: nil inputs: {r} literal: op operands first)].
-handlers at: #pushConst put: [:op | | r | r := self newReg. regOps add: (PVRegisterOp pc: op pc opcode: #const result: r inputs: #() literal: op operands first). stack addLast: r].
-handlers at: #returnConst put: [:op | | r | r := self newReg. regOps add: (PVRegisterOp pc: op pc opcode: #const result: r inputs: #() literal: op operands first). regOps add: (PVRegisterOp pc: op pc opcode: #return result: nil inputs: {r} literal: nil)].
-handlers at: #pushSelf put: [:op | | r | r := self newReg. regOps add: (PVRegisterOp pc: op pc opcode: #self result: r inputs: #() literal: nil). stack addLast: r].
-handlers at: #send put: [:op | | numArgs sel argRegs recvReg r ins | sel := op operands first. numArgs := op operands third. argRegs := (1 to: numArgs) collect: [:_ | stack removeLast]. recvReg := stack removeLast. r := self newReg. ins := {recvReg} , argRegs reversed asArray. regOps add: (PVRegisterOp pc: op pc opcode: #send result: r inputs: ins literal: sel). stack addLast: r].
-handlers at: #pop put: [:op | stack removeLast].
-handlers at: #returnTop put: [:op | regOps add: (PVRegisterOp pc: op pc opcode: #return result: nil inputs: {stack last} literal: nil)].
-handlers at: #returnSelf put: [:op | regOps add: (PVRegisterOp pc: op pc opcode: #returnSelf result: nil inputs: #() literal: nil)]
+	"One block per bytecode operation, grouped by what the group does to the register file: the
+	 stack alone, the temporaries, the instance variables, the values that come from outside the
+	 register file, the returns and the send."
+
+	handlers := Dictionary new.
+	self initializeStackHandlers.
+	self initializeTemporaryHandlers.
+	self initializeInstanceVariableHandlers.
+	self initializeLiteralHandlers.
+	self initializeReturnHandlers.
+	self initializeSendHandler
+]
+
+{ #category : 'initialization' }
+PVStackSimulator >> initializeInstanceVariableHandlers [
+	"A read defines a register from outside the register file; a write reads one and defines
+	 nothing. The store and the pop differ only in whether the value stays on the stack."
+
+	handlers at: #pushInstVar put: [ :op |
+		stack addLast: (self
+				 newRegisterFrom: #instVar
+				 at: op pc
+				 literal: op operands first) ].
+	handlers at: #storeInstVar put: [ :op |
+		regOps add: (PVRegisterOp
+				 pc: op pc
+				 opcode: #storeInstVar
+				 result: nil
+				 inputs: { stack last }
+				 literal: op operands first) ].
+	handlers at: #popInstVar put: [ :op |
+		regOps add: (PVRegisterOp
+				 pc: op pc
+				 opcode: #storeInstVar
+				 result: nil
+				 inputs: { stack removeLast }
+				 literal: op operands first) ]
+]
+
+{ #category : 'initialization' }
+PVStackSimulator >> initializeLiteralHandlers [
+	"A constant and the receiver each define a register and push it."
+
+	handlers at: #pushConst put: [ :op |
+		stack addLast: (self
+				 newRegisterFrom: #const
+				 at: op pc
+				 literal: op operands first) ].
+	handlers at: #pushSelf put: [ :op |
+		stack addLast: (self newRegisterFrom: #self at: op pc literal: nil) ]
+]
+
+{ #category : 'initialization' }
+PVStackSimulator >> initializeReturnHandlers [
+	"Three ways out of the method. A return of a constant defines the register it returns first,
+	 because the constant is not on the stack. A return of self carries no input at all."
+
+	handlers at: #returnConst put: [ :op |
+		| register |
+		register := self
+			            newRegisterFrom: #const
+			            at: op pc
+			            literal: op operands first.
+		regOps add: (PVRegisterOp
+				 pc: op pc
+				 opcode: #return
+				 result: nil
+				 inputs: { register }
+				 literal: nil) ].
+	handlers at: #returnTop put: [ :op |
+		regOps add: (PVRegisterOp
+				 pc: op pc
+				 opcode: #return
+				 result: nil
+				 inputs: { stack last }
+				 literal: nil) ].
+	handlers at: #returnSelf put: [ :op |
+		regOps add: (PVRegisterOp
+				 pc: op pc
+				 opcode: #returnSelf
+				 result: nil
+				 inputs: #(  )
+				 literal: nil) ]
+]
+
+{ #category : 'initialization' }
+PVStackSimulator >> initializeSendHandler [
+	"The arguments come off the stack in reverse, so they are reversed back: the inputs of a
+	 send read receiver first and then the arguments in source order."
+
+	handlers at: #send put: [ :op |
+		| selector argumentRegisters receiverRegister register |
+		selector := op operands first.
+		argumentRegisters := (1 to: op operands third) collect: [ :each |
+			                     stack removeLast ].
+		receiverRegister := stack removeLast.
+		register := self newReg.
+		regOps add: (PVRegisterOp
+				 pc: op pc
+				 opcode: #send
+				 result: register
+				 inputs: { receiverRegister } , argumentRegisters reversed asArray
+				 literal: selector).
+		stack addLast: register ]
+]
+
+{ #category : 'initialization' }
+PVStackSimulator >> initializeStackHandlers [
+	"The two operations that only move the stack and define no register."
+
+	handlers at: #dup put: [ :op | stack addLast: stack last ].
+	handlers at: #pop put: [ :op | stack removeLast ]
+]
+
+{ #category : 'initialization' }
+PVStackSimulator >> initializeTemporaryHandlers [
+	"A temporary is a name for a register: tempDefs says which one. A read of a temporary never
+	 written answers a fresh register, which is how an argument enters the simulation."
+
+	handlers at: #pushTemp put: [ :op |
+		| register |
+		register := tempDefs at: op operands first ifAbsent: [ self newReg ].
+		stack addLast: register ].
+	handlers at: #popTemp put: [ :op |
+		| register |
+		register := stack removeLast.
+		tempDefs at: op operands first put: register.
+		regOps add: (PVRegisterOp
+				 pc: op pc
+				 opcode: #move
+				 result: register
+				 inputs: { register }
+				 literal: nil) ].
+	handlers at: #storeTemp put: [ :op | tempDefs at: op operands first put: stack last ]
 ]
 
 { #category : 'private' }
 PVStackSimulator >> newReg [
 	nextReg := nextReg + 1.
 	^ nextReg
+]
+
+{ #category : 'simulating' }
+PVStackSimulator >> newRegisterFrom: anOpcode at: aPc literal: aLiteral [
+	"Answer a fresh register, defined by one operation that reads no register. An instance
+	 variable read, a constant and the receiver all have this shape: the value comes from
+	 outside the register file, so the operation carries a literal and no input."
+
+	| register |
+	register := self newReg.
+	regOps add: (PVRegisterOp
+			 pc: aPc
+			 opcode: anOpcode
+			 result: register
+			 inputs: #(  )
+			 literal: aLiteral).
+	^ register
 ]
 
 { #category : 'accessing' }
