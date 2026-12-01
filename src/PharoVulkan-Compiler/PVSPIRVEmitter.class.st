@@ -582,20 +582,27 @@ PVSPIRVEmitter >> compileKernel: regOps annotation: ann name: funcName [
 	^ self emitted: self module serialize
 ]
 
-{ #category : 'compilation' }
+{ #category : 'emitting - compute' }
 PVSPIRVEmitter >> compileLoop: loopNode annotation: ann [
+	"A compute kernel whose body is one loop, answering a value. The four blocks are the
+	 preheader, the header that tests the condition, the latch that runs the body and branches
+	 back, and the exit that answers.
 
-	| mod paramTempDefs preheaderSim headerSim latchSim exitSim phiVarIndices preInitRegs latchResultRegs phiInitSpvIds phiLatchSpvIds phiSpvIds funcType paramTypes retType spvFunc preBlk hdrBlk latchBlk exitBlk condSpvId retSpvId phiType |
+	 A temporary the body changes is loop-carried: the header needs an OpPhi joining the value
+	 the preheader left with the value the latch produced. The phi instructions are prepended to
+	 the header once both ids are known, because a phi must stand at the top of its block."
+
+	| mod paramTempDefs preheaderSim headerSim latchSim exitSim carried preInitRegs latchResultRegs phiInitIds phiLatchIds phiIds spvFunc preBlock headerBlock latchBlock exitBlock phiType |
 	self annotation: ann.
 	mod := self module.
 	mod beShaderModule.
 	paramTempDefs := Dictionary new.
-	ann params doWithIndex: [ :p :i |
-			| pId |
-			pId := mod newId.
-			self regMap at: i put: pId.
-			paramTempDefs at: i - 1 put: i.
-			typeMap at: i put: p type ].
+	ann params doWithIndex: [ :param :index |
+		| paramId |
+		paramId := mod newId.
+		self regMap at: index put: paramId.
+		paramTempDefs at: index - 1 put: index.
+		typeMap at: index put: param type ].
 	preheaderSim := PVBlockSimulator new
 		                simulateBlock: loopNode preheaderBlock
 		                initialTempDefs: paramTempDefs
@@ -613,206 +620,135 @@ PVSPIRVEmitter >> compileLoop: loopNode annotation: ann [
 		           initialTempDefs: preheaderSim tempDefs
 		           startingNextReg: latchSim nextReg
 		           initialStack: preheaderSim stack.
-	phiVarIndices := OrderedCollection new.
+	carried := OrderedCollection new.
 	preInitRegs := Dictionary new.
 	latchResultRegs := Dictionary new.
-	preheaderSim tempDefs keysAndValuesDo: [ :k :preReg |
-			| latchReg |
-			latchReg := latchSim tempDefs at: k ifAbsent: [ preReg ].
-			latchReg ~= preReg ifTrue: [
-					phiVarIndices add: k.
-					preInitRegs at: k put: preReg.
-					latchResultRegs at: k put: latchReg ] ].
-	phiVarIndices do: [ :k |
-		typeMap at: (preInitRegs at: k) put: ann params first type ].
-	retType := self spvTypeFor: ann params first type.
-	paramTypes := ann params collect: [ :p | self spvTypeFor: p type ].
-	funcType := mod typeRegistry
-		            functionType: retType
-		            paramTypes: paramTypes asArray.
-	spvFunc := SpvFunction new
-		           id: mod newId;
-		           returnType: retType;
-		           functionType: funcType;
-		           module: mod;
-		           initialize;
-		           yourself.
-	ann params doWithIndex: [ :p :i |
-			spvFunc parameters add: (SpvInstruction
-					 opcode: SpvOpcode opFunctionParameter
-					 resultType: (self spvTypeFor: p type) id
-					 resultId: (self regMap at: i)
-					 operands: #(  )) ].
-	preBlk := spvFunc addBlock.
-	hdrBlk := spvFunc addBlock.
-	latchBlk := spvFunc addBlock.
-	exitBlk := spvFunc addBlock.
-	self emitRegOps: preheaderSim regOps block: preBlk.
-	phiInitSpvIds := Dictionary new.
-	phiVarIndices do: [ :k |
-		phiInitSpvIds at: k put: (self spvIdFor: (preInitRegs at: k)) ].
-	preBlk terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranch
-			 resultType: nil
-			 resultId: nil
-			 operands: { hdrBlk id }).
-	phiSpvIds := Dictionary new.
-	phiVarIndices do: [ :k |
-			| phiId |
-			phiId := mod newId.
-			phiSpvIds at: k put: phiId.
-			self regMap at: (preInitRegs at: k) put: phiId ].
-	self emitRegOps: headerSim regOps block: hdrBlk.
-	condSpvId := self spvIdFor: headerSim resultReg.
-	hdrBlk addInstruction: (SpvInstruction
-			 opcode: SpvOpcode opLoopMerge
-			 resultType: nil
-			 resultId: nil
-			 operands: {
-					 exitBlk id.
-					 latchBlk id.
-					 SpvLoopControl none }).
-	hdrBlk terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranchConditional
-			 resultType: nil
-			 resultId: nil
-			 operands: {
-					 condSpvId.
-					 latchBlk id.
-					 exitBlk id }).
-	self emitRegOps: latchSim regOps block: latchBlk.
-	phiLatchSpvIds := Dictionary new.
-	phiVarIndices do: [ :k |
-		phiLatchSpvIds at: k put: (self spvIdFor: (latchResultRegs at: k)) ].
-	latchBlk terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranch
-			 resultType: nil
-			 resultId: nil
-			 operands: { hdrBlk id }).
+	preheaderSim tempDefs keysAndValuesDo: [ :key :preRegister |
+		| latchRegister |
+		latchRegister := latchSim tempDefs at: key ifAbsent: [ preRegister ].
+		latchRegister ~= preRegister ifTrue: [
+			carried add: key.
+			preInitRegs at: key put: preRegister.
+			latchResultRegs at: key put: latchRegister ] ].
+	carried do: [ :key |
+		typeMap at: (preInitRegs at: key) put: ann params first type ].
+	spvFunc := self valueFunctionFor: ann in: mod.
+	preBlock := spvFunc addBlock.
+	headerBlock := spvFunc addBlock.
+	latchBlock := spvFunc addBlock.
+	exitBlock := spvFunc addBlock.
+	self emitRegOps: preheaderSim regOps block: preBlock.
+	phiInitIds := Dictionary new.
+	carried do: [ :key |
+		phiInitIds at: key put: (self spvIdFor: (preInitRegs at: key)) ].
+	preBlock terminate: (self branchTo: headerBlock).
+	phiIds := Dictionary new.
+	carried do: [ :key |
+		| phiId |
+		phiId := mod newId.
+		phiIds at: key put: phiId.
+		self regMap at: (preInitRegs at: key) put: phiId ].
+	self emitRegOps: headerSim regOps block: headerBlock.
+	self
+		loopOn: (self spvIdFor: headerSim resultReg)
+		in: headerBlock
+		continue: latchBlock
+		enter: latchBlock
+		merge: exitBlock.
+	self emitRegOps: latchSim regOps block: latchBlock.
+	phiLatchIds := Dictionary new.
+	carried do: [ :key |
+		phiLatchIds at: key put: (self spvIdFor: (latchResultRegs at: key)) ].
+	latchBlock terminate: (self branchTo: headerBlock).
 	phiType := self spvTypeFor: ann params first type.
-	phiVarIndices do: [ :k |
-			hdrBlk prependInstruction: (SpvInstruction
-					 opcode: SpvOpcode opPhi
-					 resultType: phiType id
-					 resultId: (phiSpvIds at: k)
-					 operands: {
-							 (phiInitSpvIds at: k).
-							 preBlk id.
-							 (phiLatchSpvIds at: k).
-							 latchBlk id }) ].
-	self emitRegOps: exitSim regOps block: exitBlk.
-	retSpvId := self spvIdFor: exitSim resultReg.
-	exitBlk terminate: (SpvInstruction
+	carried do: [ :key |
+		headerBlock prependInstruction: (SpvInstruction
+				 opcode: SpvOpcode opPhi
+				 resultType: phiType id
+				 resultId: (phiIds at: key)
+				 operands: {
+						 (phiInitIds at: key).
+						 preBlock id.
+						 (phiLatchIds at: key).
+						 latchBlock id }) ].
+	self emitRegOps: exitSim regOps block: exitBlock.
+	exitBlock terminate: (SpvInstruction
 			 opcode: SpvOpcode opReturnValue
 			 resultType: nil
 			 resultId: nil
-			 operands: { retSpvId }).
+			 operands: { (self spvIdFor: exitSim resultReg) }).
 	mod addFunction: spvFunc.
 	^ self emitted: mod serialize
 ]
 
-{ #category : 'compiling' }
+{ #category : 'emitting - compute' }
 PVSPIRVEmitter >> compileSelection: selNode annotation: ann [
+	"A compute kernel whose body is one selection, answering a value: each arm computes its own
+	 result and the merge block joins them with an OpPhi, which is what a structured selection
+	 of two values looks like in SPIR-V.
 
-	| mod paramTempDefs condSim condRegOps condNextReg condReg condRegMapSave trueSim trueRegOps trueResultReg trueResultSpvId falseSim falseRegOps falseResultSpvId funcType paramTypes retType spvFunc entryBlk trueBlkSpv falseBlkSpv mergeBlkSpv condSpvId phiId phiType |
+	 Each arm starts from the register map the condition left, which is why it is saved before
+	 the first arm and restored before the second."
+
+	| mod paramTempDefs condSim trueSim falseSim spvFunc entryBlock trueBlock falseBlock mergeBlock condId savedRegMap trueValueId falseValueId phiId phiType |
 	self annotation: ann.
 	mod := self module.
 	mod beShaderModule.
 	paramTempDefs := Dictionary new.
-	ann params doWithIndex: [ :p :i |
-			| pId pType |
-			pType := self spvTypeFor: p type.
-			pId := mod newId.
-			self regMap at: i put: pId.
-			paramTempDefs at: i - 1 put: i.
-			typeMap at: i put: p type ].
+	ann params doWithIndex: [ :param :index |
+		| paramId |
+		self spvTypeFor: param type.
+		paramId := mod newId.
+		self regMap at: index put: paramId.
+		paramTempDefs at: index - 1 put: index.
+		typeMap at: index put: param type ].
 	condSim := PVBlockSimulator new
 		           simulateBlock: selNode condBlock
 		           initialTempDefs: paramTempDefs
 		           startingNextReg: ann params size.
-	condRegOps := condSim regOps.
-	condNextReg := condSim nextReg.
-	condReg := condSim resultReg.
 	trueSim := PVBlockSimulator new
 		           simulateBlock: selNode trueBlocks first
 		           initialTempDefs: condSim tempDefs
-		           startingNextReg: condNextReg.
-	trueRegOps := trueSim regOps.
+		           startingNextReg: condSim nextReg.
 	falseSim := PVBlockSimulator new
 		            simulateBlock: selNode falseBlocks first
 		            initialTempDefs: condSim tempDefs
-		            startingNextReg: condNextReg.
-	falseRegOps := falseSim regOps.
-	retType := self spvTypeFor: ann params first type.
-	paramTypes := ann params collect: [ :p | self spvTypeFor: p type ].
-	funcType := mod typeRegistry
-		            functionType: retType
-		            paramTypes: paramTypes asArray.
-	spvFunc := SpvFunction new
-		           id: mod newId;
-		           returnType: retType;
-		           functionType: funcType;
-		           module: mod;
-		           initialize;
-		           yourself.
-	ann params doWithIndex: [ :p :i |
-			spvFunc parameters add: (SpvInstruction
-					 opcode: SpvOpcode opFunctionParameter
-					 resultType: (self spvTypeFor: p type) id
-					 resultId: (self regMap at: i)
-					 operands: #(  )) ].
-	entryBlk := spvFunc addBlock.
-	trueBlkSpv := spvFunc addBlock.
-	falseBlkSpv := spvFunc addBlock.
-	mergeBlkSpv := spvFunc addBlock.
-	self emitRegOps: condRegOps block: entryBlk.
-	condSpvId := self spvIdFor: condReg.
-	entryBlk addInstruction: (SpvInstruction
-			 opcode: SpvOpcode opSelectionMerge
-			 resultType: nil
-			 resultId: nil
-			 operands: {
-					 mergeBlkSpv id.
-					 SpvSelectionControl none }).
-	entryBlk terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranchConditional
-			 resultType: nil
-			 resultId: nil
-			 operands: {
-					 condSpvId.
-					 trueBlkSpv id.
-					 falseBlkSpv id }).
-	condRegMapSave := self regMap copy.
-	self emitRegOps: trueRegOps block: trueBlkSpv.
-	trueResultReg := trueSim resultReg.
-	trueResultSpvId := self spvIdFor: trueResultReg.
-	trueBlkSpv terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranch
-			 resultType: nil
-			 resultId: nil
-			 operands: { mergeBlkSpv id }).
-	self regMap: condRegMapSave copy.
-	self emitRegOps: falseRegOps block: falseBlkSpv.
-	falseResultSpvId := self spvIdFor: falseSim resultReg.
-	falseBlkSpv terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranch
-			 resultType: nil
-			 resultId: nil
-			 operands: { mergeBlkSpv id }).
+		            startingNextReg: condSim nextReg.
+	spvFunc := self valueFunctionFor: ann in: mod.
+	entryBlock := spvFunc addBlock.
+	trueBlock := spvFunc addBlock.
+	falseBlock := spvFunc addBlock.
+	mergeBlock := spvFunc addBlock.
+	self emitRegOps: condSim regOps block: entryBlock.
+	condId := self spvIdFor: condSim resultReg.
+	self
+		selectOn: condId
+		in: entryBlock
+		true: trueBlock
+		false: falseBlock
+		merge: mergeBlock.
+	savedRegMap := self regMap copy.
+	self emitRegOps: trueSim regOps block: trueBlock.
+	trueValueId := self spvIdFor: trueSim resultReg.
+	trueBlock terminate: (self branchTo: mergeBlock).
+	self regMap: savedRegMap copy.
+	self emitRegOps: falseSim regOps block: falseBlock.
+	falseValueId := self spvIdFor: falseSim resultReg.
+	falseBlock terminate: (self branchTo: mergeBlock).
 	phiType := typeMap
 		           at: trueSim resultReg
 		           ifAbsent: [ ann params first type ].
 	phiId := mod newId.
-	mergeBlkSpv addInstruction: (SpvInstruction
+	mergeBlock addInstruction: (SpvInstruction
 			 opcode: SpvOpcode opPhi
 			 resultType: (self spvTypeFor: phiType) id
 			 resultId: phiId
 			 operands: {
-					 trueResultSpvId.
-					 trueBlkSpv id.
-					 falseResultSpvId.
-					 falseBlkSpv id }).
-	mergeBlkSpv terminate: (SpvInstruction
+					 trueValueId.
+					 trueBlock id.
+					 falseValueId.
+					 falseBlock id }).
+	mergeBlock terminate: (SpvInstruction
 			 opcode: SpvOpcode opReturnValue
 			 resultType: nil
 			 resultId: nil
@@ -821,242 +757,70 @@ PVSPIRVEmitter >> compileSelection: selNode annotation: ann [
 	^ self emitted: mod serialize
 ]
 
-{ #category : 'compiling' }
-PVSPIRVEmitter >> compileShaderKernel: regOps annotation: ann executionModel: execModel [
-
-	| mod voidT voidFnT spvFunc blk interfaces location |
-	self annotation: ann.
-	mod := self module.
-	mod beShaderModule.
-	interfaces := OrderedCollection new.
-	location := 0.
-	ann params doWithIndex: [ :p :i |
-			| pType pPtrT gVar |
-			pType := self spvTypeFor: p type.
-			pPtrT := mod typeRegistry
-				         pointerType: SpvStorageClass input
-				         type: pType.
-			gVar := SpvGlobalVariable new
-				        id: mod newId;
-				        type: pPtrT;
-				        storageClass: SpvStorageClass input;
-				        yourself.
-			mod addGlobalVariable: gVar.
-			interfaces add: gVar.
-			mod
-				addDecoration: gVar id
-				decoration: SpvDecoration location
-				literals: { location }.
-			location := location + 1.
-			self regMap at: i put: gVar id ].
-	ann outputs do: [ :o |
-			| oType oPtrT oVar |
-			oType := self spvTypeFor: o type.
-			oPtrT := mod typeRegistry
-				         pointerType: SpvStorageClass output
-				         type: oType.
-			oVar := SpvGlobalVariable new
-				        id: mod newId;
-				        type: oPtrT;
-				        storageClass: SpvStorageClass output;
-				        yourself.
-			mod addGlobalVariable: oVar.
-			interfaces add: oVar.
-			o builtIn notNil
-				ifTrue: [
-						mod
-							addDecoration: oVar id
-							decoration: SpvDecoration builtIn
-							literals: { (SpvBuiltIn perform: o builtIn) } ]
-				ifFalse: [
-						mod
-							addDecoration: oVar id
-							decoration: SpvDecoration location
-							literals: { o location } ].
-			self outputVarIds add: oVar id ].
-	voidT := mod typeRegistry voidType.
-	voidFnT := mod typeRegistry functionType: voidT paramTypes: #(  ).
-	spvFunc := SpvFunction new
-		           id: mod newId;
-		           returnType: voidT;
-		           functionType: voidFnT;
-		           module: mod;
-		           initialize;
-		           yourself.
-	blk := spvFunc addBlock.
-	self isVoidMain: true.
-	ann params doWithIndex: [ :p :i |
-			| pType loadId |
-			pType := self spvTypeFor: p type.
-			loadId := mod newId.
-			blk addInstruction: (SpvInstruction
-					 opcode: SpvOpcode opLoad
-					 resultType: pType id
-					 resultId: loadId
-					 operands: { (self regMap at: i) }).
-			self regMap at: i put: loadId ].
-	regOps do: [ :op | self emitRegOp: op block: blk ].
-	blk isTerminated ifFalse: [
-			blk terminate:
-				(SpvInstruction opcode: SpvOpcode opReturn operands: #(  )) ].
-	mod addFunction: spvFunc.
-	mod
-		addEntryPoint: spvFunc
-		executionModel: execModel
-		name: 'main'
-		interfaces: interfaces asArray.
-	execModel = SpvExecutionModel fragment ifTrue: [
-			mod
-				addExecutionMode: spvFunc
-				mode: SpvExecutionMode originUpperLeft
-				literals: #(  ) ].
-	^ self emitted: mod serialize
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> compileShaderKernel: reg [
 ]
 
-{ #category : 'compiling' }
-PVSPIRVEmitter >> compileShaderKernelSelection: selNode annotation: ann executionModel: execModel [
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> compileShaderKernel: regOps annotation: ann executionModel: execModel [
+	"A straight-line shader: the body runs in the one block the route hands over, and a
+	 fall-through ends in OpReturn because the entry point answers nothing."
 
-	| mod voidT voidFnT spvFunc entryBlk interfaces location paramTempDefs condSim condRegOps condTempDefs condReg condNextReg trueSim trueRegOps falseSim falseRegOps trueSpvBlk falseSpvBlk mergeSpvBlk condSpvId condRegMapSave |
-	self annotation: ann.
-	mod := self module.
-	mod beShaderModule.
-	interfaces := OrderedCollection new.
-	location := 0.
-	paramTempDefs := Dictionary new.
-	ann params doWithIndex: [ :p :i |
-			| pType pPtrT gVar |
-			pType := self spvTypeFor: p type.
-			pPtrT := mod typeRegistry
-				         pointerType: SpvStorageClass input
-				         type: pType.
-			gVar := SpvGlobalVariable new
-				        id: mod newId;
-				        type: pPtrT;
-				        storageClass: SpvStorageClass input;
-				        yourself.
-			mod addGlobalVariable: gVar.
-			interfaces add: gVar.
-			mod
-				addDecoration: gVar id
-				decoration: SpvDecoration location
-				literals: { location }.
-			location := location + 1.
-			self regMap at: i put: gVar id.
-			paramTempDefs at: i - 1 put: i ].
-	ann outputs do: [ :o |
-			| oType oPtrT oVar |
-			oType := self spvTypeFor: o type.
-			oPtrT := mod typeRegistry
-				         pointerType: SpvStorageClass output
-				         type: oType.
-			oVar := SpvGlobalVariable new
-				        id: mod newId;
-				        type: oPtrT;
-				        storageClass: SpvStorageClass output;
-				        yourself.
-			mod addGlobalVariable: oVar.
-			interfaces add: oVar.
-			o builtIn notNil
-				ifTrue: [
-						mod
-							addDecoration: oVar id
-							decoration: SpvDecoration builtIn
-							literals: { (SpvBuiltIn perform: o builtIn) } ]
-				ifFalse: [
-						mod
-							addDecoration: oVar id
-							decoration: SpvDecoration location
-							literals: { o location } ].
-			self outputVarIds add: oVar id ].
-	voidT := mod typeRegistry voidType.
-	voidFnT := mod typeRegistry functionType: voidT paramTypes: #(  ).
-	spvFunc := SpvFunction new
-		           id: mod newId;
-		           returnType: voidT;
-		           functionType: voidFnT;
-		           module: mod;
-		           initialize;
-		           yourself.
-	entryBlk := spvFunc addBlock.
-	self isVoidMain: true.
-	ann params doWithIndex: [ :p :i |
-			| pType loadId |
-			pType := self spvTypeFor: p type.
-			loadId := mod newId.
-			entryBlk addInstruction: (SpvInstruction
-					 opcode: SpvOpcode opLoad
-					 resultType: pType id
-					 resultId: loadId
-					 operands: { (self regMap at: i) }).
-			self regMap at: i put: loadId ].
-	condSim := PVBlockSimulator new
-		           simulateBlock: selNode condBlock
-		           initialTempDefs: paramTempDefs
-		           startingNextReg: ann params size.
-	condRegOps := condSim regOps.
-	condTempDefs := condSim tempDefs.
-	condReg := condSim resultReg.
-	condNextReg := condSim nextReg.
-	condRegOps do: [ :op | self emitRegOp: op block: entryBlk ].
-	condSpvId := self spvIdFor: condReg.
-	trueSpvBlk := spvFunc addBlock.
-	falseSpvBlk := spvFunc addBlock.
-	mergeSpvBlk := spvFunc addBlock.
-	entryBlk addInstruction: (SpvInstruction
-			 opcode: SpvOpcode opSelectionMerge
-			 resultType: nil
-			 resultId: nil
-			 operands: {
-					 mergeSpvBlk id.
-					 SpvSelectionControl none }).
-	entryBlk terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranchConditional
-			 resultType: nil
-			 resultId: nil
-			 operands: {
-					 condSpvId.
-					 trueSpvBlk id.
-					 falseSpvBlk id }).
-	trueSim := PVBlockSimulator new
-		           simulateBlock: selNode trueBlocks first
-		           initialTempDefs: condTempDefs
-		           startingNextReg: condNextReg.
-	trueRegOps := trueSim regOps.
-	condRegMapSave := self regMap copy.
-	trueRegOps do: [ :op | self emitRegOp: op block: trueSpvBlk ].
-	trueSpvBlk isTerminated ifFalse: [
-			trueSpvBlk terminate: (SpvInstruction
-					 opcode: SpvOpcode opBranch
-					 resultType: nil
-					 resultId: nil
-					 operands: { mergeSpvBlk id }) ].
-	self regMap: condRegMapSave copy.
-	falseSim := PVBlockSimulator new
-		            simulateBlock: selNode falseBlocks first
-		            initialTempDefs: condTempDefs
-		            startingNextReg: condNextReg.
-	falseRegOps := falseSim regOps.
-	falseRegOps do: [ :op | self emitRegOp: op block: falseSpvBlk ].
-	falseSpvBlk isTerminated ifFalse: [
-			falseSpvBlk terminate: (SpvInstruction
-					 opcode: SpvOpcode opBranch
-					 resultType: nil
-					 resultId: nil
-					 operands: { mergeSpvBlk id }) ].
-	mergeSpvBlk terminate:
-		(SpvInstruction opcode: SpvOpcode opReturn operands: #(  )).
-	mod addFunction: spvFunc.
-	mod
-		addEntryPoint: spvFunc
-		executionModel: execModel
-		name: 'main'
-		interfaces: interfaces asArray.
-	execModel = SpvExecutionModel fragment ifTrue: [
-			mod
-				addExecutionMode: spvFunc
-				mode: SpvExecutionMode originUpperLeft
-				literals: #(  ) ].
-	^ self emitted: mod serialize
+	^ self
+		  shaderFor: ann
+		  executionModel: execModel
+		  do: [ :mod :spvFunc :block :paramTempDefs |
+			  regOps do: [ :op | self emitRegOp: op block: block ].
+			  block isTerminated ifFalse: [
+				  block terminate:
+					  (SpvInstruction opcode: SpvOpcode opReturn operands: #(  )) ] ]
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> compileShaderKernelSelection: selNode annotation: ann executionModel: execModel [
+	"A shader whose body is one selection. The condition is computed in the block the route
+	 hands over, each arm writes the output variables it has to, and the merge block returns:
+	 the entry point answers nothing, so no phi is needed to join the two arms.
+
+	 Each arm starts from the register map the condition left, which is why it is saved before
+	 the first arm and restored before the second. The id of the condition is read before the
+	 three blocks are added, because the ids of a module are handed out in the order they are
+	 asked for."
+
+	^ self
+		  shaderFor: ann
+		  executionModel: execModel
+		  do: [ :mod :spvFunc :entryBlock :paramTempDefs |
+			  | condSim condId trueBlock falseBlock mergeBlock savedRegMap |
+			  condSim := PVBlockSimulator new
+				             simulateBlock: selNode condBlock
+				             initialTempDefs: paramTempDefs
+				             startingNextReg: ann params size.
+			  condSim regOps do: [ :op | self emitRegOp: op block: entryBlock ].
+			  condId := self spvIdFor: condSim resultReg.
+			  trueBlock := spvFunc addBlock.
+			  falseBlock := spvFunc addBlock.
+			  mergeBlock := spvFunc addBlock.
+			  self
+				  selectOn: condId
+				  in: entryBlock
+				  true: trueBlock
+				  false: falseBlock
+				  merge: mergeBlock.
+			  savedRegMap := self regMap copy.
+			  self
+				  emitShaderArm: selNode trueBlocks first
+				  from: condSim
+				  into: trueBlock
+				  merge: mergeBlock.
+			  self regMap: savedRegMap copy.
+			  self
+				  emitShaderArm: selNode falseBlocks first
+				  from: condSim
+				  into: falseBlock
+				  merge: mergeBlock.
+			  mergeBlock terminate:
+				  (SpvInstruction opcode: SpvOpcode opReturn operands: #(  )) ]
 ]
 
 { #category : 'emitting - cooperative matrix' }
@@ -1108,6 +872,71 @@ PVSPIRVEmitter >> declareCooperativeMatrixCapabilities [
 	module
 		setAddressingModel: SpvModule logicalAddressingModel
 		memoryModel: SpvModule vulkanMemoryModel
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> declareInputGlobalsOf: ann in: mod interfaces: anInterfaceList [
+	"One input global variable per parameter, decorated with consecutive locations and recorded
+	 in the interface list the entry point names. The register map holds the variable, not the
+	 value: a shader reads it with an OpLoad in the entry block.
+
+	 Answer the temporary definitions a block simulation starts from, which map the method's own
+	 temporary indices to those registers."
+
+	| tempDefs location |
+	tempDefs := Dictionary new.
+	location := 0.
+	ann params doWithIndex: [ :param :index |
+		| pointerType variable |
+		pointerType := mod typeRegistry
+			               pointerType: SpvStorageClass input
+			               type: (self spvTypeFor: param type).
+		variable := SpvGlobalVariable new
+			            id: mod newId;
+			            type: pointerType;
+			            storageClass: SpvStorageClass input;
+			            yourself.
+		mod addGlobalVariable: variable.
+		anInterfaceList add: variable.
+		mod
+			addDecoration: variable id
+			decoration: SpvDecoration location
+			literals: { location }.
+		location := location + 1.
+		self regMap at: index put: variable id.
+		tempDefs at: index - 1 put: index ].
+	^ tempDefs
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> declareOutputGlobalsOf: ann in: mod interfaces: anInterfaceList [
+	"One output global variable per declared output. An output bound to a built-in carries that
+	 decoration instead of a location, which is how a vertex shader writes gl_Position."
+
+	ann outputs do: [ :output |
+		| pointerType variable |
+		pointerType := mod typeRegistry
+			               pointerType: SpvStorageClass output
+			               type: (self spvTypeFor: output type).
+		variable := SpvGlobalVariable new
+			            id: mod newId;
+			            type: pointerType;
+			            storageClass: SpvStorageClass output;
+			            yourself.
+		mod addGlobalVariable: variable.
+		anInterfaceList add: variable.
+		output builtIn
+			ifNil: [
+				mod
+					addDecoration: variable id
+					decoration: SpvDecoration location
+					literals: { output location } ]
+			ifNotNil: [ :builtIn |
+				mod
+					addDecoration: variable id
+					decoration: SpvDecoration builtIn
+					literals: { (SpvBuiltIn perform: builtIn) } ].
+		self outputVarIds add: variable id ]
 ]
 
 { #category : 'emitting - shared memory' }
@@ -1539,32 +1368,21 @@ PVSPIRVEmitter >> emitLoopExitIn: ctx [
 				(SpvInstruction opcode: SpvOpcode opReturn operands: #(  )) ]
 ]
 
-{ #category : 'compiling' }
+{ #category : 'emitting - compute' }
 PVSPIRVEmitter >> emitLoopHeaderIn: ctx [
-	"The header holds the test. OpLoopMerge names the exit block and the continue target,
-	 and must come immediately before the branch that leaves the block."
+	"The header holds the test. Its continue target and the block its true branch enters are the
+	 same block, the latch: a single loop runs its body there and branches back from there."
 
-	| sims blk |
+	| sims block |
 	sims := ctx at: #sims.
-	blk := ctx at: #headerBlock.
-	self emitRegOps: (sims at: #header) regOps block: blk.
-	blk
-		addInstruction: (SpvInstruction
-				 opcode: SpvOpcode opLoopMerge
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (ctx at: #exitBlock) id.
-						 (ctx at: #latchBlock) id.
-						 SpvLoopControl none });
-		terminate: (SpvInstruction
-				 opcode: SpvOpcode opBranchConditional
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (self spvIdFor: (sims at: #header) resultReg).
-						 (ctx at: #latchBlock) id.
-						 (ctx at: #exitBlock) id })
+	block := ctx at: #headerBlock.
+	self emitRegOps: (sims at: #header) regOps block: block.
+	self
+		loopOn: (self spvIdFor: (sims at: #header) resultReg)
+		in: block
+		continue: (ctx at: #latchBlock)
+		enter: (ctx at: #latchBlock)
+		merge: (ctx at: #exitBlock)
 ]
 
 { #category : 'compiling' }
@@ -1615,6 +1433,27 @@ PVSPIRVEmitter >> emitLoopPreheaderIn: ctx [
 			 operands: { (ctx at: #headerBlock) id })
 ]
 
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> emitModule: mod entryPoint: aFunction executionModel: execModel interfaces: anInterfaceList [
+	"Close a shader module: the function, the entry point naming it and the variables it reads
+	 and writes, and for a fragment shader the origin its coordinates are measured from, which
+	 Vulkan requires to be the upper left. Answer the words, through the one funnel a recording
+	 of the compile reads."
+
+	mod addFunction: aFunction.
+	mod
+		addEntryPoint: aFunction
+		executionModel: execModel
+		name: 'main'
+		interfaces: anInterfaceList asArray.
+	execModel = SpvExecutionModel fragment ifTrue: [
+		mod
+			addExecutionMode: aFunction
+			mode: SpvExecutionMode originUpperLeft
+			literals: #(  ) ].
+	^ self emitted: mod serialize
+]
+
 { #category : 'emitting' }
 PVSPIRVEmitter >> emitMove: op block: blk [
 	"A move emits nothing: both registers name the same SPIR-V id from here on."
@@ -1662,28 +1501,18 @@ PVSPIRVEmitter >> emitNestedInnerBodyIn: ctx [
 
 { #category : 'emitting - compute' }
 PVSPIRVEmitter >> emitNestedInnerHeaderIn: ctx [
-	"The inner test. The inner loop's continue target is its body, as in a single loop."
+	"The inner test. The inner loop's continue target is its body, as in a single loop, and it
+	 leaves to the inner merge block rather than to the exit of the whole nest."
 
-	| blk |
-	blk := ctx at: #innerHeaderBlock.
+	| block |
+	block := ctx at: #innerHeaderBlock.
 	self emitNestedBlock: #innerHeader in: ctx into: #innerHeaderBlock.
-	blk
-		addInstruction: (SpvInstruction
-				 opcode: SpvOpcode opLoopMerge
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (ctx at: #innerMergeBlock) id.
-						 (ctx at: #innerBodyBlock) id.
-						 SpvLoopControl none });
-		terminate: (SpvInstruction
-				 opcode: SpvOpcode opBranchConditional
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (self spvIdFor: ((ctx at: #sims) at: #innerHeader) resultReg).
-						 (ctx at: #innerBodyBlock) id.
-						 (ctx at: #innerMergeBlock) id })
+	self
+		loopOn: (self spvIdFor: ((ctx at: #sims) at: #innerHeader) resultReg)
+		in: block
+		continue: (ctx at: #innerBodyBlock)
+		enter: (ctx at: #innerBodyBlock)
+		merge: (ctx at: #innerMergeBlock)
 ]
 
 { #category : 'emitting - compute' }
@@ -1712,29 +1541,19 @@ PVSPIRVEmitter >> emitNestedInnerPreheaderIn: ctx [
 
 { #category : 'emitting - compute' }
 PVSPIRVEmitter >> emitNestedOuterHeaderIn: ctx [
-	"The outer test. OpLoopMerge names the block the loop leaves to and the continue
-	 target, and must come immediately before the branch that leaves the block."
+	"The outer test. The block its true branch enters is the preheader of the inner loop, while
+	 its continue target stays the outer latch: that is the one header of this project whose two
+	 targets differ."
 
-	| blk |
-	blk := ctx at: #outerHeaderBlock.
+	| block |
+	block := ctx at: #outerHeaderBlock.
 	self emitNestedBlock: #outerHeader in: ctx into: #outerHeaderBlock.
-	blk
-		addInstruction: (SpvInstruction
-				 opcode: SpvOpcode opLoopMerge
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (ctx at: #exitBlock) id.
-						 (ctx at: #outerLatchBlock) id.
-						 SpvLoopControl none });
-		terminate: (SpvInstruction
-				 opcode: SpvOpcode opBranchConditional
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (self spvIdFor: ((ctx at: #sims) at: #outerHeader) resultReg).
-						 (ctx at: #innerPreBlock) id.
-						 (ctx at: #exitBlock) id })
+	self
+		loopOn: (self spvIdFor: ((ctx at: #sims) at: #outerHeader) resultReg)
+		in: block
+		continue: (ctx at: #outerLatchBlock)
+		enter: (ctx at: #innerPreBlock)
+		merge: (ctx at: #exitBlock)
 ]
 
 { #category : 'emitting - compute' }
@@ -1809,21 +1628,17 @@ PVSPIRVEmitter >> emitReturnSelf: op block: blk [
 	blk terminate: (SpvInstruction opcode: SpvOpcode opReturn operands: #(  ))
 ]
 
-{ #category : 'compiling' }
+{ #category : 'emitting - compute' }
 PVSPIRVEmitter >> emitSelectionArm: armKey into: blockKey valueKey: valueKey in: ctx [
 	"One arm of the selection: its own work, then the branch to the merge block. The id of
 	 the value it produces is kept under valueKey for the merge phi."
 
-	| sims blk |
+	| sims block |
 	sims := ctx at: #sims.
-	blk := ctx at: blockKey.
-	self emitRegOps: (sims at: armKey) regOps block: blk.
+	block := ctx at: blockKey.
+	self emitRegOps: (sims at: armKey) regOps block: block.
 	ctx at: valueKey put: (self spvIdFor: (sims at: armKey) resultReg).
-	blk terminate: (SpvInstruction
-			 opcode: SpvOpcode opBranch
-			 resultType: nil
-			 resultId: nil
-			 operands: { (ctx at: #mergeBlock) id })
+	block terminate: (self branchTo: (ctx at: #mergeBlock))
 ]
 
 { #category : 'compiling' }
@@ -1846,31 +1661,20 @@ PVSPIRVEmitter >> emitSelectionArmsIn: ctx [
 		in: ctx
 ]
 
-{ #category : 'compiling' }
+{ #category : 'emitting - compute' }
 PVSPIRVEmitter >> emitSelectionConditionIn: ctx [
-	"The entry block computes the condition. OpSelectionMerge names the block the two arms
-	 rejoin at, and must come immediately before the conditional branch."
+	"The entry block computes the condition and then branches two ways."
 
-	| sims blk |
+	| sims block |
 	sims := ctx at: #sims.
-	blk := ctx at: #entryBlock.
-	self emitRegOps: (sims at: #cond) regOps block: blk.
-	blk
-		addInstruction: (SpvInstruction
-				 opcode: SpvOpcode opSelectionMerge
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (ctx at: #mergeBlock) id.
-						 SpvSelectionControl none });
-		terminate: (SpvInstruction
-				 opcode: SpvOpcode opBranchConditional
-				 resultType: nil
-				 resultId: nil
-				 operands: {
-						 (self spvIdFor: (sims at: #cond) resultReg).
-						 (ctx at: #trueBlock) id.
-						 (ctx at: #falseBlock) id })
+	block := ctx at: #entryBlock.
+	self emitRegOps: (sims at: #cond) regOps block: block.
+	self
+		selectOn: (self spvIdFor: (sims at: #cond) resultReg)
+		in: block
+		true: (ctx at: #trueBlock)
+		false: (ctx at: #falseBlock)
+		merge: (ctx at: #mergeBlock)
 ]
 
 { #category : 'emitting structured' }
@@ -1922,6 +1726,22 @@ PVSPIRVEmitter >> emitSend: op block: blk [
 			 resultType: resultTypeId
 			 resultId: resultId
 			 operands: (op inputs collect: [ :r | self spvIdFor: r ]))
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> emitShaderArm: aBytecodeBlock from: aConditionSimulation into: anArmBlock merge: mergeBlock [
+	"One arm of a shader selection: simulated from the state the condition left, emitted into
+	 its own block, and branched to the merge block unless its own work already ended it, which
+	 a return inside the arm does."
+
+	| armSim |
+	armSim := PVBlockSimulator new
+		          simulateBlock: aBytecodeBlock
+		          initialTempDefs: aConditionSimulation tempDefs
+		          startingNextReg: aConditionSimulation nextReg.
+	armSim regOps do: [ :op | self emitRegOp: op block: anArmBlock ].
+	anArmBlock isTerminated ifFalse: [
+		anArmBlock terminate: (self branchTo: mergeBlock) ]
 ]
 
 { #category : 'emitting - shared memory' }
@@ -2311,6 +2131,51 @@ PVSPIRVEmitter >> initialize [
 PVSPIRVEmitter >> isVoidMain: x [ isVoidMain := x
 ]
 
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> loadParametersOf: ann in: mod into: aBlock [
+	"Read every input global into a register. After this the register map holds values, so the
+	 operations the simulation produced read them as they would read a function parameter."
+
+	ann params doWithIndex: [ :param :index |
+		| loadId |
+		loadId := mod newId.
+		aBlock addInstruction: (SpvInstruction
+				 opcode: SpvOpcode opLoad
+				 resultType: (self spvTypeFor: param type) id
+				 resultId: loadId
+				 operands: { (self regMap at: index) }).
+		self regMap at: index put: loadId ]
+]
+
+{ #category : 'emitting - control flow' }
+PVSPIRVEmitter >> loopOn: aConditionId in: aHeaderBlock continue: aContinueBlock enter: anEnteredBlock merge: aMergeBlock [
+	"End a loop header on a two-way branch. OpLoopMerge names the block the loop leaves to and
+	 the block that branches back, and must come immediately before the conditional branch: that
+	 pair is what tells a driver the region is a loop and not a cycle of jumps.
+
+	 The block the true branch enters is not always the continue target. In a single loop it is
+	 the latch, which both runs the body and branches back; in the outer header of a nested loop
+	 it is the preheader of the inner loop, while the continue target stays the outer latch."
+
+	aHeaderBlock
+		addInstruction: (SpvInstruction
+				 opcode: SpvOpcode opLoopMerge
+				 resultType: nil
+				 resultId: nil
+				 operands: {
+						 aMergeBlock id.
+						 aContinueBlock id.
+						 SpvLoopControl none });
+		terminate: (SpvInstruction
+				 opcode: SpvOpcode opBranchConditional
+				 resultType: nil
+				 resultId: nil
+				 operands: {
+						 aConditionId.
+						 anEnteredBlock id.
+						 aMergeBlock id })
+]
+
 { #category : 'emitting compute' }
 PVSPIRVEmitter >> newComputeMainFunction [
 	"A void main() with no parameters, the shape every compute entry point has. The
@@ -2475,6 +2340,30 @@ PVSPIRVEmitter >> reservePhiResultsFor: aLoopLevel [
 	self redirectToPhiResultsFor: aLoopLevel
 ]
 
+{ #category : 'emitting - control flow' }
+PVSPIRVEmitter >> selectOn: aConditionId in: aBlock true: trueBlock false: falseBlock merge: mergeBlock [
+	"End a block on a two-way branch. OpSelectionMerge names the block the two arms rejoin at,
+	 and must come immediately before the conditional branch: that pair is what tells a driver
+	 the region is structured."
+
+	aBlock
+		addInstruction: (SpvInstruction
+				 opcode: SpvOpcode opSelectionMerge
+				 resultType: nil
+				 resultId: nil
+				 operands: {
+						 mergeBlock id.
+						 SpvSelectionControl none });
+		terminate: (SpvInstruction
+				 opcode: SpvOpcode opBranchConditional
+				 resultType: nil
+				 resultId: nil
+				 operands: {
+						 aConditionId.
+						 trueBlock id.
+						 falseBlock id })
+]
+
 { #category : 'accessing' }
 PVSPIRVEmitter >> selectorTable [
 	"What a Pharo selector means in SPIR-V. It is given to me, and a send it does not name is
@@ -2487,6 +2376,41 @@ PVSPIRVEmitter >> selectorTable [
 { #category : 'accessing' }
 PVSPIRVEmitter >> selectorTable: aValue [
 	selectorTable := aValue
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> shaderFor: ann executionModel: execModel do: aBlock [
+	"The route every shader takes, with the body left to the caller. The parameters become input
+	 globals and the declared outputs become output globals; the entry point is a void main; its
+	 first block loads every input into a register. The block is then evaluated with the module,
+	 the function, that first block and the temporary definitions a simulation starts from, and
+	 what it leaves behind is closed into a module and answered as words.
+
+	 A caller must terminate every block it adds, including the one it is given."
+
+	| mod spvFunc firstBlock interfaces paramTempDefs |
+	self annotation: ann.
+	mod := self module.
+	mod beShaderModule.
+	interfaces := OrderedCollection new.
+	paramTempDefs := self
+		                 declareInputGlobalsOf: ann
+		                 in: mod
+		                 interfaces: interfaces.
+	self declareOutputGlobalsOf: ann in: mod interfaces: interfaces.
+	spvFunc := self voidMainFunctionIn: mod.
+	firstBlock := spvFunc addBlock.
+	self loadParametersOf: ann in: mod into: firstBlock.
+	aBlock
+		value: mod
+		value: spvFunc
+		value: firstBlock
+		value: paramTempDefs.
+	^ self
+		  emitModule: mod
+		  entryPoint: spvFunc
+		  executionModel: execModel
+		  interfaces: interfaces
 ]
 
 { #category : 'emitting - shared memory' }
@@ -2541,4 +2465,59 @@ PVSPIRVEmitter >> uvec3Type [
 	^ module typeRegistry
 		  vectorType: (module typeRegistry intType: 32 signed: false)
 		  count: 3
+]
+
+{ #category : 'emitting - compute' }
+PVSPIRVEmitter >> valueFunctionFor: ann in: mod [
+	"The function a kernel that answers a value is emitted into: it returns what its first
+	 parameter is typed as, takes every parameter of the annotation, and declares one
+	 OpFunctionParameter per parameter, each carrying the id the register map already holds.
+
+	 The register map must be seeded before this is sent, because the parameter instructions
+	 read the ids from it."
+
+	| returnType parameterTypes functionType spvFunc |
+	returnType := self spvTypeFor: ann params first type.
+	parameterTypes := ann params collect: [ :param |
+		                  self spvTypeFor: param type ].
+	functionType := mod typeRegistry
+		                functionType: returnType
+		                paramTypes: parameterTypes asArray.
+	spvFunc := SpvFunction new
+		           id: mod newId;
+		           returnType: returnType;
+		           functionType: functionType;
+		           module: mod;
+		           initialize;
+		           yourself.
+	ann params doWithIndex: [ :param :index |
+		spvFunc parameters add: (SpvInstruction
+				 opcode: SpvOpcode opFunctionParameter
+				 resultType: (self spvTypeFor: param type) id
+				 resultId: (self regMap at: index)
+				 operands: #(  )) ].
+	^ spvFunc
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> voidMainFunctionIn: mod [
+	"The entry point of a shader takes nothing and answers nothing: it reads and writes global
+	 variables instead. Flagging the emitter void-main is what makes a return of a value become
+	 a store into the output variable.
+
+	 The void type and the function type are registered before the function takes an id, because
+	 the ids of a module are handed out in the order they are asked for and a reader comparing
+	 two modules compares those numbers."
+
+	| voidType functionType |
+	voidType := mod typeRegistry voidType.
+	functionType := mod typeRegistry functionType: voidType paramTypes: #(  ).
+	self isVoidMain: true.
+	^ SpvFunction new
+		  id: mod newId;
+		  returnType: voidType;
+		  functionType: functionType;
+		  module: mod;
+		  initialize;
+		  yourself
 ]
