@@ -16,6 +16,22 @@ Class {
 	#tag : 'Builder'
 }
 
+{ #category : 'declaring' }
+SpvTypeRegistry class >> archRelations [
+	"What an instance of me holds in a slot no accessor of mine exposes. Each row is the role,
+	 the multiplicity, the target and the opposite; nil names no opposite.
+
+	 I expose neither slot on purpose: a reader of a type asks the module for it, and a type I
+	 have interned is reached through that request rather than through my table.
+
+	 types is keyed by the shape asked for, which is a symbol or an array of them, and holds the
+	 type interned under it. The keys are undeclared, being literals."
+
+	^ #(
+		   #( #module #one #SpvModule #typeRegistry )
+		   #( #types #many #SpvType nil ) )
+]
+
 { #category : 'instance creation' }
 SpvTypeRegistry class >> on: aModule [
     ^ self new module: aModule; yourself

@@ -25,7 +25,12 @@ SpvBlock >> addInstruction: anInstruction [
 ]
 
 { #category : 'accessing' }
-SpvBlock >> function [      ^ function
+SpvBlock >> function [
+	"The function I am a block of. My id comes from its module, and my place among its blocks is
+	 what a branch to me names."
+
+	<archRelation: #one to: #SpvFunction opposite: #blocks>
+	^ function
 ]
 
 { #category : 'accessing' }
@@ -48,7 +53,12 @@ SpvBlock >> initialize [
 ]
 
 { #category : 'accessing' }
-SpvBlock >> instructions [  ^ instructions
+SpvBlock >> instructions [
+	"What I do, in order, up to but not including the instruction that leaves me. A phi belongs
+	 at my head; a merge instruction belongs immediately before my terminator."
+
+	<archRelation: #many to: #SpvInstruction>
+	^ instructions
 ]
 
 { #category : 'testing' }
@@ -68,5 +78,10 @@ SpvBlock >> terminate: anInstruction [
 ]
 
 { #category : 'accessing' }
-SpvBlock >> terminator [    ^ terminator
+SpvBlock >> terminator [
+	"The one instruction that leaves me: a branch, a conditional branch, a return or a kill. A
+	 block without one is a module no driver accepts, which is why I keep it apart from the rest."
+
+	<archRelation: #one to: #SpvInstruction>
+	^ terminator
 ]

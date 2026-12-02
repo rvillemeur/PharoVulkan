@@ -14,6 +14,20 @@ Class {
 	#tag : 'Builder'
 }
 
+{ #category : 'declaring' }
+SpvConstantPool class >> archRelations [
+	"What an instance of me holds in a slot no accessor of mine exposes. Each row is the role,
+	 the multiplicity, the target and the opposite; nil names no opposite.
+
+	 constants holds one OpConstant instruction per value, keyed by the type and the value it
+	 was asked for, so a value named twice in a module is one id. The keys are undeclared, being
+	 literals."
+
+	^ #(
+		   #( #module #one #SpvModule #constantPool )
+		   #( #constants #many #SpvInstruction nil ) )
+]
+
 { #category : 'instance creation' }
 SpvConstantPool class >> on: aModule [
     ^ self new module: aModule; yourself

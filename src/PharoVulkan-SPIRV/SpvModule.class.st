@@ -133,11 +133,21 @@ SpvModule >> capabilities [    ^ capabilities
 ]
 
 { #category : 'accessing' }
-SpvModule >> constantPool [    ^ constantPool
+SpvModule >> constantPool [
+	"The one place a constant of mine is interned, the same bargain the type registry makes: one
+	 instruction per value, named again wherever that value is used."
+
+	<archRelation: #one to: #SpvConstantPool opposite: #module>
+	^ constantPool
 ]
 
 { #category : 'accessing' }
-SpvModule >> decorations [     ^ decorations
+SpvModule >> decorations [
+	"What I say about an id beyond its type: a binding, a descriptor set, an array stride, a
+	 member offset, a built-in. One annotation per statement, serialized before the types."
+
+	<archRelation: #many to: #SpvAnnotation>
+	^ decorations
 ]
 
 { #category : 'accessing' }
@@ -157,11 +167,21 @@ SpvModule >> extensions [      ^ extensions
 ]
 
 { #category : 'accessing' }
-SpvModule >> functions [       ^ functions
+SpvModule >> functions [
+	"The functions I hold, in the order they are serialized. A module a driver accepts holds at
+	 least the one an entry point names."
+
+	<archRelation: #many to: #SpvFunction opposite: #module>
+	^ functions
 ]
 
 { #category : 'accessing' }
-SpvModule >> globalVariables [ ^ globalVariables
+SpvModule >> globalVariables [
+	"The variables that live outside every function: the buffers a kernel reads and writes, the
+	 built-ins it asks for, and the workgroup-shared arrays it declares."
+
+	<archRelation: #many to: #SpvGlobalVariable>
+	^ globalVariables
 ]
 
 { #category : 'inspecting' }
@@ -258,7 +278,12 @@ SpvModule >> setAddressingModel: addrModel memoryModel: memModel [
 ]
 
 { #category : 'accessing' }
-SpvModule >> typeRegistry [    ^ typeRegistry
+SpvModule >> typeRegistry [
+	"The one place a type of mine is interned. Two requests for the same shape answer the same
+	 type object, which is what makes a SPIR-V type id unique in a module."
+
+	<archRelation: #one to: #SpvTypeRegistry opposite: #module>
+	^ typeRegistry
 ]
 
 { #category : 'instructions' }

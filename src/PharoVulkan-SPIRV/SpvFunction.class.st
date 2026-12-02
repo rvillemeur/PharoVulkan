@@ -59,11 +59,21 @@ SpvFunction >> addBlockWithId: anId [
 ]
 
 { #category : 'accessing' }
-SpvFunction >> blocks [          ^ blocks
+SpvFunction >> blocks [
+	"My basic blocks, in the order they are serialized. The first one is where control enters;
+	 every one of them ends in a terminator."
+
+	<archRelation: #many to: #SpvBlock opposite: #function>
+	^ blocks
 ]
 
 { #category : 'accessing' }
-SpvFunction >> functionType [    ^ functionType
+SpvFunction >> functionType [
+	"My signature as a type of the module: the return type and the parameter types together,
+	 interned like every other type so two functions of one shape name one id."
+
+	<archRelation: #one to: #SpvFunctionType>
+	^ functionType
 ]
 
 { #category : 'accessing' }
@@ -87,7 +97,11 @@ SpvFunction >> initialize [
 ]
 
 { #category : 'accessing' }
-SpvFunction >> module [          ^ module
+SpvFunction >> module [
+	"The module I belong to. I take my ids from it, so I am no use apart from it."
+
+	<archRelation: #one to: #SpvModule opposite: #functions>
+	^ module
 ]
 
 { #category : 'accessing' }
@@ -95,11 +109,21 @@ SpvFunction >> module: m [       module := m
 ]
 
 { #category : 'accessing' }
-SpvFunction >> parameters [      ^ parameters
+SpvFunction >> parameters [
+	"My parameters, one OpFunctionParameter instruction each, in declaration order. They are
+	 serialized between my header and my first block, which is where SPIR-V expects them."
+
+	<archRelation: #many to: #SpvInstruction>
+	^ parameters
 ]
 
 { #category : 'accessing' }
-SpvFunction >> returnType [      ^ returnType
+SpvFunction >> returnType [
+	"What I answer. A compute entry point answers void; a kernel compiled as a value function
+	 answers the type of its first parameter."
+
+	<archRelation: #one to: #SpvType>
+	^ returnType
 ]
 
 { #category : 'accessing' }

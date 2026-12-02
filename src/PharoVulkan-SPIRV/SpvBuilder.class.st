@@ -89,7 +89,12 @@ SpvBuilder >> constants [       ^ module constantPool
 ]
 
 { #category : 'accessing' }
-SpvBuilder >> currentBlock [    ^ currentBlock
+SpvBuilder >> currentBlock [
+	"The basic block my next instruction goes into. A caller moves me from block to block; the
+	 block itself belongs to a function of the module."
+
+	<archRelation: #one to: #SpvBlock>
+	^ currentBlock
 ]
 
 { #category : 'accessing' }
@@ -444,7 +449,12 @@ SpvBuilder >> mergeDescriptionOf: aBlock [
 ]
 
 { #category : 'accessing' }
-SpvBuilder >> module [          ^ module
+SpvBuilder >> module [
+	"The module I add to. Every instruction I build lands in it, and it is what a caller takes
+	 away when the build is done."
+
+	<archRelation: #one to: #SpvModule>
+	^ module
 ]
 
 { #category : 'functions' }

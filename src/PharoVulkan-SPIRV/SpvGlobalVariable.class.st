@@ -50,7 +50,12 @@ SpvGlobalVariable >> storageClass: s [ storageClass := s
 ]
 
 { #category : 'accessing' }
-SpvGlobalVariable >> type [          ^ type
+SpvGlobalVariable >> type [
+	"My type, which is always a pointer type: a SPIR-V variable names the pointer, and the
+	 storage class of that pointer says which memory it points into."
+
+	<archRelation: #one to: #SpvPointerType>
+	^ type
 ]
 
 { #category : 'accessing' }

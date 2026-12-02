@@ -45,6 +45,29 @@ PVDocumentationExamples class >> checkerOfTheCompilerPackage [
 ]
 
 { #category : 'examples' }
+PVDocumentationExamples class >> checkerOfTheSpirvPackage [
+	"A reading of PharoVulkan-SPIRV: the declarations of the SPIR-V builder, what the examples of
+	 the builder hold against them, and the arrows the manifest forbids. Inspect me and the
+	 Findings tab is empty when the declarations and the code agree.
+
+	 Three holders of examples are named, not four: SpvValidatorExamples runs the external
+	 spirv-val binary, and a reading may not run a binary that may be absent. That is the same
+	 reason checkerOfTheCompilerPackage names one holder of ten.
+
+	 No class of the documentation library is named here, so this package keeps loading in an
+	 image where that library is absent."
+
+	<sampleInstance>
+	| checker |
+	checker := (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-SPIRV') archDocChecker.
+	checker sampleClasses: {
+			SpvBuilderExamples.
+			SpvSerializerExamples.
+			SpvTypeExamples }.
+	^ checker
+]
+
+{ #category : 'examples' }
 PVDocumentationExamples class >> componentOfTheSevenStages [
 	"One part of the map of the compile route: the seven stages, which is the box a reader of the
 	 altitude clicks first. Inspect me for its classes, the relations between them and its own
