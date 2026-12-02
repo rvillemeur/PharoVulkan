@@ -6,6 +6,18 @@ Class {
 }
 
 { #category : 'declaring' }
+PVSpirvArchitectureTest class >> allDeclarationTables [
+	"Every declaration table of the SPIR-V builder, one per package tag that declares anything.
+	 The Constants, Exceptions and Validator tags declare nothing, and their classes are named in
+	 classesThatDeclareNothing instead."
+
+	^ {
+		  self builderDeclarations.
+		  self typeDeclarations.
+		  self emitterDeclarations }
+]
+
+{ #category : 'declaring' }
 PVSpirvArchitectureTest class >> builderDeclarations [
 	"What the module under construction holds, one row per declaration: the class, the role, the
 	 multiplicity and the target.
@@ -46,6 +58,31 @@ PVSpirvArchitectureTest class >> builderDeclarations [
 		   #( #SpvBlock #instructions #many #SpvInstruction )
 		   #( #SpvBlock #terminator #one #SpvInstruction )
 		   #( #SpvGlobalVariable #type #one #SpvPointerType ) )
+]
+
+{ #category : 'declaring' }
+PVSpirvArchitectureTest class >> classesThatDeclareNothing [
+	"The classes of PharoVulkan-SPIRV that hold no object of this project, and so declare no
+	 relation. Naming them is what keeps the gate honest: without this list a forgotten
+	 declaration and a deliberate absence read the same.
+
+	 The twelve constant classes -- GlslStd450, SpvBuiltIn, SpvDecoration, SpvExecutionMode,
+	 SpvExecutionModel, SpvGroupOperation, SpvLoopControl, SpvMemorySemantics, SpvOpcode,
+	 SpvScope, SpvSelectionControl and SpvStorageClass -- hold no state at all: each is a class
+	 of class-side constants, the numbers the SPIR-V specification fixes.
+
+	 SpvInstruction holds an opcode, a result type, a result id and operands, which are integers
+	 by the time an instruction exists. SpvAnnotation and its two subclasses hold the id they
+	 decorate, the decoration and its literals, which are integers too. SpvBoolType, SpvVoidType,
+	 SpvFloatType, SpvIntType and SpvCooperativeMatrixShape are types and a shape described by
+	 nothing but numbers. SpvValidationError holds the output of the external binary, a string,
+	 and SpvValidator and PVTypeError hold nothing at all."
+
+	^ #( #GlslStd450 #SpvBuiltIn #SpvDecoration #SpvExecutionMode #SpvExecutionModel
+	     #SpvGroupOperation #SpvLoopControl #SpvMemorySemantics #SpvOpcode #SpvScope
+	     #SpvSelectionControl #SpvStorageClass #SpvInstruction #SpvAnnotation #SpvDecorate
+	     #SpvMemberDecorate #SpvBoolType #SpvVoidType #SpvFloatType #SpvIntType
+	     #SpvCooperativeMatrixShape #SpvValidationError #SpvValidator #PVTypeError )
 ]
 
 { #category : 'declaring' }
@@ -154,6 +191,26 @@ PVSpirvArchitectureTest >> oppositeOf: aRole in: aClassName [
 ]
 
 { #category : 'tests' }
+PVSpirvArchitectureTest >> testEveryClassOfTheSpirvPackageIsEitherDeclaredOrNamedAsHoldingNothing [
+	"The gate that makes the tables complete. A class added to the package lands in neither the
+	 declaration tables nor the list of classes that hold nothing, and fails here: the choice to
+	 declare it or to say why it declares nothing is then made on purpose rather than by
+	 omission. The manifest is not a class of the builder."
+
+	| declared named classes |
+	declared := (self class allDeclarationTables flatCollect: [ :table |
+		             table collect: [ :row | row first ] ]) asSet.
+	named := self class classesThatDeclareNothing asSet.
+	classes := ((Smalltalk packageOrganizer packageNamed: 'PharoVulkan-SPIRV') definedClasses
+		            reject: [ :each | each isManifest ]) collect: [ :each | each name asSymbol ].
+	self
+		assert:
+		(classes reject: [ :each |
+			 (declared includes: each) or: [ named includes: each ] ]) asSortedCollection asArray
+		equals: #(  )
+]
+
+{ #category : 'tests' }
 PVSpirvArchitectureTest >> testEveryDeclarationOfTheSpirvPackageNamesAClassThisImageHolds [
 	"A declaration naming a class nothing answers is a misspelling or a package left unloaded,
 	 and either way the diagram draws an edge to nothing. The count of declarations is asserted
@@ -191,6 +248,17 @@ PVSpirvArchitectureTest >> testEveryDeclaredOppositeOfTheSpirvPackageIsReciproca
 	self
 		assert: (checker missingOpposites collect: [ :each | each explanation ]) asArray
 		equals: #(  )
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclareNothing [
+	"A deliberate absence and a forgotten declaration read the same in a diagram, so the classes
+	 that declare nothing are named on my class side, with the reason, and asserted to declare
+	 nothing. Every class of the package is then either in a declaration table or in that list,
+	 which the next test checks."
+
+	self class classesThatDeclareNothing do: [ :className |
+		self assert: (self declarationRowsOf: className) asArray equals: #(  ) ]
 ]
 
 { #category : 'tests' }
