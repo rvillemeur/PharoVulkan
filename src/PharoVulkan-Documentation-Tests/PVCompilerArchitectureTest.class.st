@@ -1,6 +1,6 @@
 Class {
 	#name : 'PVCompilerArchitectureTest',
-	#superclass : 'TestCase',
+	#superclass : 'PVArchDocReadingTest',
 	#category : 'PharoVulkan-Documentation-Tests',
 	#package : 'PharoVulkan-Documentation-Tests'
 }
@@ -162,71 +162,11 @@ PVCompilerArchitectureTest class >> selectorDeclarations [
 ]
 
 { #category : 'running' }
-PVCompilerArchitectureTest >> assertDeclarationsAre: aTable [
-	"Compare the declarations ArchDoc reads back against the rows of aTable, class by class and
-	 in both directions: a holding nobody declared fails here, and so does a declaration whose
-	 row is gone."
-
-	(aTable collect: [ :each | each first ]) asSet asSortedCollection do: [ :className |
-		self
-			assert: (self declarationRowsOf: className) asArray
-			equals: ((aTable select: [ :each | each first = className ]) asSortedCollection: [
-					 :one :other | one second <= other second ]) asArray ]
-]
-
-{ #category : 'running' }
 PVCompilerArchitectureTest >> checker [
 	"The reading of PharoVulkan-Compiler that every gate of this class asks, built by the example
 	 a reader clicks in the browser, so the test and the reader read the same thing."
 
 	^ PVDocumentationExamples checkerOfTheCompilerPackage
-]
-
-{ #category : 'running' }
-PVCompilerArchitectureTest >> declarationRowsOf: aClassName [
-	"The declarations of one class as rows of the shape the table above uses, read from ArchDoc
-	 rather than from the source, so a pragma and a class-side table row read the same."
-
-	^ ((ArchDocRelation instanceDeclarationsOf: (Smalltalk at: aClassName))
-		   collect: [ :each |
-			   | multiplicity |
-			   multiplicity := each isToMany
-				                    ifTrue: [ each isCache
-						                     ifTrue: [ #cacheMany ]
-						                     ifFalse: [ #many ] ]
-				                    ifFalse: [ each isCache
-						                     ifTrue: [ #cacheOne ]
-						                     ifFalse: [ #one ] ].
-			   {
-				   aClassName.
-				   each role.
-				   multiplicity.
-				   each targetName } ]) asSortedCollection: [ :one :other |
-		  one second <= other second ]
-]
-
-{ #category : 'running' }
-PVCompilerArchitectureTest >> oppositeOf: aRole in: aClassName [
-	"The role the declaration of aRole names on the other side, or nil when it names none."
-
-	^ ((ArchDocRelation instanceDeclarationsOf: (Smalltalk at: aClassName))
-		   detect: [ :each | each role = aRole ]) oppositeRole
-]
-
-{ #category : 'running' }
-PVCompilerArchitectureTest >> presenterOf: aSelector on: anObject [
-	"Build one view the way the inspector builds it, through a context that carries the builder.
-
-	 ArchDoc has this helper too, in its own test package, which this package does not load: a
-	 load of the documentation group fetches ArchDoc-Core and ArchDoc-Roassal and no suite. Only
-	 Pharo's own classes are named here."
-
-	| context |
-	context := StInspectionContext new
-		           inspectedObject: anObject;
-		           methodSelector: aSelector;
-		           yourself.
-	^ context newInspectionPresenterOnApplication: SpApplication new
 ]
 
 { #category : 'tests' }
