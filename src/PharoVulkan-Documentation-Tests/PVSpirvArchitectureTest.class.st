@@ -294,6 +294,29 @@ PVSpirvArchitectureTest >> testEveryDeclaredOppositeOfTheSpirvPackageIsReciproca
 ]
 
 { #category : 'tests' }
+PVSpirvArchitectureTest >> testEveryDocumentationObjectOfTheSpirvBuilderHasAnExampleThatAnswersIt [
+	"One click per documentation object a reader of this package opens. Six examples, each
+	 answering an object of a different class: the package itself, its declarations, a reading of
+	 them, the map of the builder, one part of that map, and the graph the map draws.
+
+	 The project model has no example of its own here. It is the project PharoVulkan, not a
+	 reading of this package, and declaredProjectOfTheCompilerPackage already answers it.
+
+	 The classes are asserted by name, so an example quietly answering something else -- a nil
+	 from a package no project claims, say -- fails here rather than in a reader's inspector."
+
+	| answers |
+	answers := #( #packageOfTheSpirvBuilder #declarationsOfTheSpirvBuilder
+	              #checkerOfTheSpirvPackage #builderMapOfTheSpirvPackage
+	              #componentOfTheTypesSpirvHas #graphOfTheSpirvBuilderInParts ) collect: [
+		           :each | (PVDocumentationExamples perform: each) class name ].
+	self
+		assert: answers asArray
+		equals: #( #Package #ArchDocModel #ArchDocChecker #PVSpirvBuilderMap #ArchDocComponent
+		           #ArchDocGraph )
+]
+
+{ #category : 'tests' }
 PVSpirvArchitectureTest >> testEveryEntryPointOfTheSpirvPackageNamesAClassOfIt [
 	"An entry point is a promise to a reader -- start here -- so one naming no class of the
 	 package points at nothing. The checker answers the same question the manifest was written
@@ -427,6 +450,33 @@ PVSpirvArchitectureTest >> testTheModuleBeingBuiltDeclaresWhatItHolds [
 ]
 
 { #category : 'tests' }
+PVSpirvArchitectureTest >> testThePartAndTheGraphTheExamplesAnswerSayWhatTheMapDeclares [
+	"The two objects below the map read the map rather than restating it: the part holds the
+	 fourteen classes its row names, in the order of the row, and the graph holds one node per
+	 part with the arrows between the parts lifted from the arrows between their classes.
+	 Fourteen lifted edges over seven nodes, where the classes have thirty-three declarations
+	 between them."
+
+	| component graph |
+	component := PVDocumentationExamples componentOfTheTypesSpirvHas.
+	graph := PVDocumentationExamples graphOfTheSpirvBuilderInParts.
+	self assert: component name equals: 'The types SPIR-V has'.
+	self
+		assert: component classNames asArray
+		equals: #( #SpvType #SpvVoidType #SpvBoolType #SpvIntType #SpvFloatType #SpvVectorType
+		           #SpvMatrixType #SpvArrayType #SpvRuntimeArrayType #SpvStructType
+		           #SpvPointerType #SpvFunctionType #SpvCooperativeMatrixType
+		           #SpvCooperativeMatrixShape ).
+	self assert: component unknownClassNames asArray equals: #(  ).
+	self
+		assert: (graph nodes collect: [ :each | each name ]) asArray
+		equals: #( 'The module being built' 'What a word is decorated with'
+		           'The types SPIR-V has' 'Kept once, found by shape' 'The words that leave'
+		           'The numbers the spec fixes' 'What goes wrong' ).
+	self assert: graph edges size equals: 14
+]
+
+{ #category : 'tests' }
 PVSpirvArchitectureTest >> testTheSampleInstancesOfTheSpirvPackageHoldWhatTheirClassesDeclare [
 	"The half of the reading that reaches live objects: an example is built, and every structural
 	 holding its class declares is read off it. A cache nobody has built yet reads as absent and
@@ -490,6 +540,37 @@ PVSpirvArchitectureTest >> testTheTypesSpirvHasDeclareWhatTheyHold [
 	 here."
 
 	self assertDeclarationsAre: self class typeDeclarations
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheViewsOfEveryDocumentationObjectOfTheSpirvBuilderBuild [
+	"A documentation object a reader cannot open is no documentation. Every tab of every one of
+	 the six examples is built here through the same context the inspector uses, so a view that
+	 raises -- on an empty collection, on a nil, on a column block that runs per drawn row --
+	 fails here and not in front of a reader.
+
+	 Forty-six tabs over six objects, the Roassal diagrams among them. The count is asserted so
+	 that an example answering an object with no tabs at all cannot pass this gate."
+
+	| built |
+	built := 0.
+	#( #packageOfTheSpirvBuilder #declarationsOfTheSpirvBuilder #checkerOfTheSpirvPackage
+	   #builderMapOfTheSpirvPackage #componentOfTheTypesSpirvHas
+	   #graphOfTheSpirvBuilderInParts ) do: [ :each |
+		| subject |
+		subject := PVDocumentationExamples perform: each.
+		(subject class allSelectors select: [ :selector |
+			 (selector beginsWith: 'inspection') and: [ selector last = $: ] ]) do: [ :selector |
+			| presenter |
+			presenter := [ self presenterOf: selector on: subject ]
+				             on: Error
+				             do: [ :error |
+					             self
+						             fail: each , ' ' , selector , ' raised '
+							             , error messageText asString ].
+			self assert: presenter isNotNil.
+			built := built + 1 ] ].
+	self assert: built equals: 46
 ]
 
 { #category : 'tests' }
