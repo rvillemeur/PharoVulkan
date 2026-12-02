@@ -24,6 +24,19 @@ Class {
 }
 
 { #category : 'examples' }
+PVDocumentationExamples class >> builderMapOfTheSpirvPackage [
+	"The altitude above the classes of PharoVulkan-SPIRV: the SPIR-V builder in seven parts, in
+	 the order a module is made. Inspect me for the parts, the diagram and the coverage of the
+	 package.
+
+	 The map is reached through the package, so this package names no class of the documentation
+	 package and keeps loading in an image where the documentation library is absent."
+
+	<sampleInstance>
+	^ (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-SPIRV') archDocComponentMap
+]
+
+{ #category : 'examples' }
 PVDocumentationExamples class >> checkerOfTheCompilerPackage [
 	"A reading of PharoVulkan-Compiler: the declarations of the compile route, what the examples
 	 of the route hold against them, and the arrows the manifest forbids. Inspect me and the

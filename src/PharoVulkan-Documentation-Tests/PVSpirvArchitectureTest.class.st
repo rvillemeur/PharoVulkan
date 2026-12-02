@@ -190,6 +190,22 @@ PVSpirvArchitectureTest >> oppositeOf: aRole in: aClassName [
 		   each role = aRole ]) oppositeRole
 ]
 
+{ #category : 'running' }
+PVSpirvArchitectureTest >> presenterOf: aSelector on: anObject [
+	"Build one view the way the inspector builds it, through a context that carries the builder.
+
+	 A copy of the same helper in PVCompilerArchitectureTest, which is a copy of ArchDoc's own, in
+	 its test package: a load of the documentation group fetches ArchDoc-Core and ArchDoc-Roassal
+	 and no suite. Only Pharo's own classes are named here."
+
+	| context |
+	context := StInspectionContext new
+		           inspectedObject: anObject;
+		           methodSelector: aSelector;
+		           yourself.
+	^ context newInspectionPresenterOnApplication: SpApplication new
+]
+
 { #category : 'tests' }
 PVSpirvArchitectureTest >> testEveryClassOfTheSpirvPackageIsEitherDeclaredOrNamedAsHoldingNothing [
 	"The gate that makes the tables complete. A class added to the package lands in neither the
@@ -251,6 +267,31 @@ PVSpirvArchitectureTest >> testEveryDeclaredOppositeOfTheSpirvPackageIsReciproca
 ]
 
 { #category : 'tests' }
+PVSpirvArchitectureTest >> testTheBuilderMapClaimsTheSpirvPackageAndMapsEveryClassOfIt [
+	"The altitude above the forty-two classes of the package: the package it claims, its seven
+	 parts, and that every class of the package is in exactly one of them. Nothing is left
+	 unmapped here, unlike the compile route, which leaves the external validator out on purpose.
+
+	 Every name a part holds is asserted to be a class the image answers, so a part naming a
+	 class that was renamed draws a box with nothing behind it and fails here."
+
+	| map |
+	map := PVDocumentationExamples builderMapOfTheSpirvPackage.
+	self
+		assert: (map packages collect: [ :each | each name ]) asArray
+		equals: #( 'PharoVulkan-SPIRV' ).
+	self
+		assert: (map components collect: [ :each | each name ]) asArray
+		equals: #( 'The module being built' 'What a word is decorated with'
+		           'The types SPIR-V has' 'Kept once, found by shape' 'The words that leave'
+		           'The numbers the spec fixes' 'What goes wrong' ).
+	self assert: map claimedClasses size equals: 42.
+	self assert: map unmappedClasses asArray equals: #(  ).
+	self assert: map ambiguousClasses asArray equals: #(  ).
+	self assert: map unknownClassNames asArray equals: #(  )
+]
+
+{ #category : 'tests' }
 PVSpirvArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclareNothing [
 	"A deliberate absence and a forgotten declaration read the same in a diagram, so the classes
 	 that declare nothing are named on my class side, with the reason, and asserted to declare
@@ -259,6 +300,41 @@ PVSpirvArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclareNot
 
 	self class classesThatDeclareNothing do: [ :className |
 		self assert: (self declarationRowsOf: className) asArray equals: #(  ) ]
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheCoverageViewOfTheBuilderMapCountsFortyTwoClassesWithNoneUnmapped [
+	"What a reader of the altitude sees: the package defines forty-three classes, the manifest
+	 describes the package rather than belongs to it, and every one of the forty-two left is in a
+	 part. The numbers are read off the view, so a class added to the package without a part
+	 moves the count here."
+
+	| map rows |
+	map := PVDocumentationExamples builderMapOfTheSpirvPackage.
+	rows := (self presenterOf: #inspectionCoverage: on: map) items.
+	self
+		assert: (rows collect: [ :each | each first -> each second ]) asArray
+		equals: { 'claimed' -> 42. 'mapped' -> 42. 'unmapped' -> 0. 'ambiguous' -> 0.
+			 'not loaded' -> 0 }.
+	self
+		assert:
+		((self presenterOf: #inspectionComponents: on: map) items collect: [ :each |
+			 each name ]) first
+		equals: 'The module being built'
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheExampleAnswersTheBuilderMapOfTheSpirvPackage [
+	"The example is the one click that opens the altitude from the browser. It reaches the map
+	 through the package, so PharoVulkan-Examples names no class of the documentation package and
+	 keeps loading in an image where the documentation library is absent."
+
+	| map |
+	map := PVDocumentationExamples builderMapOfTheSpirvPackage.
+	self assert: map class equals: PVSpirvBuilderMap.
+	self
+		assert: (map components collect: [ :each | each name ]) first
+		equals: 'The module being built'
 ]
 
 { #category : 'tests' }
