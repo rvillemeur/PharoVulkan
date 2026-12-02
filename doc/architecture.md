@@ -127,8 +127,8 @@ A reader opens it by inspecting a package — `Smalltalk packageOrganizer packag
 declarations — *Where to start*, *Neighbours*, *Architecture* and *Components* — above the
 *Overwiew* and *Belongs to Baselines* that Pharo shows for any package. Every other code package of
 the project answers three of the four: *Components* appears only where a component map claims the
-package, which today is the compiler alone. A package of Pharo answers none of them, which is what
-`PVDocumentation class >> packagePrefix` decides.
+package, which today is the compiler and the SPIR-V builder. A package of Pharo answers none of
+them, which is what `PVDocumentation class >> packagePrefix` decides.
 
 `PVCompilerRouteMap` is that map: it cuts the twenty-four classes of `PharoVulkan-Compiler` into
 six parts in the order a compile passes through them, and `ManifestPharoVulkanCompiler class >>
@@ -136,8 +136,15 @@ archDocEntryPoints` names the three classes a reader starts at. `PVCompilerArchi
 all of it to the image — one gate per kind of fault the reading can report, and one that builds
 every tab of every documentation object a reader can open.
 
+`PVSpirvBuilderMap` is the same altitude over `PharoVulkan-SPIRV`: forty-two classes in seven
+parts, in the order a module is made, with the twelve constant classes named as one part rather
+than left unmapped. `ManifestPharoVulkanSPIRV class >> archDocEntryPoints` names `SpvModule`,
+`SpvInstruction` and `SpvSerializer`, and `PVSpirvArchitectureTest` holds that package the way
+`PVCompilerArchitectureTest` holds the compiler. Where a slot of that package has no reader, the
+declaration is a class-side `archRelations` table, so documenting it added no accessor.
+
 `PVDocumentationExamples`, in `PharoVulkan-Examples`, holds one `<sampleInstance>` example per
-documentation object, so each is one click from the browser. Those examples reach their objects
+documentation object of either package, so each is one click from the browser. Those examples reach their objects
 through messages ArchDoc adds to Pharo's `Package` and name no class of the documentation library,
 which is what lets the `examples` and `tests` groups keep loading in an image that has no ArchDoc.
 

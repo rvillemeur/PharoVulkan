@@ -22,7 +22,7 @@ driver, and nothing here can take the image down.
 | 4 | The four project-wide tabs on Pharo's `Package` are pulled up into ArchDoc, and each project declares itself. Done first, in ArchDoc, with VectorGraphics migrated onto it before PharoVulkan declares anything. |
 | 5 | The declaration is an abstract `ArchDocProject` in `ArchDoc-Core` with a class-side `packagePrefix`, found through `allSubclasses`. `VGDocumentation` and a new `PVDocumentation` subclass it. Tab titles and order unchanged. |
 | 6 | The move is split by what each tab needs: *Neighbours*, *Components* and *Architecture* into `ArchDoc-Roassal`; *Where to start* and the three gate methods into `ArchDoc-Core`. |
-| 7 | Slice one declares `PharoVulkan-Compiler` alone, one commit per package tag. `PharoVulkan-SPIRV` is a later slice; until then the *Neighbours* tab draws an edge to a package with no pictures behind it, and this plan says so rather than hiding it. |
+| 7 | Slice one declares `PharoVulkan-Compiler` alone, one commit per package tag. `PharoVulkan-SPIRV` is a later slice; until then the *Neighbours* tab draws an edge to a package with no pictures behind it, and this plan says so rather than hiding it. That slice is slice three, done on 2026-12-02, so the edge now has pictures behind it. |
 | 8 | The components of the compiler are six, named for a reader's question and not derived from the package tags. `PVSpirvValidator` is deliberately left out, and the coverage finding states it. |
 | 9 | Slice two records through **emission lines** in the stage classes, not through MetaLinks. We own this code, a phase carries data a crossing cannot, and the emission half of AlgoTrace has no sender outside its own packages yet. |
 
@@ -769,7 +769,241 @@ Committed as `a813f1a`, with the plan, `doc/architecture.md` and `CLAUDE.md` in 
 | `PharoVulkan-Documentation-Tests` | 35 |
 | `PharoVulkan-Tests` | 49 |
 
-## 5. Acceptance, per unit
+## 5. Slice three — the map of the SPIR-V builder
+
+Written on 2026-12-02, after the interview that settled it.
+
+Slice three is slice one again, over `PharoVulkan-SPIRV` instead of `PharoVulkan-Compiler`. It
+closes the hole decision 7 acknowledged: the *Neighbours* tab of the compiler drew an edge to a
+package with no pictures behind it, and now there are pictures behind it.
+
+The package is bigger and shaped differently from the compiler. Forty-three classes, forty-two once
+the manifest is set aside, where the compiler has twenty-five. Sixty-seven instance variables,
+fifty-three of them with a reader. Twelve of the classes hold no state at all: they are the
+`Constants` tag, one class per enumeration of the specification. So the slice declares less per
+class than slice one did and says more about what declares nothing.
+
+The order is the five package tags, one commit each: `Builder`, `Types`, `Emitter`, then
+`Exceptions` and `Validator` together, then `Constants`, which declares nothing.
+
+### 3.1 The declarations, one commit per tag — done, 2026-12-02
+
+A pragma on the reader where there is a reader, a class-side `archRelations` table where there is
+none. Thirty-three declarations over eighteen classes.
+
+#### What the `Builder` tag came to
+
+Twenty declarations, committed as `e54a569`:
+
+| Class | Role | Multiplicity | Target | Opposite |
+|---|---|---|---|---|
+| `SpvBuilder` | `module` | one | `SpvModule` | |
+| `SpvBuilder` | `currentBlock` | one | `SpvBlock` | |
+| `SpvModule` | `typeRegistry` | one | `SpvTypeRegistry` | `module` |
+| `SpvModule` | `constantPool` | one | `SpvConstantPool` | `module` |
+| `SpvModule` | `functions` | many | `SpvFunction` | `module` |
+| `SpvModule` | `globalVariables` | many | `SpvGlobalVariable` | |
+| `SpvModule` | `decorations` | many | `SpvAnnotation` | |
+| `SpvFunction` | `module` | one | `SpvModule` | `functions` |
+| `SpvFunction` | `blocks` | many | `SpvBlock` | `function` |
+| `SpvFunction` | `returnType` | one | `SpvType` | |
+| `SpvFunction` | `functionType` | one | `SpvFunctionType` | |
+| `SpvFunction` | `parameters` | many | `SpvInstruction` | |
+| `SpvBlock` | `function` | one | `SpvFunction` | `blocks` |
+| `SpvBlock` | `instructions` | many | `SpvInstruction` | |
+| `SpvBlock` | `terminator` | one | `SpvInstruction` | |
+| `SpvGlobalVariable` | `type` | one | `SpvPointerType` | |
+| `SpvTypeRegistry` | `module` | one | `SpvModule` | `typeRegistry` |
+| `SpvTypeRegistry` | `types` | many | `SpvType` | |
+| `SpvConstantPool` | `module` | one | `SpvModule` | `constantPool` |
+| `SpvConstantPool` | `constants` | many | `SpvInstruction` | |
+
+The last four are the two tables: `SpvTypeRegistry` and `SpvConstantPool` are interned by the module
+and exposed through it, and neither answers a reader for what it holds, so the declarations are
+class-side `archRelations` rows.
+
+Three two-way holdings are declared, and this is where they are: a module and its registry, a module
+and its pool, a module and its functions, a function and its blocks. A relation whose opposite only
+one side states makes the graph say two different things depending on which end a reader starts
+from, so the gate asserts reciprocity on every declared opposite.
+
+#### What the `Types` tag came to
+
+Eleven declarations, committed as `935a4ea`:
+
+| Class | Role | Multiplicity | Target |
+|---|---|---|---|
+| `SpvType` | `module` | one | `SpvModule` |
+| `SpvArrayType` | `elementType` | one | `SpvType` |
+| `SpvRuntimeArrayType` | `elementType` | one | `SpvType` |
+| `SpvVectorType` | `componentType` | one | `SpvType` |
+| `SpvCooperativeMatrixType` | `componentType` | one | `SpvType` |
+| `SpvCooperativeMatrixType` | `shape` | one | `SpvCooperativeMatrixShape` |
+| `SpvFunctionType` | `returnType` | one | `SpvType` |
+| `SpvFunctionType` | `paramTypes` | many | `SpvType` |
+| `SpvStructType` | `memberTypes` | many | `SpvType` |
+| `SpvPointerType` | `baseType` | one | `SpvType` |
+| `SpvMatrixType` | `columnType` | one | `SpvVectorType` |
+
+`module` is declared once, on `SpvType`, and not on each of the thirteen subclasses.
+`ArchDocRelation class >> instanceDeclarationsOf:` reads a class's own methods and not the inherited
+ones, so one declaration on the superclass draws one arrow where thirteen would draw thirteen
+parallel arrows saying the same thing.
+
+The last four are class-side tables again: a composite type is asked for its id, not for the types
+it was built from.
+
+`SpvBoolType`, `SpvVoidType`, `SpvFloatType`, `SpvIntType` and `SpvCooperativeMatrixShape` declare
+nothing. They are described by numbers alone — a width, a signedness, three dimensions.
+
+#### What the `Emitter` tag came to
+
+Two declarations, committed as `61d2a71`. `SpvModuleEmitter >> module` carries the pragma: it is the
+front door a caller builds around a module and asks for words. `SpvSerializer` holds the module too
+and exposes it through nothing, so its row is a class-side table.
+
+`SpvSerializer >> words` is left undeclared on purpose. It is a stream of 32-bit integers, and it is
+the output of the whole package rather than an object inside it.
+
+#### What the `Exceptions`, `Validator` and `Constants` tags came to
+
+Nothing to declare, which is the point of the commit. Twenty-four classes of the package hold no
+object of this project, and `PVSpirvArchitectureTest class >> classesThatDeclareNothing` names all
+twenty-four with the reason, committed as `d248b6f`:
+
+- the twelve constant classes, which hold no state at all;
+- `SpvInstruction`, `SpvAnnotation`, `SpvDecorate` and `SpvMemberDecorate`, which hold integers by
+  the time they exist;
+- `SpvBoolType`, `SpvVoidType`, `SpvFloatType`, `SpvIntType` and `SpvCooperativeMatrixShape`;
+- `SpvValidationError`, which holds the output of the external binary as a string, and
+  `SpvValidator` and `PVTypeError`, which hold nothing.
+
+Two gates hold the list: every class in it declares nothing, and every class of the package is
+either in a declaration table or in it. Eighteen declaring and twenty-four not is forty-two, the
+package less its manifest. Struck from the list, `SpvValidator` is reported by name, so the gate
+bites.
+
+### 3.2 The component map — done, 2026-12-02
+
+`PVSpirvBuilderMap`, an `ArchDocComponentMap` subclass claiming `PharoVulkan-SPIRV`, with seven
+components in the order a module is made, committed as `088e496`:
+
+| Component | Classes |
+|---|---|
+| The module being built | `SpvModule`, `SpvBuilder`, `SpvBlock`, `SpvFunction`, `SpvInstruction`, `SpvGlobalVariable` |
+| What a word is decorated with | `SpvAnnotation`, `SpvDecorate`, `SpvMemberDecorate` |
+| The types SPIR-V has | `SpvType` and its thirteen subclasses, with `SpvCooperativeMatrixShape` |
+| Kept once, found by shape | `SpvTypeRegistry`, `SpvConstantPool` |
+| The words that leave | `SpvSerializer`, `SpvModuleEmitter` |
+| The numbers the spec fixes | the twelve constant classes |
+| What goes wrong | `SpvValidator`, `SpvValidationError`, `PVTypeError` |
+
+Coverage is total here, where the compile route leaves `PVSpirvValidator` unmapped on purpose. The
+classes that would be left out are the twelve constant classes, two fifths of the package, which a
+reader meets in every line that emits an instruction: one part that names them says more than twelve
+coverage findings would.
+
+Two parts are not steps of the making — the constants and the errors — and the map says so in its
+class comment rather than inventing an order for them.
+
+The coverage the test reads off the *Coverage* view, not off the counting method:
+
+| Row | Count |
+|---|---|
+| claimed | 42 |
+| mapped | 42 |
+| unmapped | 0 |
+| ambiguous | 0 |
+| not loaded | 0 |
+
+The graph the map draws is seven nodes and fourteen edges, lifted from the thirty-three declarations
+between their classes.
+
+### 3.3 The entry points — done, 2026-12-02
+
+`ManifestPharoVulkanSPIRV class >> archDocEntryPoints` answers `#( #SpvModule #SpvInstruction
+#SpvSerializer )`, committed as `603541e`. The module is what everything is added to and what the
+words are written from, the instruction is what every addition becomes, and the serializer turns the
+module into the sections of a binary in the order the specification fixes.
+
+`SpvBuilder` is left out although it is the class a caller touches first. It is a convenience over
+the module, and a reader who has met the module and the instruction reads it without help.
+
+A pragma-free literal array on the manifest, as in slice one, so the package still names no class of
+the documentation library. Three gates: the names are classes of the package, the reading order puts
+them first and marks them declared, and the *Where to start* tab a reader opens heads its table with
+them while the fourth row, chosen by the score, is marked with nothing.
+
+### 3.4 The architecture test — done, 2026-12-02
+
+`PVSpirvArchitectureTest` in `PharoVulkan-Documentation-Tests`, the seven gates of unit 1.5 over
+this package, committed as `e81e6db`:
+
+| Gate | What it holds |
+|---|---|
+| declarations resolve | no declaration names a class the image does not hold, and the model's relations are not empty |
+| opposites are reciprocal | every declared opposite is declared from both ends |
+| each tag's table | the twenty, eleven and two rows, read back from ArchDoc |
+| nothing is undeclared by omission | every class is in a table or in `classesThatDeclareNothing` |
+| the samples agree | the seven objects the reading builds hold what their classes declare |
+| no class-object state | nothing declares `archClassRelations` |
+| the aggregate | the eight kinds of finding sum to the aggregate, and the aggregate is empty |
+
+The class-object gate is the one worth reading twice. Seven classes of this package answer a
+class-side `archRelations` table, and none of them declares state of its class object:
+`archRelations` declares instance state that no accessor exposes, `archClassRelations` declares what
+the class object itself holds. The gate is quiet because there is nothing to check, and says so, so
+that the day a class of this package caches something of its own it starts biting without being
+rewritten.
+
+### 3.5 The examples — done, 2026-12-02
+
+Six examples in the existing `PVDocumentationExamples`, committed as `ba66c07`: the package itself,
+its declarations, the reading of them, the map, one part of the map and the graph the map draws. No
+project model among them — the project is `PharoVulkan`, not a reading of this package, and the
+compiler's example already answers it.
+
+Every one reaches its object through Pharo's package organiser, so `PharoVulkan-Examples` still
+names no class of ArchDoc or of `PharoVulkan-Documentation` and still loads in the `examples` and
+`tests` groups, which fetch neither.
+
+The reading names three holders of examples and not four. `SpvValidatorExamples` runs the external
+`spirv-val` binary, and a reading may not depend on a binary that may be absent — the same rule that
+made the compiler's checker name one holder of ten. Seven live objects come back, which is what
+makes the sample half of every other gate real.
+
+Two gates: the class of the object every example answers, and every tab of every one of them built
+through the context the inspector uses — forty-six tabs over six objects, the Roassal diagrams
+among them.
+
+### 3.6 The prose — done, 2026-12-02
+
+This section. Decision 7 said that until `PharoVulkan-SPIRV` had a slice of its own the
+*Neighbours* tab of the compiler drew an edge to a package with no pictures behind it; that is no
+longer true.
+
+#### What the slice did not build
+
+- No AlgoTrace recording of serialization. The compile recording of slice two already covers the
+  stage that calls the serializer, and a second recording was deferred until the first proves too
+  thin.
+- No new reader on any class. Where a slot has no accessor it is declared in a class-side table, so
+  the declarations added no API.
+- No behaviour change of any kind, and no new row in `allowedDependencies` or in the baseline:
+  a pragma and a symbol are literals, and the map names its package by string.
+
+#### Where the slice leaves the suite
+
+| Suite | Tests |
+|---|---|
+| `PVSpirvArchitectureTest` | 20 |
+| `PVCompilerArchitectureTest` | 27 |
+| `PVArchitectureTest` | 29 |
+| `PharoVulkan-SPIRV-Tests` | 37 |
+| `PharoVulkan-Documentation-Tests` | 55 |
+| `PharoVulkan-Tests` | 49 |
+
+## 6. Acceptance, per unit
 
 No unit is done until all of this holds — the five artefacts of the project's cycle, plus the two
 gates that make them loadable:
@@ -792,11 +1026,9 @@ and `ArchDoc-Tests` at the end of any unit that touches ArchDoc.
 The aggregate PharoVulkan suite is never run in the image: the device test classes run alone and
 forked, after a commit.
 
-## 6. Deferred, with the condition that would start it
+## 7. Deferred, with the condition that would start it
 
-- **`PharoVulkan-SPIRV` declarations.** The next slice after this one. 67 instance variables, 53
-  with a reader, 14 without; the `Constants` tag is 12 classes that hold no state at all, so there
-  is nothing to declare there. Start it when the compiler map has been read and found useful.
+- **`PharoVulkan-SPIRV` declarations.** Done, 2026-12-02, as slice three in §5.
 - **`PharoVulkan-Bindings`.** 146 classes of generated uFFI structures. Start it only if a reader
   asks for it: a declaration per generated class is a maintenance cost the generator would have to
   carry.
