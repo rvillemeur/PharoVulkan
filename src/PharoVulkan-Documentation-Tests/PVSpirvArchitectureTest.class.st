@@ -267,6 +267,22 @@ PVSpirvArchitectureTest >> testEveryDeclaredOppositeOfTheSpirvPackageIsReciproca
 ]
 
 { #category : 'tests' }
+PVSpirvArchitectureTest >> testEveryEntryPointOfTheSpirvPackageNamesAClassOfIt [
+	"An entry point is a promise to a reader -- start here -- so one naming no class of the
+	 package points at nothing. The checker answers the same question the manifest was written
+	 for, and the three declared names are asserted so a manifest gone silent fails here too."
+
+	| checker |
+	checker := self checker.
+	self
+		assert: (ArchDocModel onPackageNamed: 'PharoVulkan-SPIRV') entryPointNames asArray
+		equals: #( #SpvModule #SpvInstruction #SpvSerializer ).
+	self
+		assert: (checker unknownEntryPoints collect: [ :each | each explanation ]) asArray
+		equals: #(  )
+]
+
+{ #category : 'tests' }
 PVSpirvArchitectureTest >> testTheBuilderMapClaimsTheSpirvPackageAndMapsEveryClassOfIt [
 	"The altitude above the forty-two classes of the package: the package it claims, its seven
 	 parts, and that every class of the package is in exactly one of them. Nothing is left
@@ -347,12 +363,64 @@ PVSpirvArchitectureTest >> testTheModuleBeingBuiltDeclaresWhatItHolds [
 ]
 
 { #category : 'tests' }
+PVSpirvArchitectureTest >> testTheSpirvPackageSaysWhereAReaderStarts [
+	"A diagram of forty-two boxes says what exists, not what to read first, and the formula that
+	 orders them knows nothing of intention. So the manifest declares the three classes a
+	 newcomer reads, in the order to read them: the module everything is added to, the
+	 instruction that every addition becomes, and the serializer that turns the module into words.
+
+	 SpvBuilder is deliberately not among them. It is the convenience a caller uses, and a reader
+	 who has met the module and the instruction reads it without help.
+
+	 Every name declared is a class of the package, and the Where to start view puts the three at
+	 the head of its table and marks them declared, so a reader tells a row the author chose from
+	 a row the score chose."
+
+	| model order rows |
+	model := ArchDocModel onPackageNamed: 'PharoVulkan-SPIRV'.
+	self
+		assert: model entryPointNames asArray
+		equals: #( #SpvModule #SpvInstruction #SpvSerializer ).
+	self
+		assert: (model entryPointClasses collect: [ :each | each name ]) asArray
+		equals: #( 'SpvModule' 'SpvInstruction' 'SpvSerializer' ).
+	order := ArchDocReadingOrder on: model graph.
+	rows := order nodesInOrder first: 3.
+	self
+		assert: (rows collect: [ :each | each name ]) asArray
+		equals: #( 'SpvModule' 'SpvInstruction' 'SpvSerializer' ).
+	self assert: (rows allSatisfy: [ :each | order isDeclared: each ])
+]
+
+{ #category : 'tests' }
 PVSpirvArchitectureTest >> testTheTypesSpirvHasDeclareWhatTheyHold [
 	"The eleven declarations of the Types tag, read back from ArchDoc and compared with the
 	 table that states them. A composite type that stops naming what it is composed of fails
 	 here."
 
 	self assertDeclarationsAre: self class typeDeclarations
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheWhereToStartViewOfTheSpirvPackageHeadsItsTableWithTheDeclaredThree [
+	"What a reader of the package sees in the Where to start tab: the three declared classes
+	 first, in the order declared, each marked declared in the Start column, and the fourth row
+	 chosen by the score and marked with nothing. The rows are read off the view, so the tab a
+	 reader opens is the one this test gates."
+
+	| presenter rows start |
+	presenter := self
+		             presenterOf: #inspectionWhereToStart:
+		             on: (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-SPIRV').
+	rows := presenter items.
+	start := presenter columns third evaluation.
+	self
+		assert: ((rows first: 3) collect: [ :each | each name ]) asArray
+		equals: #( 'SpvModule' 'SpvInstruction' 'SpvSerializer' ).
+	self
+		assert: ((rows first: 3) collect: [ :each | start value: each ]) asArray
+		equals: #( 'declared' 'declared' 'declared' ).
+	self assert: (start value: (rows at: 4)) equals: ''
 ]
 
 { #category : 'tests' }

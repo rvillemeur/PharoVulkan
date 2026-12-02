@@ -14,3 +14,19 @@ Class {
 	#package : 'PharoVulkan-SPIRV',
 	#tag : 'Manifest'
 }
+
+{ #category : 'documentation' }
+ManifestPharoVulkanSPIRV class >> archDocEntryPoints [
+	"Where a reader of this package starts, in the order to read them, which is the prose of the
+	 builder said in a form a tool can read. SpvModule is what everything is added to and what
+	 the words are written from, SpvInstruction is what every addition becomes, and SpvSerializer
+	 turns the module into the sections of a binary in the order the specification fixes.
+
+	 SpvBuilder is not here on purpose. It is the convenience a caller builds through, and a
+	 reader who has met the module and the instruction reads it without help.
+
+	 A pragma-free literal array on the manifest, which is where Pharo already keeps what a
+	 package says about itself, so this package names no class of the documentation library."
+
+	^ #( #SpvModule #SpvInstruction #SpvSerializer )
+]
