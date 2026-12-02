@@ -46,7 +46,7 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (72) | `PVQueueFamilyStub` |
 | `PharoVulkan-Compute-Tests` | `PVComputeTest` (63) | `PVNoSubgroupArithmeticStub` |
 | `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (61), `VkImageTest` (8) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub` |
-| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) | — |
+| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8), under the abstract `PVArchDocReadingTest`, which holds the four helpers both readings ask ArchDoc with and no test of its own | — |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
 
 A test package is named for the package it covers and ends in `-Tests`, which is what Pharo's

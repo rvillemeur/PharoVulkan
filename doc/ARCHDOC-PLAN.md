@@ -992,6 +992,30 @@ longer true.
 - No behaviour change of any kind, and no new row in `allowedDependencies` or in the baseline:
   a pragma and a symbol are literals, and the map names its package by string.
 
+#### What the design review came to
+
+One point, and it was in the tests rather than in the code: `PVCompilerArchitectureTest` and
+`PVSpirvArchitectureTest` each held their own copy of `declarationRowsOf:`,
+`assertDeclarationsAre:`, `oppositeOf:in:` and `presenterOf:on:`, identical in both. Pull Up
+Method into a new abstract `PVArchDocReadingTest`, which declares `checker`,
+`allDeclarationTables` and `classesThatDeclareNothing` as the hooks a subclass answers. The
+declaration tables stayed on each subclass: they are the prose of one package. No test body was
+changed and no test was moved, and both classes run the gates they ran before.
+
+Three points were diagnosed and declined, with the reason: `SpvModule` reports
+`ReExcessiveVariablesRule` and the declarations make its five held collaborators visible, but
+Extract Class needs a behaviour reason and there is none; `SpvOpcode class` reports
+`ReExcessiveMethodsRule` and is one constant per opcode by design; and the two `components`
+methods of the two maps are alike in shape only, where `ArchDocComponentMap` is already the
+abstraction. Both critiques predate this slice.
+
+Three gates keep the same selector in both classes and could be pulled up as well —
+`testEveryExampleTheReadingRunsCanRun`, `testTheClassesThatHoldNoObjectOfThisProjectDeclareNothing`
+and `testThePartAndTheGraphTheExamplesAnswerSayWhatTheMapDeclares`. Renraku says so, with
+`ReMissingSubclassResponsibilityRule` on the superclass. Doing it means moving test methods, which
+the cycle's refactor step forbids, so it is left to a test review and the three critiques stand on
+`PVArchDocReadingTest` with this as their reason.
+
 #### Where the slice leaves the suite
 
 | Suite | Tests |
@@ -1000,7 +1024,7 @@ longer true.
 | `PVCompilerArchitectureTest` | 27 |
 | `PVArchitectureTest` | 29 |
 | `PharoVulkan-SPIRV-Tests` | 37 |
-| `PharoVulkan-Documentation-Tests` | 55 |
+| `PharoVulkan-Documentation-Tests` | 55 as an actual `TestSuite`; a package-level runner call reports 102, because it asks the abstract `PVArchDocReadingTest` too and that answers its subclasses' suites |
 | `PharoVulkan-Tests` | 49 |
 
 ## 6. Acceptance, per unit
