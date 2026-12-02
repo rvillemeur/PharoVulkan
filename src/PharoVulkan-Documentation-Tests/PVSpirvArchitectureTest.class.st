@@ -49,6 +49,23 @@ PVSpirvArchitectureTest class >> builderDeclarations [
 ]
 
 { #category : 'declaring' }
+PVSpirvArchitectureTest class >> emitterDeclarations [
+	"What the two classes that turn a module into words hold, one row per declaration: the class,
+	 the role, the multiplicity and the target.
+
+	 Both hold the module and nothing else of this project. The emitter exposes it, because it is
+	 the front door a caller builds around a module; the serializer does not, because a caller
+	 asks it for words, so its row is declared in a class-side archRelations table.
+
+	 Left undeclared: the stream of words, which is integers and is the output of the package
+	 rather than an object of it."
+
+	^ #(
+		   #( #SpvModuleEmitter #module #one #SpvModule )
+		   #( #SpvSerializer #module #one #SpvModule ) )
+]
+
+{ #category : 'declaring' }
 PVSpirvArchitectureTest class >> typeDeclarations [
 	"What the types SPIR-V has hold, one row per declaration: the class, the role, the
 	 multiplicity and the target.
@@ -192,4 +209,12 @@ PVSpirvArchitectureTest >> testTheTypesSpirvHasDeclareWhatTheyHold [
 	 here."
 
 	self assertDeclarationsAre: self class typeDeclarations
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheWordsThatLeaveDeclareWhatTheyHold [
+	"The two declarations of the Emitter tag, read back from ArchDoc and compared with the table
+	 that states them."
+
+	self assertDeclarationsAre: self class emitterDeclarations
 ]

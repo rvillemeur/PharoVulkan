@@ -15,6 +15,21 @@ Class {
 	#tag : 'Emitter'
 }
 
+{ #category : 'declaring' }
+SpvSerializer class >> archRelations [
+	"What an instance of me holds in a slot no accessor of mine exposes. Each row is the role,
+	 the multiplicity, the target and the opposite; nil names no opposite.
+
+	 module is what I am writing out, held while I run and reachable through no accessor: a
+	 caller asks me for words, not for the module it gave me.
+
+	 words is left undeclared. It is the stream of 32-bit integers I am building, which is the
+	 output of this whole package and no object of it; wordCount and wordsToBytes are what a
+	 caller reads it through."
+
+	^ #( #( #module #one #SpvModule nil ) )
+]
+
 { #category : 'constants' }
 SpvSerializer class >> capabilityTable [
     "Maps symbolic capability names to SPIR-V integer values."

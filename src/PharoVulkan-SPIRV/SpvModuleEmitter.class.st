@@ -23,5 +23,10 @@ SpvModuleEmitter >> initialize [
 ]
 
 { #category : 'accessing' }
-SpvModuleEmitter >> module [ ^ module
+SpvModuleEmitter >> module [
+	"The module I was built around. I am the small front door of this package: ask me for words
+	 and I serialize it."
+
+	<archRelation: #one to: #SpvModule>
+	^ module
 ]
