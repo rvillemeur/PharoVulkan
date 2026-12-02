@@ -241,6 +241,33 @@ PVSpirvArchitectureTest >> testEveryDeclarationOfTheSpirvPackageNamesAClassThisI
 ]
 
 { #category : 'tests' }
+PVSpirvArchitectureTest >> testEveryDeclarationOfTheSpirvPackageResolvesAndAgreesWithItsSamples [
+	"The aggregate gate, over every kind of fault the checker can report at once: a target class
+	 that is gone, an opposite only one side states, a sample or a class holding something other
+	 than what it declares, an edge into a forbidden package, an entry point naming nothing, an
+	 example that raises, and what a map claiming this package says about its own coverage.
+
+	 No finding is expected here, where the compile route expects one: the map of this package
+	 maps every class it claims, the constant classes included.
+
+	 The eight kinds are added up and compared with the aggregate, so a kind ArchDoc adds later
+	 is covered by a test of its own here or this gate fails. The checker is the one the example
+	 answers, so a reader clicking that example in the browser reads exactly what this gates."
+
+	| checker byKind |
+	checker := self checker.
+	self assert: checker sampleInstances isNotEmpty.
+	byKind := #( #unresolvedRelations #missingOpposites #sampleInstanceViolations
+	             #classSideViolations #forbiddenDependencies #unknownEntryPoints
+	             #brokenExamples #componentFindings ) inject: 0 into: [ :sum :each |
+		          sum + (checker perform: each) size ].
+	self assert: byKind equals: checker findings size.
+	self
+		assert: (checker findings collect: [ :finding | finding explanation ]) asArray
+		equals: #(  )
+]
+
+{ #category : 'tests' }
 PVSpirvArchitectureTest >> testEveryDeclaredOppositeOfTheSpirvPackageIsReciprocal [
 	"Four pairs state each other: a module and its functions, a function and its blocks, a
 	 module and the two tables that intern its types and its constants. Stating the opposite on
@@ -279,6 +306,43 @@ PVSpirvArchitectureTest >> testEveryEntryPointOfTheSpirvPackageNamesAClassOfIt [
 		equals: #( #SpvModule #SpvInstruction #SpvSerializer ).
 	self
 		assert: (checker unknownEntryPoints collect: [ :each | each explanation ]) asArray
+		equals: #(  )
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testEveryExampleTheReadingRunsCanRun [
+	"An example is the only way this library reaches a live object, so one that raises is a hole
+	 in the reading rather than a detail of the examples package. Seven examples are run over the
+	 three holders the checker names, and seven objects come back, which is what makes the sample
+	 half of every other gate real."
+
+	| checker |
+	checker := self checker.
+	self
+		assert: (checker brokenExamples collect: [ :each | each explanation ]) asArray
+		equals: #(  ).
+	self assert: checker sampleInstances size equals: 7
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testNoClassOfTheSpirvPackageDeclaresStateOfItsOwnClassObject [
+	"The gate on class-object state, and what it is quiet about today. No class of the package
+	 declares archClassRelations. Seven classes do answer a class-side archRelations table --
+	 SpvTypeRegistry, SpvConstantPool, SpvSerializer, SpvFunctionType, SpvStructType,
+	 SpvPointerType and SpvMatrixType -- but that table declares the state of an instance that
+	 exposes no accessor, not state of the class object, which is why the set below is empty.
+
+	 So the violation set is empty because there is nothing to check, which is said here out loud
+	 rather than read as a clean bill: the day a class of this package caches something of its
+	 own, this gate starts biting without being rewritten."
+
+	| checker declaring |
+	checker := self checker.
+	declaring := (Smalltalk packageOrganizer packageNamed: 'PharoVulkan-SPIRV') definedClasses
+		             select: [ :each | (ArchDocRelation declaredBy: each class) isNotEmpty ].
+	self assert: (declaring collect: [ :each | each name ]) asArray equals: #(  ).
+	self
+		assert: (checker classSideViolations collect: [ :each | each explanation ]) asArray
 		equals: #(  )
 ]
 
@@ -360,6 +424,33 @@ PVSpirvArchitectureTest >> testTheModuleBeingBuiltDeclaresWhatItHolds [
 	 and so does a row whose pragma is gone."
 
 	self assertDeclarationsAre: self class builderDeclarations
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheSampleInstancesOfTheSpirvPackageHoldWhatTheirClassesDeclare [
+	"The half of the reading that reaches live objects: an example is built, and every structural
+	 holding its class declares is read off it. A cache nobody has built yet reads as absent and
+	 is no violation; a structural holding that is nil, empty or holds the wrong kind of object
+	 is one.
+
+	 The samples are named, and five of the seven have declarations to check -- a shape and a
+	 member decoration hold nothing but numbers -- so neither an empty example class nor a
+	 package of undeclared classes can pass this gate in silence."
+
+	| checker declaring |
+	checker := self checker.
+	self
+		assert:
+		((checker sampleInstances collect: [ :each | each class name ]) asSortedCollection
+			 collect: [ :each | each asString ]) asArray
+		equals: #( 'SpvBuilder' 'SpvBuilder' 'SpvCooperativeMatrixShape'
+		           'SpvCooperativeMatrixType' 'SpvMemberDecorate' 'SpvModule' 'SpvSerializer' ).
+	declaring := checker sampleInstances select: [ :each |
+		             (ArchDocRelation declaredBy: each class) isNotEmpty ].
+	self assert: declaring size equals: 5.
+	self
+		assert: (checker sampleInstanceViolations collect: [ :each | each explanation ]) asArray
+		equals: #(  )
 ]
 
 { #category : 'tests' }
