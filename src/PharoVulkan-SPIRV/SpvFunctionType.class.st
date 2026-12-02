@@ -13,6 +13,17 @@ Class {
 	#tag : 'Types'
 }
 
+{ #category : 'declaring' }
+SpvFunctionType class >> archRelations [
+	"What an instance of me holds in a slot no accessor of mine exposes. Each row is the role,
+	 the multiplicity, the target and the opposite; nil names no opposite.
+
+	 paramTypes are the types of the parameters, in declaration order. A signature of no
+	 parameters holds none, which is a holding of many that is legitimately empty."
+
+	^ #( #( #paramTypes #many #SpvType nil ) )
+]
+
 { #category : 'encoding' }
 SpvFunctionType >> instruction [
     | ops |
@@ -35,7 +46,12 @@ SpvFunctionType >> paramTypes: a [   paramTypes := a
 ]
 
 { #category : 'accessing' }
-SpvFunctionType >> returnType [      ^ returnType
+SpvFunctionType >> returnType [
+	"What a function of my signature answers. My parameter types are held in a slot no accessor
+	 exposes, and my class-side archRelations table declares them."
+
+	<archRelation: #one to: #SpvType>
+	^ returnType
 ]
 
 { #category : 'accessing' }

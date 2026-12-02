@@ -48,6 +48,42 @@ PVSpirvArchitectureTest class >> builderDeclarations [
 		   #( #SpvGlobalVariable #type #one #SpvPointerType ) )
 ]
 
+{ #category : 'declaring' }
+PVSpirvArchitectureTest class >> typeDeclarations [
+	"What the types SPIR-V has hold, one row per declaration: the class, the role, the
+	 multiplicity and the target.
+
+	 A type knows the module it was interned in, declared once on SpvType and inherited by the
+	 thirteen kinds below it; ArchDoc reads a class's own methods, so the arrow is drawn from
+	 SpvType and not from each kind.
+
+	 A composite names what it is composed of: an array and a runtime array their element, a
+	 vector and a cooperative matrix their component, a matrix its column vector, a struct its
+	 members in order, a pointer what it points at, a signature its return type and its
+	 parameter types. Four of those slots expose no accessor and are declared in a class-side
+	 archRelations table.
+
+	 Left undeclared: the id of a type, which is an integer; the width and the signedness of a
+	 scalar; the length of an array and the count of a vector, which are integers, though an
+	 array length is emitted as the id of a constant; the column count of a matrix; the storage
+	 class of a pointer; and the extent, the scope and the use of a cooperative matrix shape.
+	 SpvBoolType, SpvVoidType, SpvFloatType, SpvIntType and SpvCooperativeMatrixShape therefore
+	 declare nothing of their own."
+
+	^ #(
+		   #( #SpvType #module #one #SpvModule )
+		   #( #SpvArrayType #elementType #one #SpvType )
+		   #( #SpvRuntimeArrayType #elementType #one #SpvType )
+		   #( #SpvVectorType #componentType #one #SpvType )
+		   #( #SpvMatrixType #columnType #one #SpvVectorType )
+		   #( #SpvStructType #memberTypes #many #SpvType )
+		   #( #SpvPointerType #baseType #one #SpvType )
+		   #( #SpvFunctionType #returnType #one #SpvType )
+		   #( #SpvFunctionType #paramTypes #many #SpvType )
+		   #( #SpvCooperativeMatrixType #componentType #one #SpvType )
+		   #( #SpvCooperativeMatrixType #shape #one #SpvCooperativeMatrixShape ) )
+]
+
 { #category : 'running' }
 PVSpirvArchitectureTest >> assertDeclarationsAre: aTable [
 	"Compare the declarations ArchDoc reads back against the rows of aTable, class by class and
@@ -147,4 +183,13 @@ PVSpirvArchitectureTest >> testTheModuleBeingBuiltDeclaresWhatItHolds [
 	 and so does a row whose pragma is gone."
 
 	self assertDeclarationsAre: self class builderDeclarations
+]
+
+{ #category : 'tests' }
+PVSpirvArchitectureTest >> testTheTypesSpirvHasDeclareWhatTheyHold [
+	"The eleven declarations of the Types tag, read back from ArchDoc and compared with the
+	 table that states them. A composite type that stops naming what it is composed of fails
+	 here."
+
+	self assertDeclarationsAre: self class typeDeclarations
 ]

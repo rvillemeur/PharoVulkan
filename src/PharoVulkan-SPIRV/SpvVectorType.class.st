@@ -14,7 +14,12 @@ Class {
 }
 
 { #category : 'accessing' }
-SpvVectorType >> componentType [   ^ componentType
+SpvVectorType >> componentType [
+	"The scalar type my components are. My count is an integer, and SPIR-V allows it to be two,
+	 three or four."
+
+	<archRelation: #one to: #SpvType>
+	^ componentType
 ]
 
 { #category : 'accessing' }

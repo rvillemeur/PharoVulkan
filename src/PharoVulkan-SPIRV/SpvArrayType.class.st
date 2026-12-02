@@ -17,6 +17,10 @@ Class {
 
 { #category : 'accessing' }
 SpvArrayType >> elementType [
+	"What I am an array of. My length is an integer and is left undeclared, but it is emitted as
+	 the id of a constant, which is why a module serializes that constant before me."
+
+	<archRelation: #one to: #SpvType>
 	^ elementType
 ]
 

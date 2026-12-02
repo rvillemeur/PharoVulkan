@@ -34,7 +34,12 @@ SpvType >> key [
 ]
 
 { #category : 'accessing' }
-SpvType >> module [ ^ module
+SpvType >> module [
+	"The module I was interned in. My id is only meaningful there, and the registry of that
+	 module is what hands me back for a second request of my shape."
+
+	<archRelation: #one to: #SpvModule>
+	^ module
 ]
 
 { #category : 'accessing' }

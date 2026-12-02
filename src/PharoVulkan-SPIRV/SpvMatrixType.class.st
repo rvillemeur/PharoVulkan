@@ -13,6 +13,17 @@ Class {
 	#tag : 'Types'
 }
 
+{ #category : 'declaring' }
+SpvMatrixType class >> archRelations [
+	"What an instance of me holds in a slot no accessor of mine exposes. Each row is the role,
+	 the multiplicity, the target and the opposite; nil names no opposite.
+
+	 columnType is a vector type, and that is the whole of a SPIR-V matrix: a count of columns,
+	 each column a vector. My own column count is an integer and is left undeclared."
+
+	^ #( #( #columnType #one #SpvVectorType nil ) )
+]
+
 { #category : 'accessing' }
 SpvMatrixType >> columnType: x [ columnType := x
 ]

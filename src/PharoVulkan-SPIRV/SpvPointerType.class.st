@@ -13,6 +13,18 @@ Class {
 	#tag : 'Types'
 }
 
+{ #category : 'declaring' }
+SpvPointerType class >> archRelations [
+	"What an instance of me holds in a slot no accessor of mine exposes. Each row is the role,
+	 the multiplicity, the target and the opposite; nil names no opposite.
+
+	 baseType is what I point at. storageClass is left undeclared: it is the integer SPIR-V uses
+	 for the memory a pointer of mine reaches into, and two pointers to one base type in
+	 different storage classes are different types."
+
+	^ #( #( #baseType #one #SpvType nil ) )
+]
+
 { #category : 'accessing' }
 SpvPointerType >> baseType: t [     baseType := t
 ]

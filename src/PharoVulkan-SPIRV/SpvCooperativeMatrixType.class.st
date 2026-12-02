@@ -59,6 +59,10 @@ SpvCooperativeMatrixType >> columns [
 
 { #category : 'accessing' }
 SpvCooperativeMatrixType >> componentType [
+	"The scalar type each element of me is. The extent and the scope of the matrix are the
+	 shape's business, not mine."
+
+	<archRelation: #one to: #SpvType>
 	^ componentType
 ]
 
@@ -125,7 +129,10 @@ SpvCooperativeMatrixType >> scope [
 
 { #category : 'accessing' }
 SpvCooperativeMatrixType >> shape [
-.
+	"How wide I am, how tall, which invocations cooperate on me and which operand of a multiply
+	 I am. The device reports the shapes it supports, so the shape is an object of its own."
+
+	<archRelation: #one to: #SpvCooperativeMatrixShape>
 	^ shape
 ]
 
