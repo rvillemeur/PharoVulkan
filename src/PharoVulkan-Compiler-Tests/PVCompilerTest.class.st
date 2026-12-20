@@ -581,7 +581,9 @@ PVCompilerTest >> testComputeLoopKernelEmitsOneLoopMerge [
 PVCompilerTest >> testComputeNestedLoopsCompiles [
 	"The compute path emits the nested shape. Both loop merges and both back edges have to
 	 be there: a module holding one OpLoopMerge would be the outer loop with its body
-	 inlined once, which is the silent wrongness the recogniser used to refuse instead."
+	 inlined once, which is the silent wrongness the recogniser used to refuse instead.
+	 The shape is counted in the words of the module, so this fact holds on a machine with
+	 no spirv-val; the verdict on the same module is testComputeNestedLoopsModuleIsValidSpirv."
 
 	| validator |
 	validator := PVSpirvValidator on: (PVKernelCompiler compileMethod:
@@ -591,7 +593,19 @@ PVCompilerTest >> testComputeNestedLoopsCompiles [
 		equals: 2.
 	self
 		assert: (validator countOfOpcode: SpvOpcode opBranchConditional)
-		equals: 2.
+		equals: 2
+]
+
+{ #category : 'tests - cfg shapes' }
+PVCompilerTest >> testComputeNestedLoopsModuleIsValidSpirv [
+	"Counting two loop merges says the recogniser found the nested shape; it does not say the
+	 module it wrote is legal. Only the tool says that, so this test skips where the tool is
+	 absent rather than reporting the compiler broken."
+
+	| validator |
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	validator := PVSpirvValidator on: (PVKernelCompiler compileMethod:
+			              (PVCfgShapeFixture >> #computeNestedLoops:data:out:)).
 	self assert: validator isValid description: validator validationReport
 ]
 
