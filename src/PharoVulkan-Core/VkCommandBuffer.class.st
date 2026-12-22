@@ -353,15 +353,22 @@ VkCommandBuffer class >> scissorsPerCommand [
 { #category : 'structures' }
 VkCommandBuffer class >> stageAndAccessOfLayout: aLayout [
 	"Stage -> access of the work an image in this layout is there for: a barrier waits on it for
-	 the layout an image leaves and holds it back for the layout the image enters. A blit reads
-	 out of transferSrc and a fragment shader reads a shaderReadOnly image; every other layout
-	 here is written by a transfer, which is what every barrier named before mip chains existed."
+	 the layout an image leaves and holds it back for the layout the image enters. A copy writes
+	 into transferDst, a blit reads out of transferSrc and a fragment shader reads a
+	 shaderReadOnly image. An undefined image holds nothing to wait for; it is given the
+	 transfer write every barrier named before mip chains existed, which is what its first
+	 barrier has always waited on. Any other layout is refused rather than guessed: a barrier
+	 for it needs its own stage and access, and a wrong one is a hazard no test sees."
 
 	aLayout = VkImageLayout transferSrcOptimal ifTrue: [
 		^ VkPipelineStage2 allTransferBit -> VkAccess2 transferReadBit ].
 	aLayout = VkImageLayout shaderReadOnlyOptimal ifTrue: [
 		^ VkPipelineStage2 fragmentShaderBit -> VkAccess2 shaderReadBit ].
-	^ VkPipelineStage2 allTransferBit -> VkAccess2 transferWriteBit
+	(aLayout = VkImageLayout transferDstOptimal or: [
+		 aLayout = VkImageLayout undefined ]) ifTrue: [
+		^ VkPipelineStage2 allTransferBit -> VkAccess2 transferWriteBit ].
+	^ self error: 'No barrier stage is declared for the image layout '
+		  , (VkImageLayout nameForValue: aLayout)
 ]
 
 { #category : 'constants' }
@@ -523,8 +530,11 @@ VkCommandBuffer >> beginRenderPass: aRenderPass framebuffer: aFramebuffer extent
 
 { #category : 'recording' }
 VkCommandBuffer >> bindComputePipeline: aPipeline [
-    "VK_PIPELINE_BIND_POINT_COMPUTE = 1"
-    Vk cmdBindPipeline: handle pipelineBindPoint: 1 pipeline: aPipeline handle
+
+	Vk
+		cmdBindPipeline: handle
+		pipelineBindPoint: VkPipelineBindPoint compute
+		pipeline: aPipeline handle
 ]
 
 { #category : 'binding' }
@@ -571,7 +581,11 @@ VkCommandBuffer >> bindGraphicsDescriptorSets: setsArray pipelineLayout: aLayout
 
 { #category : 'binding' }
 VkCommandBuffer >> bindGraphicsPipeline: aPipeline [
-    Vk cmdBindPipeline: handle pipelineBindPoint: 0 pipeline: aPipeline handle
+
+	Vk
+		cmdBindPipeline: handle
+		pipelineBindPoint: VkPipelineBindPoint graphics
+		pipeline: aPipeline handle
 ]
 
 { #category : 'binding' }

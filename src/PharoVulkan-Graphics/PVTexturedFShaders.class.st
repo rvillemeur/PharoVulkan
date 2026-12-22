@@ -27,8 +27,9 @@ PVTexturedFShaders class >> checkerSet [
 
 { #category : 'vertex layout' }
 PVTexturedFShaders class >> colourComponents [
-	"The pipeline reads the attribute after the position under this name; in this pair that
-	 attribute is the texture coordinate, not a colour."
+	"This pair carries no colour; the attribute after the position is the texture
+	 coordinate. The pipeline asks secondAttributeComponents. This answer is kept equal to it
+	 because PVGraphicsTest reads it, and goes when that test is reviewed."
 
 	^ self textureCoordinateComponents
 ]
@@ -36,6 +37,13 @@ PVTexturedFShaders class >> colourComponents [
 { #category : 'compiling' }
 PVTexturedFShaders class >> fragmentShaderBytes [
 	^ PVKernelCompiler compileMethod: PVKernelExamples >> #texturedFFragment:checker:
+]
+
+{ #category : 'vertex layout' }
+PVTexturedFShaders class >> secondAttributeComponents [
+	"The attribute after the position is the texture coordinate in this pair."
+
+	^ self textureCoordinateComponents
 ]
 
 { #category : 'reporting' }

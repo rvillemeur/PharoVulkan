@@ -1,9 +1,9 @@
 "
-The solid letter F with the checkerboard of a PVCheckerTexture on every face, drawn from the same PVLetterF with the PVTexturedFShaders pair. It inherits from PVColouredFDrawing the letter, the matrix pushed for a turn and the depth it asks for; what it changes is the pair and the vertex buffer, five floats a vertex, a position and a texture coordinate. The scene presenting it binds the texture's descriptor set before the draw.
+The solid letter F with the checkerboard of a PVCheckerTexture on every face, drawn with the PVTexturedFShaders pair: five floats a vertex, a position and a texture coordinate. The letter, the depth and the pushed matrix come from PVLetterFDrawing; what this class names is the pair, the vertex bytes and the descriptors (descriptorsOn:), whose set the scene presenting it binds before the draw.
 "
 Class {
 	#name : 'PVTexturedFDrawing',
-	#superclass : 'PVColouredFDrawing',
+	#superclass : 'PVLetterFDrawing',
 	#category : 'PharoVulkan-Graphics-Drawings',
 	#package : 'PharoVulkan-Graphics',
 	#tag : 'Drawings'

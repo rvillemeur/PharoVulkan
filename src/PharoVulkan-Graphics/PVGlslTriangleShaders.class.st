@@ -40,6 +40,14 @@ PVGlslTriangleShaders class >> pushConstantByteCount [
 	^ 0
 ]
 
+{ #category : 'vertex layout' }
+PVGlslTriangleShaders class >> secondAttributeComponents [
+	"The width of the attribute after the position, which the pipeline lays out without knowing
+	 what it carries. Here it is the vertex colour."
+
+	^ self colourComponents
+]
+
 { #category : 'compiling' }
 PVGlslTriangleShaders class >> vertexShaderBytes [
 	^ PVKernelCompiler compileMethod: (PVKernelExamples >> #glslTriVertex:color:)

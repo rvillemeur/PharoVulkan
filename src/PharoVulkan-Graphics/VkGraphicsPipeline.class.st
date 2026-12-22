@@ -24,6 +24,14 @@ Class {
 	#tag : 'Pipeline'
 }
 
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> bytesPerFloat [
+	"Every vertex attribute is laid out as 32-bit floats: floatFormatForComponents: answers
+	 only the R32 formats. The drawings and the scenes ask here for the width they write."
+
+	^ 4
+]
+
 { #category : 'constants' }
 VkGraphicsPipeline class >> colorAttachmentsPerPipeline [
 	"One colour attachment, the one the render pass declares, so the blend state describes one
@@ -56,7 +64,7 @@ VkGraphicsPipeline class >> colourByteCount [
 	 twelve bytes. Every shader pair of this project carries the same colour, which is why one
 	 answer serves them all."
 
-	^ PVGlslTriangleShaders colourComponents * PVTriangleScene bytesPerFloat
+	^ PVGlslTriangleShaders colourComponents * self bytesPerFloat
 ]
 
 { #category : 'vertex layout' }
@@ -390,7 +398,7 @@ VkGraphicsPipeline class >> positionByteCountForShaders: aShaderPair [
 	 follows it and part of the stride, both of which are derived from it rather than written
 	 again."
 
-	^ aShaderPair positionComponents * PVTriangleScene bytesPerFloat
+	^ aShaderPair positionComponents * self bytesPerFloat
 ]
 
 { #category : 'vertex layout' }
@@ -575,8 +583,9 @@ VkGraphicsPipeline class >> vertexAttributeDescriptions [
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexAttributeDescriptionsForShaders: aShaderPair [
-	"What one vertex holds for this shader pair: a position at its start and a colour after it,
-	 both read from the one bound buffer, each as wide as the pair declares. The colour's offset
+	"What one vertex holds for this shader pair: a position at its start and a second attribute after it, the
+	 colour or the texture coordinate,
+	 both read from the one bound buffer, each as wide as the pair declares. The second's offset
 	 is the width of the position, so the two cannot drift apart. The descriptions live in
 	 object memory and are copied into an external run when a state structure is built from
 	 them."
@@ -593,7 +602,7 @@ VkGraphicsPipeline class >> vertexAttributeDescriptionsForShaders: aShaderPair [
 			   location: self colourLocation;
 			   binding: self vertexBufferBinding;
 			   format:
-				   (self floatFormatForComponents: aShaderPair colourComponents);
+				   (self floatFormatForComponents: aShaderPair secondAttributeComponents);
 			   offset: (self positionByteCountForShaders: aShaderPair);
 			   yourself) }
 ]
@@ -610,7 +619,7 @@ VkGraphicsPipeline class >> vertexBindingDescriptions [
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexBindingDescriptionsForShaders: aShaderPair [
 	"The buffer bindings a pipeline for this shader pair reads vertices from: one buffer,
-	 advanced one vertex at a time. The stride is the position and the colour together, derived
+	 advanced one vertex at a time. The stride is the position and the attribute after it together, derived
 	 from the two widths the pair declares so a format changed on one side cannot leave it
 	 naming a width no vertex has. The descriptions live in object memory and are copied into an
 	 external run when a state structure is built from them."
@@ -618,7 +627,7 @@ VkGraphicsPipeline class >> vertexBindingDescriptionsForShaders: aShaderPair [
 	^ { (VkVertexInputBindingDescription new
 		   binding: self vertexBufferBinding;
 		   stride: (self positionByteCountForShaders: aShaderPair)
-			   + (aShaderPair colourComponents * PVTriangleScene bytesPerFloat);
+			   + (aShaderPair secondAttributeComponents * self bytesPerFloat);
 		   inputRate: VkVertexInputRate perVertex;
 		   yourself) }
 ]

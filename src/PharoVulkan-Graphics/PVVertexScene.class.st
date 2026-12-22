@@ -24,9 +24,10 @@ Class {
 
 { #category : 'constants' }
 PVVertexScene class >> bytesPerFloat [
-	"The vertex attributes are 32-bit floats, as the pipeline's vertex input declares."
+	"The width of one float of the vertex data, as the pipeline's vertex input declares it.
+	 Kept on the scene because the examples and the tests read the layout through a scene."
 
-	^ 4
+	^ VkGraphicsPipeline bytesPerFloat
 ]
 
 { #category : 'constants' }

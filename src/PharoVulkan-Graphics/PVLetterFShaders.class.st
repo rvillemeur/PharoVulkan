@@ -4,6 +4,8 @@ The one place the coloured letter F's DSL-written shaders are named. `vertexShad
 The vertex half takes a three-dimensional position and the colour of the face the vertex belongs to, places the position with the matrix the frame pushes, and hands the colour on unchanged; the fragment half writes that colour opaque. Nothing is lit and nothing is mixed in, which is what lets a probe in the offscreen gate read back which face a pixel came from.
 
 Two scenes draw with them — one into a window, one into a readable target — and both ask here, so the picture the pixel tests check is compiled from the same source as the picture the window shows.
+
+PVTexturedFShaders inherits from this pair the position and the pushed matrix only; it answers its own vertex layout through secondAttributeComponents, so nothing of the colour reaches it.
 "
 Class {
 	#name : 'PVLetterFShaders',
@@ -55,6 +57,14 @@ PVLetterFShaders class >> pushConstantByteCount [
 	 these many bytes."
 
 	^ PVMat4 byteCount
+]
+
+{ #category : 'vertex layout' }
+PVLetterFShaders class >> secondAttributeComponents [
+	"The width of the attribute after the position, which the pipeline lays out without knowing
+	 what it carries. Here it is the face's colour."
+
+	^ self colourComponents
 ]
 
 { #category : 'reporting' }

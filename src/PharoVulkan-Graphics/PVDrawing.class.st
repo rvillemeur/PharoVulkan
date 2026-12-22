@@ -11,9 +11,9 @@ Class {
 
 { #category : 'constants' }
 PVDrawing class >> bytesPerFloat [
-	"The vertex attributes are 32-bit floats, as the pipeline's vertex input declares."
+	"The width of one float of the vertex data, as the pipeline's vertex input declares it."
 
-	^ 4
+	^ VkGraphicsPipeline bytesPerFloat
 ]
 
 { #category : 'hooks' }

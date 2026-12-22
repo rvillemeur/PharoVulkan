@@ -23,6 +23,20 @@ PVTextureDescriptors class >> on: aVkContext texture: aCheckerTexture [
 	^ self new initializeOn: aVkContext texture: aCheckerTexture
 ]
 
+{ #category : 'constants' }
+PVTextureDescriptors class >> setsPerDrawing [
+	"A drawing that samples is bound through one descriptor set, so its pool gives out one."
+
+	^ 1
+]
+
+{ #category : 'constants' }
+PVTextureDescriptors class >> texturesPerSet [
+	"The set holds the checkerboard alone: one combined image sampler."
+
+	^ 1
+]
+
 { #category : 'releasing' }
 PVTextureDescriptors >> destroy [
 	"Reverse creation order, each slot nilled so a second call is safe. The pool frees its set,
@@ -64,8 +78,8 @@ PVTextureDescriptors >> initializeOn: aVkContext texture: aCheckerTexture [
 	setLayout create.
 	pool := VkDescriptorPool
 		        on: device
-		        maxSets: 1
-		        descriptorCount: 1
+		        maxSets: self class setsPerDrawing
+		        descriptorCount: self class texturesPerSet
 		        type: VkDescriptorType combinedImageSampler.
 	set := pool allocateSet: setLayout.
 	set
