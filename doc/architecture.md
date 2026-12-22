@@ -241,7 +241,7 @@ the same SPIR-V words whether or not a recording is running.
 | `VkImage` | A device image with its memory and view, its mip levels, the layout transitions and the blit that fills a mip chain |
 | `VkSampler` | Linear filtering across every level of a texture, clamped at the edges |
 | `PVCheckerTexture` | The checkerboard the textured F samples, built in Pharo: 256 texels square, 8 squares a side, a mip level per halving |
-| `PVDrawing` / `PVTexturedFDrawing` | What a scene draws: the shaders, the vertices and the descriptors; the textured drawing brings the checkerboard |
+| `PVDrawing` / `PVLetterFDrawing` / `PVTexturedFDrawing` | What a scene draws: the shaders, the vertices and the descriptors; `PVLetterFDrawing` holds the turning letter both F drawings share, and the textured drawing brings the checkerboard |
 | `PVTextureDescriptors` / `PVNoDescriptors` | The uploaded texture, its sampler and the one descriptor set it is bound through; the null object of a drawing that samples nothing |
 | `PVTexturedFShaders` | The vertex and fragment halves of the textured F, the fragment one sampling a combined image sampler |
 | `PVProjectedLetterF` / `PVFaceHit` | The F run backwards through the inverse of its matrix: which face, at which texture coordinate, a pixel of a render sees |
