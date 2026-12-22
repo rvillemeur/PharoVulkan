@@ -350,6 +350,18 @@ PVVertexScene >> inspectorLifecycle: aBuilder [
 ]
 
 { #category : 'inspecting' }
+PVVertexScene >> inspectorTexture: aBuilder [
+	"What the drawing samples through its descriptor set, read from the live descriptors."
+
+	<inspectorPresentationOrder: 35 title: 'Texture'>
+	^ PVFactRow
+		  tableOf: self textureRows
+		  nameColumn: 'Fact'
+		  valueColumn: 'Value'
+		  in: aBuilder
+]
+
+{ #category : 'inspecting' }
 PVVertexScene >> lifecycleReport [
 	"Each slot paired with whether the scene is still holding something in it.
 	 Reflects over the class own slots instead of naming them, so an owned object
@@ -368,6 +380,23 @@ PVVertexScene >> pipeline [
 
 { #category : 'accessing' }
 PVVertexScene >> renderPass [ ^ renderPass
+]
+
+{ #category : 'inspecting' }
+PVVertexScene >> textureRows [
+	"What the drawing samples: how many set layouts the pipeline was given, whether every level
+	 of the texture is sampled, and what the descriptors still hold. A scene not yet built or
+	 already released holds no descriptors at all."
+
+	descriptors ifNil: [
+		^ { (PVFactRow name: 'Descriptors' value: self class releasedLabel) } ].
+	^ {
+		  (PVFactRow
+			   name: 'Set layouts'
+			   value: descriptors setLayouts size printString).
+		  (PVFactRow name: 'Mip chain' value: self hasMipChain printString) }
+	  , (descriptors lifecycleReport collect: [ :each |
+			   PVFactRow name: each key value: each value ])
 ]
 
 { #category : 'initialization' }

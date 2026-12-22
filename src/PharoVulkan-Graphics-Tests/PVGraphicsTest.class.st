@@ -1217,7 +1217,8 @@ PVGraphicsTest >> testEveryBoundedWindowRunStopsOnTheOSClose [
 
 	{
 		(PVHelloTriangleScene class >> #renderTriangleWith:).
-		(PVWindowColouredFScene class >> #turnTheFWith:) } do: [ :method |
+		(PVWindowColouredFScene class >> #turnTheFWith:).
+		(PVWindowTexturedFScene class >> #turnTheTexturedFWith:) } do: [ :method |
 		self assert: (method sendsSelector: #renderFramesOf:atMost:until:) ]
 ]
 
@@ -3023,6 +3024,22 @@ PVGraphicsTest >> testTheTextureBytesAreTheTexelsRowByRowRedFirst [
 		equals: (texture texelAt: 0 @ 32)
 ]
 
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTextureViewOfASceneSaysWhatItsDrawingSamplesAndThatAReleasedSceneSamplesNothing [
+	"A scene whose drawing samples nothing binds no set; a scene not yet built or already
+	 released holds no descriptors, and the view says so rather than failing."
+
+	| scene rows |
+	scene := PVOffscreenTexturedFScene new.
+	rows := (scene inspectorTexture: SpPresenter new) items.
+	self assert: rows size equals: 1.
+	self assert: rows first value equals: PVVertexScene releasedLabel.
+	scene instVarNamed: #descriptors put: PVNoDescriptors new.
+	rows := (scene inspectorTexture: SpPresenter new) items.
+	self assert: (rows detect: [ :each | each name = 'Set layouts' ]) value equals: '0'.
+	self assert: (rows detect: [ :each | each name = 'Mip chain' ]) value equals: 'true'
+]
+
 { #category : 'tests - texture' }
 PVGraphicsTest >> testTheTextureViewsStateTheCheckerAndShowItReadFromTheTexture [
 	"The Texture tab states the extent, the squares, the full chain and the three colours; the
@@ -3114,6 +3131,20 @@ PVGraphicsTest >> testTheTexturedDrawingUploadsFiveFloatsAVertexAndDrawsWithTheT
 ]
 
 { #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedFDrawsFramesInAWindowAndReleasesEverythingOnThisMachine [
+	"The checkerboard reaches a swapchain too: the set is bound inside the frame the window
+	 records, and the texture is released with the scene."
+
+	| scene |
+	scene := self texturedFWindowSceneDo: [ :live |
+		         3 timesRepeat: [ live renderFrame ].
+		         self assert: live framesDrawn equals: 3 ].
+	self assert: (scene lifecycleReport allSatisfy: [ :each |
+			 (PVWindowTexturedFScene unownedSlotNames includes: each key) or: [
+				 each value = PVVertexScene releasedLabel ] ])
+]
+
+{ #category : 'tests - textured F' }
 PVGraphicsTest >> testTheTexturedFOffscreenRenderKeepsEveryOneOfItsPixelRulesOnThisMachine [
 	"The checkerboard reaches each front face the right way round, the notches stay clear, and
 	 the near face wins the depth probe."
@@ -3166,6 +3197,19 @@ PVGraphicsTest >> testTheTexturedRulesNameBothColoursOnEveryFrontFaceTheDepthPro
 		assert: ((rules collect: [ :each | each description ]) count: [ :each |
 				 each includesSubstring: PVCheckerTexture lightColour printString ])
 		equals: 4
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedWindowSceneTurnsTheCheckerboardedFAndHandsItsBoundedLoopToTheWatcher [
+	"The textured window scene is the turning F with another drawing and another title; its
+	 bounded run reads the watcher like every other, so the OS close button stops it."
+
+	self assert: PVWindowTexturedFScene superclass equals: PVWindowColouredFScene.
+	self assert: PVWindowTexturedFScene drawingClass equals: PVTexturedFDrawing.
+	self deny: PVWindowTexturedFScene windowTitle = PVWindowColouredFScene windowTitle.
+	self assert: ((PVWindowTexturedFScene class >> #turnTheTexturedF) sendsSelector: #run).
+	self assert: ((PVWindowTexturedFScene class >> #turnTheTexturedFWith:) sendsSelector:
+			 #renderFramesOf:atMost:until:)
 ]
 
 { #category : 'tests - drawings' }
@@ -3433,6 +3477,35 @@ PVGraphicsTest >> testWithoutTheDepthTestTheTexturedRenderShowsTheFarFaceAtTheDe
 			self
 				assert: (rule holdsFor: (scene pixelAt: rule position))
 				description: rule description , ' at ' , rule position printString ] ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'running' }
+PVGraphicsTest >> texturedFWindowSceneDo: aBlock [
+	"colouredFWindowSceneDo: for the textured scene, with the same teardown, each release in
+	 its own ensure:. It names its scene class rather than taking one, because a device test
+	 must name the class it reaches for the coverage test to see it."
+
+	| attributes |
+	attributes := PVWindowAttributes newVulkan.
+	attributes
+		title: PVWindowTexturedFScene windowTitle;
+		extent: PVWindowTexturedFScene exampleExtent;
+		windowCentered: true.
+	^ PVVulkanDriver installDuring: [
+		  | window |
+		  window := OSWindow createWithAttributes: attributes.
+		  [
+		  | backendWindow context |
+		  backendWindow := window backendWindow.
+		  context := VkContext graphicsContextForExtensions:
+			             backendWindow requiredInstanceExtensions.
+		  [
+		  | scene |
+		  scene := PVWindowTexturedFScene
+			           prepare: context
+			           backendWindow: backendWindow.
+		  [ aBlock value: scene ] ensure: [ scene destroy ].
+		  scene ] ensure: [ context destroy ] ] ensure: [ window destroy ] ]
 ]
 
 { #category : 'private - helpers' }

@@ -994,19 +994,17 @@ PVCompilerTest >> testEverySpirvOperationOfTheStandardTableIsEmittable [
 PVCompilerTest >> testEveryVariableOfAShaderIsDeclaredAfterItsPointerType [
 	"SPIR-V requires a type before anything that names it, and a driver refuses a module that
 	 breaks the rule without saying why: the letter F's pipeline failed with VK_ERROR_UNKNOWN
-	 when its vertex attributes were given their ids before their pointer types. The words of both
-	 halves of both letter F pairs are walked in order, and the result type of every OpVariable must already have been defined."
+	 when its vertex attributes were given their ids before their pointer types. The words of the four
+	 letter F shader methods are walked in order, and the result type of every OpVariable must already have been defined."
 
 	| typeOpcodes |
 	typeOpcodes := (SpvOpcode class selectors select: [ :each |
 		                each beginsWith: 'opType' ]) collect: [ :each |
 		               SpvOpcode perform: each ].
-	{
-		PVLetterFShaders vertexShaderBytes.
-		PVLetterFShaders fragmentShaderBytes.
-		PVTexturedFShaders vertexShaderBytes.
-		PVTexturedFShaders fragmentShaderBytes } do: [ :bytes |
-	| words index defined |
+	#( #letterFVertex:colour:mvp: #letterFFragment: #texturedFVertex:uv:mvp:
+	   #texturedFFragment:checker: ) do: [ :selector |
+	| bytes words index defined |
+	bytes := PVKernelCompiler compileMethod: PVKernelExamples >> selector.
 	words := (1 to: bytes size by: 4) collect: [ :each |
 		         bytes unsignedLongAt: each bigEndian: false ].
 	defined := Set new.

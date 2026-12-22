@@ -68,6 +68,17 @@ PVSceneExamples class >> openTurningColouredF [
 	^ PVWindowColouredFScene turnTheF
 ]
 
+{ #category : 'textured F' }
+PVSceneExamples class >> openTurningTexturedF [
+	"One click: the letter F turning in a window with the checkerboard on every face until you
+	 close it. The squares shrink and blur as a face turns edge on, which is the mip chain at
+	 work. The inspector opens on the live scene while it turns and shows the released scene
+	 once the window is closed. It opens a window and drives the GPU, so run it alone."
+
+	<sampleInstance>
+	^ PVWindowTexturedFScene turnTheTexturedF
+]
+
 { #category : 'examples' }
 PVSceneExamples class >> openWindowSurface [
 	"One click: the presentation surface of a real window, handed back once the window run has
