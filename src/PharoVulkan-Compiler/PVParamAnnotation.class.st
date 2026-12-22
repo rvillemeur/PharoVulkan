@@ -124,6 +124,14 @@ PVParamAnnotation >> name: aSymbol [
 	name := aSymbol
 ]
 
+{ #category : 'testing' }
+PVParamAnnotation >> takesInputLocation [
+	"Locations number the attributes the host binds or the previous stage hands on. A pushed
+	 parameter and a sampled texture are reached another way, so they take none."
+
+	^ (self isPushConstant or: [ self isCombinedImageSampler ]) not
+]
+
 { #category : 'accessing' }
 PVParamAnnotation >> type [
 ^ type

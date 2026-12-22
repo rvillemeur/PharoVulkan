@@ -900,6 +900,18 @@ PVSPIRVEmitter >> declareCooperativeMatrixCapabilities [
 ]
 
 { #category : 'emitting - shader' }
+PVSPIRVEmitter >> declareInputGlobalOf: aParam at: paramIndex location: aLocation [
+	"The global one parameter is declared as: a member of the push-constant block, a sampled
+	 texture in its set and binding, or an input variable at the next location."
+
+	aParam isPushConstant ifTrue: [
+		^ self emitPushConstantParam: aParam at: paramIndex ].
+	aParam isCombinedImageSampler ifTrue: [
+		^ self emitCombinedImageSamplerParam: aParam at: paramIndex ].
+	^ self emitInputParam: aParam at: paramIndex location: aLocation
+]
+
+{ #category : 'emitting - shader' }
 PVSPIRVEmitter >> declareInputGlobalsOf: ann in: mod interfaces: anInterfaceList [
 	"One input global variable per parameter, decorated with consecutive locations and recorded
 	 in the interface list the entry point names. The register map holds the variable, not the
@@ -917,15 +929,9 @@ PVSPIRVEmitter >> declareInputGlobalsOf: ann in: mod interfaces: anInterfaceList
 	tempDefs := Dictionary new.
 	location := 0.
 	ann params doWithIndex: [ :param :index |
-		param isPushConstant ifTrue: [
-			anInterfaceList add: (self emitPushConstantParam: param at: index) ].
-		param isCombinedImageSampler ifTrue: [
-			anInterfaceList add:
-				(self emitCombinedImageSamplerParam: param at: index) ].
-		(param isPushConstant or: [ param isCombinedImageSampler ]) ifFalse: [
-			anInterfaceList add:
-				(self emitInputParam: param at: index location: location).
-			location := location + 1 ].
+		anInterfaceList add:
+			(self declareInputGlobalOf: param at: index location: location).
+		param takesInputLocation ifTrue: [ location := location + 1 ].
 		tempDefs at: index - 1 put: index ].
 	^ tempDefs
 ]
