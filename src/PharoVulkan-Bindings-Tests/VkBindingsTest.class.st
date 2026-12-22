@@ -5690,6 +5690,20 @@ VkBindingsTest >> testTheDepthStencilStateLaysItsFieldsOutAsTheRegistrySays [
 		equals: 100
 ]
 
+{ #category : 'tests - constants' }
+VkBindingsTest >> testTheImageUsageBitsAreTheOnesTheRegistryDeclares [
+	"vk.xml declares each usage bit by its position: transfer source 0, transfer destination 1,
+	 sampled 2, storage 3, colour attachment 4, depth-stencil attachment 5. An image created
+	 with the storage bit where the transfer destination was meant is not a legal destination
+	 of a copy or a blit, whatever a lenient driver does with it."
+
+	self assert: VkImageUsage transferSrcBit equals: (1 bitShift: 0).
+	self assert: VkImageUsage transferDstBit equals: (1 bitShift: 1).
+	self assert: VkImageUsage sampledBit equals: (1 bitShift: 2).
+	self assert: VkImageUsage colorAttachmentBit equals: (1 bitShift: 4).
+	self assert: VkImageUsage depthStencilAttachmentBit equals: (1 bitShift: 5)
+]
+
 { #category : 'tests - generator' }
 VkBindingsTest >> testTheParserDecodesAnEntityInsideAnAttributeValue [
 	"vk.xml writes a len attribute whose value is pAllocateInfo-&gt;descriptorSetCount, and an

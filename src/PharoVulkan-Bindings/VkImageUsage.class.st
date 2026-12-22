@@ -1,5 +1,5 @@
 "
-Named constants for VkImageUsageFlagBits, the ways an image may be used, declared for the uses this project actually asks for: transferSrcBit (VK_IMAGE_USAGE_TRANSFER_SRC_BIT = 1), colorAttachmentBit (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT = 16) and depthStencilAttachmentBit (VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT = 32).
+Named constants for VkImageUsageFlagBits, the ways an image may be used, declared for the uses this project actually asks for: transferSrcBit (VK_IMAGE_USAGE_TRANSFER_SRC_BIT = 1), transferDstBit (VK_IMAGE_USAGE_TRANSFER_DST_BIT = 2), sampledBit (VK_IMAGE_USAGE_SAMPLED_BIT = 4), colorAttachmentBit (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT = 16) and depthStencilAttachmentBit (VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT = 32).
 
 A VkFlagConstants subclass, so nameForFlags: decodes a usage word by reading namedBits; a bit no constant here names is surfaced as raw hex rather than dropped.
 "
@@ -45,9 +45,9 @@ VkImageUsage class >> sampledBit [
 
 { #category : 'constants' }
 VkImageUsage class >> transferDstBit [
-	"VK_IMAGE_USAGE_TRANSFER_DST_BIT — the image may be the destination of a copy."
+	"VK_IMAGE_USAGE_TRANSFER_DST_BIT — the image may be the destination of a copy or a blit."
 
-	^ 16r00000008
+	^ 16r00000002
 ]
 
 { #category : 'constants' }
