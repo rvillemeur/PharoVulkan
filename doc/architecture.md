@@ -232,6 +232,7 @@ the same SPIR-V words whether or not a recording is running.
 | `PVVertexScene` | What every scene of this project shares: the pipeline, the vertex buffer and the lifecycle `destroy` walks |
 | `PVHelloTriangleScene` | End-to-end triangle demo, in a window |
 | `PVOffscreenTarget` | Colour image, optional depth image, render pass and framebuffer of a render with no window, with the readback the tests assert on |
+| `PVPixelRule` | One rule a render must satisfy at one sampled point: the point, the sentence a reader is shown, and the predicate the suite and the comparison view both ask |
 | `PVLetterF` / `PVLetterFFace` | The solid letter F of the orthographic lesson: three rectangles extruded into thirty-two triangles, a colour per face |
 | `PVMat4` | Four-by-four matrix, the projection, translation and rotation the scenes push as a push constant |
 | `PVLetterFShaders` | The vertex and fragment halves the F is drawn with, compiled from Pharo to SPIR-V |

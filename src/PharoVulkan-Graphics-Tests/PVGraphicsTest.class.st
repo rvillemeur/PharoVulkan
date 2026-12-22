@@ -664,6 +664,24 @@ PVGraphicsTest >> testAPipelineForTheLetterFIsAcceptedOnThisMachineAndCarriesIts
 		pass destroy ] ] ensure: [ context destroy ]
 ]
 
+{ #category : 'tests - scenes' }
+PVGraphicsTest >> testAPixelRuleSaysWhereItLooksWhatItExpectsAndWhetherAPixelHoldsIt [
+	"A rule is a sampled point, the sentence a reader is shown and the predicate both the suite
+	 and the comparison view ask of the pixel found there. It answers all three, and it asks the
+	 predicate of the pixel it is given rather than of one it reads itself, so the same rule
+	 serves a render that passes and a control that must fail."
+
+	| rule |
+	rule := PVPixelRule
+		        at: 3 @ 4
+		        saying: 'cleared'
+		        satisfiedBy: [ :pixel | pixel last = 0 ].
+	self assert: rule position equals: 3 @ 4.
+	self assert: rule description equals: 'cleared'.
+	self assert: (rule holdsFor: #( 10 20 30 0 )).
+	self deny: (rule holdsFor: #( 10 20 30 255 ))
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testAProductAppliesItsRightHandFirst [
 	"The order is the one the shader reads: in a * b, b maps the point first. A quarter turn
@@ -1383,9 +1401,9 @@ PVGraphicsTest >> testOffscreenTriangleLeavesTheCornersCleared [
 			self assert: (PVOffscreenTriangleScene isCleared: pixel) ] ]
 ]
 
-{ #category : 'tests' }
+{ #category : 'tests - scenes' }
 PVGraphicsTest >> testOffscreenTrianglePixelRulesAllPassAndChangeNothing [
-	"The comparison view's verdict column is this list of rules, so a rule that fails on a
+	"The comparison view's verdict column asks these same rules, so a rule that failed on a
 	 correct render would show a red picture in the inspector where the suite is green. Reading
 	 the rules must also leave the pixels alone: a view that re-mapped the buffer would be a
 	 view that changes what it inspects."
@@ -1395,11 +1413,11 @@ PVGraphicsTest >> testOffscreenTrianglePixelRulesAllPassAndChangeNothing [
 		before := scene target pixels copy.
 		self deny: scene pixelRules isEmpty.
 		scene pixelRules do: [ :rule |
-			self assert: (rule third value: (scene pixelAt: rule first)) ].
+			self assert: (rule holdsFor: (scene pixelAt: rule position)) ].
 		self assert: scene target pixels equals: before ]
 ]
 
-{ #category : 'tests' }
+{ #category : 'tests - scenes' }
 PVGraphicsTest >> testOffscreenTriangleRulesHoldOnANonSquareTarget [
 	"Every pixel rule of the render holds on a target twice as wide as it is high. The viewport
 	 and the scissor are the two structures whose width and height a square target cannot tell
@@ -1416,8 +1434,9 @@ PVGraphicsTest >> testOffscreenTriangleRulesHoldOnANonSquareTarget [
 			self deny: scene pixelRules isEmpty.
 			scene pixelRules do: [ :rule |
 				self
-					assert: (rule third value: (scene pixelAt: rule first))
-					description: rule second , ' failed at ' , rule first printString ] ]
+					assert: (rule holdsFor: (scene pixelAt: rule position))
+					description:
+						rule description , ' failed at ' , rule position printString ] ]
 ]
 
 { #category : 'tests' }
@@ -1843,8 +1862,8 @@ PVGraphicsTest >> testTheColouredFOffscreenRenderKeepsEveryOneOfItsPixelRulesOnT
 		self deny: scene pixelRules isEmpty.
 		scene pixelRules do: [ :rule |
 			self
-				assert: (rule third value: (scene pixelAt: rule first))
-				description: rule second , ' at ' , rule first printString ].
+				assert: (rule holdsFor: (scene pixelAt: rule position))
+				description: rule description , ' at ' , rule position printString ].
 		self assert: scene target pixels equals: before ]
 ]
 
@@ -2259,6 +2278,26 @@ PVGraphicsTest >> testThePipelineViewOfTheOffscreenTriangleIsLiveOnThisMachineAn
 				 #( 'pipeline' 'layout' ) includes: each key ])
 		equals: (live reject: [ :each |
 				 #( 'pipeline' 'layout' ) includes: each key ])
+]
+
+{ #category : 'tests - scenes' }
+PVGraphicsTest >> testThePixelRuleViewNamesWhereItLooksAndWhereItsPredicateWasWritten [
+	"The rule's own view, built through the presenter builder as the inspector builds it. The
+	 last row names the method the predicate block was written in, which is how a reader of one
+	 rule finds the list it came from — here, this test itself."
+
+	| rule rows |
+	rule := PVPixelRule
+		        at: 7 @ 9
+		        saying: 'cleared'
+		        satisfiedBy: [ :pixel | pixel last = 0 ].
+	rows := (rule inspectorRule: SpPresenter new) items collect: [ :each |
+		        each name -> each value ].
+	self assert: (rows includes: 'point' -> '(7@9)').
+	self assert: (rows includes: 'rule' -> 'cleared').
+	self assert: (rows includes:
+			 'written in'
+			 -> '#testThePixelRuleViewNamesWhereItLooksAndWhereItsPredicateWasWritten')
 ]
 
 { #category : 'tests - scenes' }

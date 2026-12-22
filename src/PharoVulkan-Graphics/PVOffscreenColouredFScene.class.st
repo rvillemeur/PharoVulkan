@@ -172,27 +172,27 @@ PVOffscreenColouredFScene >> initializeCtx: aVkContext extent: aPoint testingDep
 
 { #category : 'inspector' }
 PVOffscreenColouredFScene >> inspectorExpectedVersusMeasured: aBuilder [
-	"Every row reads the kept readback bytes through pixelAt:, and asks the same class-side
-	 predicate the matching test asserts with, so the verdict column cannot disagree with the
-	 suite. Nothing is submitted and no pixel is written, so opening the inspector cannot
+	"Every row reads the kept readback bytes through pixelAt:, and asks the rule itself for the
+	 verdict, so the verdict column cannot disagree with the suite, which asserts the same
+	 rules. Nothing is submitted and no pixel is written, so opening the inspector cannot
 	 change what is inspected."
 
 	<inspectorPresentationOrder: 10 title: 'Expected versus measured'>
 	^ aBuilder newTable
 		  addColumn: (SpStringTableColumn
 				   title: 'Point'
-				   evaluated: [ :rule | rule first printString ]);
+				   evaluated: [ :rule | rule position printString ]);
 		  addColumn: (SpStringTableColumn title: 'R G B A' evaluated: [ :rule |
-					   ((self pixelAt: rule first) collect: [ :channel |
+					   ((self pixelAt: rule position) collect: [ :channel |
 						    channel printString ]) inject: '' into: [ :acc :channel |
 							   acc isEmpty
 								   ifTrue: [ channel ]
 								   ifFalse: [ acc , ' ' , channel ] ] ]);
 		  addColumn: (SpStringTableColumn
 				   title: 'Rule'
-				   evaluated: [ :rule | rule second ]);
+				   evaluated: [ :rule | rule description ]);
 		  addColumn: (SpStringTableColumn title: 'Verdict' evaluated: [ :rule |
-					   (rule third value: (self pixelAt: rule first))
+					   (rule holdsFor: (self pixelAt: rule position))
 						   ifTrue: [ 'pass' ]
 						   ifFalse: [ 'fail' ] ]);
 		  items: self pixelRules;
@@ -291,32 +291,34 @@ PVOffscreenColouredFScene >> pixelCoordinateOfWorldPosition: anArray [
 	^ coordinates first @ coordinates second
 ]
 
-{ #category : 'measuring' }
+{ #category : 'testing' }
 PVOffscreenColouredFScene >> pixelRules [
-	"One entry per sampled point: its coordinates, the rule the render must satisfy there, and
-	 a block that asks that rule of a pixel. The pixel tests assert the same rules through the
-	 same class-side predicates, so a view built from this cannot claim a verdict the suite
-	 would not reach. Every colour expected is read out of the letter, not restated here."
+	"One PVPixelRule per sampled point: where it looks, the rule the render must satisfy there,
+	 and the predicate that asks that rule of a pixel. The pixel tests assert the same rules
+	 through the same class-side predicates, so a view built from this cannot claim a verdict
+	 the suite would not reach. Every colour expected is read out of the letter, not restated
+	 here."
 
 	| rules |
 	rules := OrderedCollection new.
 	self frontFaceProbePositions
 		with: PVLetterF frontColours
-		do: [ :position :colour |
-			rules add: {
-					(self pixelCoordinateOfWorldPosition: position).
-					'the front colour ' , colour printString.
-					[ :pixel | self class isPixel: pixel theColour: colour ] } ].
-	self notchProbePositions do: [ :position |
-		rules add: {
-				(self pixelCoordinateOfWorldPosition: position).
-				'cleared'.
-				[ :pixel | self class isCleared: pixel ] } ].
-	rules add: {
-			(self pixelCoordinateOfWorldPosition: self overlapFrontPosition).
-			'the near face of the column, not the far one'.
-			[ :pixel |
-			self class isPixel: pixel theColour: PVLetterF frontColumnColour ] }.
+		do: [ :probe :colour |
+			rules add: (PVPixelRule
+					 at: (self pixelCoordinateOfWorldPosition: probe)
+					 saying: 'the front colour ' , colour printString
+					 satisfiedBy: [ :pixel |
+					 self class isPixel: pixel theColour: colour ]) ].
+	self notchProbePositions do: [ :probe |
+		rules add: (PVPixelRule
+				 at: (self pixelCoordinateOfWorldPosition: probe)
+				 saying: 'cleared'
+				 satisfiedBy: [ :pixel | self class isCleared: pixel ]) ].
+	rules add: (PVPixelRule
+			 at: (self pixelCoordinateOfWorldPosition: self overlapFrontPosition)
+			 saying: 'the near face of the column, not the far one'
+			 satisfiedBy: [ :pixel |
+			 self class isPixel: pixel theColour: PVLetterF frontColumnColour ]).
 	^ rules asArray
 ]
 

@@ -91,6 +91,21 @@ PVSceneExamples class >> openWindowSwapchain [
 ]
 
 { #category : 'examples' }
+PVSceneExamples class >> pixelRuleOfAClearedCorner [
+	"One click: one rule of the kind an offscreen scene answers from pixelRules — the corner of
+	 the picture must stay cleared. Its view names the point, the sentence and the method the
+	 predicate was written in, which for this one is this example. Pure object memory: no
+	 device, no render."
+
+	<sampleInstance>
+	^ PVPixelRule
+		  at: 0 @ 0
+		  saying: 'cleared'
+		  satisfiedBy: [ :pixel |
+			  PVOffscreenTriangleScene isCleared: pixel ]
+]
+
+{ #category : 'examples' }
 PVSceneExamples class >> renderedColouredFOnThisMachine [
 	"One click: the solid letter F, a colour per face, drawn once into an image of its own on
 	 whatever device this machine offers, with every Vulkan object released before the scene is

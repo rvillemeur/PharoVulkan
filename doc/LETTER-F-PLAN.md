@@ -434,3 +434,57 @@ gives a row to each new class in the graphics table and counts three window exam
 two. `PVDocumentationTest`, which holds every backticked name of that document to the image, passes.
 
 Status: done.
+
+## Design review
+
+Run with the ten units done and the suite green. The production code the letter F touched was read
+for duplication, feature envy, primitive obsession and names that describe the implementation, and
+`run_critics` was run on the same classes. Four points came out of it; the user chose which to run.
+
+### Point 1 — the window lifecycle existed twice. Done.
+
+`PVHelloTriangleScene class >> renderTriangleWith:` and `PVWindowColouredFScene class >>
+turnTheFWith:` were the same twenty lines but for the names of their temporaries: install the
+driver, open the window, build the context, prepare the scene, draw the frames, evaluate the
+caller's block, then four nested `ensure:` blocks releasing everything in reverse order.
+
+The part that is really shared is the window, not the drawing, so `PVVertexScene class >>
+openWindowTitled:extent:during:` now opens the driver, the window and the context, hands the block
+the context and the backend window, and releases all three afterwards. Each scene keeps its own
+documented entry point, and keeps the part that is its own: prepare the scene, draw its frames,
+release it first.
+
+The first attempt pulled the whole lifecycle up and declared `windowTitle`, `exampleFrameCount` and
+`prepare:backendWindow:` as `subclassResponsibility` on `PVVertexScene class`. Renraku was right to
+object: the offscreen scenes inherit that class side and have no window to prepare, so three
+hierarchy-wide hooks appeared that two of the four scenes could never answer. Parameterising the
+shared method instead removed every hook, and critics are clean on the three classes.
+
+### Point 2 — a pixel rule was a three-element array. Done.
+
+Each entry of `pixelRules` was `{ point. sentence. block }`, and every reader indexed it: `rule
+first`, `rule second`, `rule third value:` in two scenes, two inspector views and four tests.
+`PVPixelRule` now holds the three, answers `position`, `description` and `holdsFor:`, and reports
+the selector of the method its predicate was written in, so a reader looking at one rule can find
+the list it came from. The pixel is still passed in rather than read by the rule, which is what
+lets the same rule serve the render that must pass and the depth-off control that must fail.
+
+This one changed tests, which the refactor step normally forbids. It was put to the user as a
+feature change rather than a refactoring, and run with that said out loud: four tests now send
+`holdsFor:` and `position` where they indexed an array.
+
+### Point 3 — the offscreen plumbing exists twice. Not done, deliberately.
+
+`PVOffscreenTriangleScene` and `PVOffscreenColouredFScene` both declare a `target` slot and both
+define `target`, `pixelAt:`, `destroyPresentation` and the class-side `on:extent:`, the last two
+verbatim. Two occurrences are a coincidence, not a rule, and no superclass can hold them without
+changing which axis the hierarchy carries. Left alone until a third offscreen scene appears.
+
+### Point 4 — the hierarchy carries the wrong axis. Deferred to the textured F.
+
+Single inheritance makes the hierarchy carry what is drawn — `PVTriangleScene` — so where it is
+presented is duplicated: the window plumbing between the two window scenes, the offscreen plumbing
+between the two offscreen ones. The inversion is to carry presentation in the hierarchy and make
+the drawn thing a collaborator answering its shaders, its vertex bytes, its vertex count and its
+push constant. The textured F is the third geometry, so it is the occurrence that earns the
+abstraction; doing it now would cost the same work with one less data point.

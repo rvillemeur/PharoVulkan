@@ -164,27 +164,27 @@ PVOffscreenTriangleScene >> initializeCtx: aVkContext extent: aPoint [
 
 { #category : 'inspector' }
 PVOffscreenTriangleScene >> inspectorExpectedVersusMeasured: aBuilder [
-	"Every row reads the kept readback bytes through pixelAt:, and asks the same class-side
-	 predicate the matching test asserts with, so the verdict column cannot disagree with the
-	 suite. Nothing is submitted and no pixel is written, so opening the inspector cannot
+	"Every row reads the kept readback bytes through pixelAt:, and asks the rule itself for the
+	 verdict, so the verdict column cannot disagree with the suite, which asserts the same
+	 rules. Nothing is submitted and no pixel is written, so opening the inspector cannot
 	 change what is inspected."
 
 	<inspectorPresentationOrder: 10 title: 'Expected versus measured'>
 	^ aBuilder newTable
 		  addColumn: (SpStringTableColumn
 				   title: 'Point'
-				   evaluated: [ :rule | rule first printString ]);
+				   evaluated: [ :rule | rule position printString ]);
 		  addColumn: (SpStringTableColumn title: 'R G B A' evaluated: [ :rule |
-					   ((self pixelAt: rule first) collect: [ :channel |
+					   ((self pixelAt: rule position) collect: [ :channel |
 						    channel printString ]) inject: '' into: [ :acc :channel |
-						   acc isEmpty
-							   ifTrue: [ channel ]
-							   ifFalse: [ acc , ' ' , channel ] ] ]);
+							   acc isEmpty
+								   ifTrue: [ channel ]
+								   ifFalse: [ acc , ' ' , channel ] ] ]);
 		  addColumn: (SpStringTableColumn
 				   title: 'Rule'
-				   evaluated: [ :rule | rule second ]);
+				   evaluated: [ :rule | rule description ]);
 		  addColumn: (SpStringTableColumn title: 'Verdict' evaluated: [ :rule |
-					   (rule third value: (self pixelAt: rule first))
+					   (rule holdsFor: (self pixelAt: rule position))
 						   ifTrue: [ 'pass' ]
 						   ifFalse: [ 'fail' ] ]);
 		  items: self pixelRules;
@@ -241,34 +241,35 @@ PVOffscreenTriangleScene >> pixelNearVertex: anIndex [
 	^ self pixelAtPosition: (self probePositionNearVertex: anIndex)
 ]
 
-{ #category : 'measuring' }
+{ #category : 'testing' }
 PVOffscreenTriangleScene >> pixelRules [
-	"One entry per sampled point: its coordinates, the rule the render must satisfy there, and
-	 a block that asks that rule of a pixel. The pixel tests assert the same rules through the
-	 same class-side predicates, so a view built from this cannot claim a verdict the suite
-	 would not reach. The colour expected near a vertex is read out of the vertex data, not
-	 restated here."
+	"One PVPixelRule per sampled point: where it looks, the rule the render must satisfy there,
+	 and the predicate that asks that rule of a pixel. The pixel tests assert the same rules
+	 through the same class-side predicates, so a view built from this cannot claim a verdict
+	 the suite would not reach. The colour expected near a vertex is read out of the vertex
+	 data, not restated here."
 
 	| rules |
 	rules := OrderedCollection new.
 	self cornerCoordinates do: [ :corner |
-		rules add: {
-				corner.
-				'cleared'.
-				[ :pixel | self class isCleared: pixel ] } ].
-	rules add: {
-			(self pixelCoordinateOfPosition: self centroidPosition).
-			'all three vertex colours, none dominant'.
-			[ :pixel | self class isEvenlyMixed: pixel ] }.
+		rules add: (PVPixelRule
+				 at: corner
+				 saying: 'cleared'
+				 satisfiedBy: [ :pixel | self class isCleared: pixel ]) ].
+	rules add: (PVPixelRule
+			 at: (self pixelCoordinateOfPosition: self centroidPosition)
+			 saying: 'all three vertex colours, none dominant'
+			 satisfiedBy: [ :pixel | self class isEvenlyMixed: pixel ]).
 	1 to: self class vertexCount do: [ :vertex |
 		| colour |
 		colour := self class dominantChannelOfColour:
 			          (self vertexColourAt: vertex).
-		rules add: {
-				(self pixelCoordinateOfPosition:
-					 (self probePositionNearVertex: vertex)).
-				'dominated by ' , colour.
-				[ :pixel | (self class dominantChannelOf: pixel) = colour ] } ].
+		rules add: (PVPixelRule
+				 at: (self pixelCoordinateOfPosition:
+						  (self probePositionNearVertex: vertex))
+				 saying: 'dominated by ' , colour
+				 satisfiedBy: [ :pixel |
+				 (self class dominantChannelOf: pixel) = colour ]) ].
 	^ rules asArray
 ]
 
