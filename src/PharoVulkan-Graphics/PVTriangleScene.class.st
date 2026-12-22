@@ -1,7 +1,5 @@
 "
-The part of a hello-triangle scene that does not care where the picture ends up: the context, the render pass it was given, a command pool and buffer, the two shader modules, the graphics pipeline and the vertex buffer. `PVHelloTriangleScene` adds a surface, a swapchain and frame synchronisation and presents to a window; `PVOffscreenTriangleScene` renders into a `PVOffscreenTarget` whose pixels can be asserted.
-
-Subclasses build their own render pass first, because a window needs the swapchain's format and an offscreen target needs the copy-out layout, then send `initializeCtx:renderPass:extent:`. `destroy` releases the drawing objects in reverse creation order and calls `destroyPresentation` first, which is the hook a subclass overrides for whatever it owns in front of them. `lifecycleReport` and the Lifecycle inspector tab reflect over every slot, inherited ones included, so an owned object added later cannot be left out.
+The helpers the tests send about the triangle, kept by name after the scenes were turned round so that what is drawn is a PVDrawing: the class side floatsPerVertex and vertexCount, and on an instance buildVertexData and putFloat:into:at:, all forwarding to PVTriangleDrawing. It is never presented; PVHelloTriangleScene presents the triangle to a window and PVOffscreenTriangleScene renders it into an image.
 "
 Class {
 	#name : 'PVTriangleScene',
@@ -34,27 +32,7 @@ PVTriangleScene >> buildVertexData [
 	^ PVTriangleDrawing new vertexBytes
 ]
 
-{ #category : 'geometry' }
-PVTriangleScene >> centroidPosition [
-	^ self drawing centroidPosition
-]
-
 { #category : 'private' }
 PVTriangleScene >> putFloat: aFloat into: aByteArray at: offset [
 	PVTriangleDrawing new putFloat: aFloat into: aByteArray at: offset
-]
-
-{ #category : 'geometry' }
-PVTriangleScene >> vertexAttributes [
-	^ self drawing vertexAttributes
-]
-
-{ #category : 'geometry' }
-PVTriangleScene >> vertexColourAt: anIndex [
-	^ self drawing vertexColourAt: anIndex
-]
-
-{ #category : 'geometry' }
-PVTriangleScene >> vertexPositionAt: anIndex [
-	^ self drawing vertexPositionAt: anIndex
 ]

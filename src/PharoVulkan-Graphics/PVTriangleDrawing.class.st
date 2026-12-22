@@ -1,3 +1,6 @@
+"
+The hello triangle: three vertices of a two-float position and a three-float colour, red, green and blue, drawn flat with no depth and nothing pushed. Its two modules are built by hand with SpvBuilder in vertexShaderBytes and fragmentShaderBytes; PVGlslTriangleShaders, which the class side shaders answers, declares the layout they read. vertexAttributes decodes the bytes vertexBytes answers, so vertexPositionAt:, vertexColourAt: and centroidPosition cannot drift from what is uploaded.
+"
 Class {
 	#name : 'PVTriangleDrawing',
 	#superclass : 'PVDrawing',

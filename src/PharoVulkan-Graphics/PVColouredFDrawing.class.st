@@ -1,3 +1,6 @@
+"
+The solid letter F, each face in its own colour, drawn from a PVLetterF with the PVLetterFShaders pair. It needs depth, so the nearest face wins each pixel, and recordDrawInto:layout:turn: pushes the matrix of the turn, matrixForTurn:, before the draw that reads it.
+"
 Class {
 	#name : 'PVColouredFDrawing',
 	#superclass : 'PVDrawing',

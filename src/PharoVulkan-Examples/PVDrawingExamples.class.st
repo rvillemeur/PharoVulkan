@@ -1,0 +1,28 @@
+"
+Examples of what the scenes draw, each a PVDrawing: the hello triangle and the coloured letter F. Every one is pure object memory — no device is created and no window opens — so a click costs nothing and frees nothing, and the Drawing tab shows the shader pair, the vertex and byte counts and whether depth is asked for.
+"
+Class {
+	#name : 'PVDrawingExamples',
+	#superclass : 'Object',
+	#category : 'PharoVulkan-Examples-Graphics',
+	#package : 'PharoVulkan-Examples',
+	#tag : 'Graphics'
+}
+
+{ #category : 'examples' }
+PVDrawingExamples class >> colouredF [
+	"One click: the solid letter F, a colour per face, which asks for depth and pushes a matrix.
+	 Pure object memory."
+
+	<sampleInstance>
+	^ PVColouredFDrawing new
+]
+
+{ #category : 'examples' }
+PVDrawingExamples class >> triangle [
+	"One click: the hello triangle, three vertices of a position and a colour, flat. Pure object
+	 memory."
+
+	<sampleInstance>
+	^ PVTriangleDrawing new
+]

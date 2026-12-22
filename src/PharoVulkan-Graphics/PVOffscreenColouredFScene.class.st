@@ -1,19 +1,11 @@
 "
-I draw the solid letter F, each face in its own colour, into an image of my own and read the pixels back, so a test can assert what a person would see without a window being opened.
-
-I own my `PVOffscreenTarget`, which owns the image, the depth image when there is one, the render pass and the framebuffer; everything else — the command pool and buffer, the two shader modules, the pipeline and the vertex buffer — comes from `PVVertexScene`, my superclass. `renderOnce` records the commands the window scene records, the push of the matrix included, so the pixels I read back are the picture the window path paints.
-
+I draw the solid letter F, each face in its own colour, into an image of my own and read the pixels back, so a test can assert what a person would see without a window being opened. I am a `PVOffscreenScene` drawing a `PVColouredFDrawing`, turned by `exampleTurn`.
 `testsDepth` decides whether my target carries a depth attachment at all. With one, the pass tests depth and the nearest face wins a pixel. Without one, the faces land in the order they are recorded, which is the control the depth tests read: at `overlapFrontPosition`, the one point where the turn puts the column's front face straight in front of its back face, the two renders differ, and a depth attachment that was never read would paint the same picture twice.
-
 `pixelRules` is the list both the tests and my inspector view read: a colour at the middle of each front face, the clear colour in each notch of the letter, and the near face's colour at the overlap. Every colour in it is read out of `PVLetterF`, never restated.
 "
 Class {
 	#name : 'PVOffscreenColouredFScene',
-	#superclass : 'PVVertexScene',
-	#instVars : [
-		'target',
-		'testsDepth'
-	],
+	#superclass : 'PVOffscreenScene',
 	#category : 'PharoVulkan-Graphics-Scenes',
 	#package : 'PharoVulkan-Graphics',
 	#tag : 'Scenes'
@@ -63,66 +55,6 @@ PVOffscreenColouredFScene class >> isPixel: aPixel theColour: anArray [
 			  <= self channelTolerance ] ]
 ]
 
-{ #category : 'instance creation' }
-PVOffscreenColouredFScene class >> on: aVkContext extent: aPoint [
-	"The scene the examples and most of the tests want: depth tested, which is what a solid
-	 needs to look like a solid."
-
-	^ self
-		  on: aVkContext
-		  extent: aPoint
-		  testingDepth: true
-]
-
-{ #category : 'instance creation' }
-PVOffscreenColouredFScene class >> on: aVkContext extent: aPoint testingDepth: aBoolean [
-	"A scene rendering into its own image, guarded the way the triangle's constructor is: a
-	 raise part-way through initialisation would strand the Vulkan objects already created on
-	 an instance no caller ever receives. With depth tested the target carries a depth
-	 attachment and the pass tests it; without one the faces land in the order they are
-	 recorded, which is the control the depth tests read."
-
-	| scene |
-	scene := self new.
-	[
-	scene
-		initializeCtx: aVkContext
-		extent: aPoint
-		testingDepth: aBoolean ] ifCurtailed: [ scene destroy ].
-	^ scene
-]
-
-{ #category : 'constants' }
-PVOffscreenColouredFScene class >> unownedSlotNames [
-	"Slots this scene reads but does not clear when it is destroyed. The target's Vulkan
-	 objects are released, but the target itself is kept because the pixels it read back
-	 outlive them, which is what a reader opens. The letter is geometry and the flag a
-	 setting; neither holds anything the device gave out."
-
-	^ super unownedSlotNames , #( #target #testsDepth )
-]
-
-{ #category : 'initialization' }
-PVOffscreenColouredFScene >> depthFormatOn: aVkContext [
-	"The format of the depth attachment, asked of the device so an unsupported one is never
-	 requested, or nil when this scene is the control that tests no depth at all."
-
-	^ testsDepth
-		  ifTrue: [ aVkContext physicalDevice depthAttachmentFormat ]
-		  ifFalse: [ nil ]
-]
-
-{ #category : 'releasing' }
-PVOffscreenColouredFScene >> destroyPresentation [
-	"The target created the render pass the pipeline was built against, so it releases it, and
-	 the inherited slot is cleared first or destroy would reach a pass already destroyed. The
-	 target itself is kept: its Vulkan objects are gone but the pixels it read back survive, so
-	 the comparison view still works on a destroyed scene, which is what the example answers."
-
-	renderPass := nil.
-	target ifNotNil: [ target destroy ]
-]
-
 { #category : 'geometry' }
 PVOffscreenColouredFScene >> frontFaceProbePositions [
 	"One point at the middle of each front face, in the letter's own units: the centre of the
@@ -135,51 +67,6 @@ PVOffscreenColouredFScene >> frontFaceProbePositions [
 			  0.0 } ]
 ]
 
-{ #category : 'initialization' }
-PVOffscreenColouredFScene >> initializeCtx: aVkContext extent: aPoint testingDepth: aBoolean [
-	"The target builds the render pass, because the pass has to end in the layout the copy out
-	 of the image reads from, and it is the target that knows whether there is a depth
-	 attachment to clear. Everything else is the shared construction."
-
-	testsDepth := aBoolean.
-	target := PVOffscreenTarget
-		          on: aVkContext device
-		          extent: aPoint
-		          depthFormat: (self depthFormatOn: aVkContext).
-	self
-		initializeCtx: aVkContext
-		renderPass: target renderPass
-]
-
-{ #category : 'inspector' }
-PVOffscreenColouredFScene >> inspectorExpectedVersusMeasured: aBuilder [
-	"Every row reads the kept readback bytes through pixelAt:, and asks the rule itself for the
-	 verdict, so the verdict column cannot disagree with the suite, which asserts the same
-	 rules. Nothing is submitted and no pixel is written, so opening the inspector cannot
-	 change what is inspected."
-
-	<inspectorPresentationOrder: 10 title: 'Expected versus measured'>
-	^ aBuilder newTable
-		  addColumn: (SpStringTableColumn
-				   title: 'Point'
-				   evaluated: [ :rule | rule position printString ]);
-		  addColumn: (SpStringTableColumn title: 'R G B A' evaluated: [ :rule |
-					   ((self pixelAt: rule position) collect: [ :channel |
-						    channel printString ]) inject: '' into: [ :acc :channel |
-							   acc isEmpty
-								   ifTrue: [ channel ]
-								   ifFalse: [ acc , ' ' , channel ] ] ]);
-		  addColumn: (SpStringTableColumn
-				   title: 'Rule'
-				   evaluated: [ :rule | rule description ]);
-		  addColumn: (SpStringTableColumn title: 'Verdict' evaluated: [ :rule |
-					   (rule holdsFor: (self pixelAt: rule position))
-						   ifTrue: [ 'pass' ]
-						   ifFalse: [ 'fail' ] ]);
-		  items: self pixelRules;
-		  yourself
-]
-
 { #category : 'accessing' }
 PVOffscreenColouredFScene >> letterF [
 	^ self drawing letterF
@@ -189,7 +76,7 @@ PVOffscreenColouredFScene >> letterF [
 PVOffscreenColouredFScene >> matrix [
 	"The matrix this render pushes: the letter turned as far as the gate turns it."
 
-	^ PVLetterF matrixForTurn: self class exampleTurn
+	^ self drawing matrixForTurn: self turn
 ]
 
 { #category : 'geometry' }
@@ -241,11 +128,6 @@ PVOffscreenColouredFScene >> overlapSideways [
 	 is a step across of the thickness times the tangent of the turn."
 
 	^ PVLetterF thickness * self class exampleTurn tan / 2.0
-]
-
-{ #category : 'measuring' }
-PVOffscreenColouredFScene >> pixelAt: aPoint [
-	^ target pixelAtX: aPoint x y: aPoint y
 ]
 
 { #category : 'geometry' }
@@ -303,36 +185,9 @@ PVOffscreenColouredFScene >> pixelRules [
 	^ rules asArray
 ]
 
-{ #category : 'rendering' }
-PVOffscreenColouredFScene >> renderOnce [
-	"Draw the turned solid once and read the pixels back. The block records the same commands,
-	 in the same order, that the window scene records into a swapchain framebuffer, the push of
-	 the matrix included; if the two drift apart the pixel tests stop saying anything about the
-	 window path, which is the only reason they are worth asserting."
-
-	target
-		renderWith: [ :c |
-			c bindGraphicsPipeline: pipeline.
-			c setViewport: target extent.
-			c setScissor: target extent.
-			c
-				pushConstants: self matrix pushConstantBytes
-				layout: pipeline layout.
-			c bindVertexBuffer: vertexBuffer.
-			c draw: self drawing vertexCount ]
-		on: ctx computeQueue
-		pool: commandPool
-]
-
 { #category : 'accessing' }
-PVOffscreenColouredFScene >> target [
-	^ target
-]
+PVOffscreenColouredFScene >> turn [
+	"The angle the gate turns the letter by: far enough that a side face shows."
 
-{ #category : 'accessing' }
-PVOffscreenColouredFScene >> testsDepth [
-	"Whether this render tests depth. A scene answering false is the control the depth tests
-	 compare against, not a scene anybody would look at."
-
-	^ testsDepth
+	^ self class exampleTurn
 ]

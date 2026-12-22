@@ -1,3 +1,6 @@
+"
+Stands in for a VkCommandBuffer where a test asks what a PVDrawing records, with no device: draw: and pushConstants:layout: add their selector and arguments to recorded, in order, and record nothing else.
+"
 Class {
 	#name : 'PVRecordingCommandBufferStub',
 	#superclass : 'Object',

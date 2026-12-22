@@ -448,7 +448,7 @@ PVGraphicsTest >> testABoundedWindowRunStopsAtTheFirstOSClose [
 	self assert: scene framesDrawn equals: 3
 ]
 
-{ #category : 'tests' }
+{ #category : 'tests - drawings' }
 PVGraphicsTest >> testADrawingRecordsItsDrawAndPushesAMatrixOnlyIfItsShadersTakeOne [
 	"The scene binds the pipeline and the vertex buffer; the drawing records the rest. The
 	 triangle's shaders take no pushed bytes, so it records the draw alone; the F's take a
@@ -1994,7 +1994,7 @@ PVGraphicsTest >> testSwapchainViewReportsEveryImageWithoutMutating [
 		description: 'a released scene must report the release, not a swapchain it dropped'
 ]
 
-{ #category : 'tests' }
+{ #category : 'tests - drawings' }
 PVGraphicsTest >> testTheAbstractDrawingLeavesWhatIsDrawnToItsSubclasses [
 	"PVDrawing names what a scene asks of a drawing and answers none of it itself."
 
@@ -2021,7 +2021,7 @@ PVGraphicsTest >> testTheColouredFComparisonViewShowsAPassForEveryRuleAndChanges
 		self assert: scene target pixels equals: before ]
 ]
 
-{ #category : 'tests' }
+{ #category : 'tests - drawings' }
 PVGraphicsTest >> testTheColouredFDrawingStatesTheLetterItsShadersAndDepth [
 	"The coloured F draws the letter's ninety-six vertices with the letter's own shaders, and
 	 a solid needs depth, so it asks for an attachment."
@@ -2088,6 +2088,24 @@ PVGraphicsTest >> testTheCoveragePopulationsAreNotEmpty [
 	self deny: self class graphicsClasses isEmpty.
 	self deny: self class deviceTestMethods isEmpty.
 	self deny: self class projectClasses isEmpty
+]
+
+{ #category : 'tests - drawings' }
+PVGraphicsTest >> testTheDrawingViewShowsWhatADrawingDrawsReadFromTheDrawing [
+	"The Drawing tab of each drawing reads the drawing itself: the shader pair, how many
+	 vertices and bytes it uploads, and whether it asks for depth."
+
+	{ PVTriangleDrawing new. PVColouredFDrawing new } do: [ :drawing |
+		| rows |
+		rows := (drawing inspectorDrawing: SpPresenter new) items collect: [ :each |
+			        each name -> each value ].
+		self
+			assert: rows asArray
+			equals: {
+					('shaders' -> drawing class shaders name).
+					('vertices' -> drawing vertexCount printString).
+					('vertex bytes' -> drawing vertexBytes size printString).
+					('depth' -> drawing usesDepth printString) } ]
 ]
 
 { #category : 'tests - geometry' }
@@ -2304,6 +2322,25 @@ PVGraphicsTest >> testTheNotchesOfTheLetterAreInsideItsBoundsAndNoRectangleOfThe
 			self deny: (rectangle intersects: notch) ] ]
 ]
 
+{ #category : 'tests - scenes' }
+PVGraphicsTest >> testTheOffscreenScenesShareOnePresentationAndNameOnlyWhatTheyDraw [
+	"The offscreen plumbing lives once, in PVOffscreenScene: the target, the pixel read, the
+	 release of the pass and the guarded constructor. Each concrete offscreen scene names its
+	 drawing and keeps only the probes that are its own."
+
+	self assert: PVOffscreenScene superclass equals: PVVertexScene.
+	{ PVOffscreenTriangleScene. PVOffscreenColouredFScene } do: [ :each |
+		self assert: (each inheritsFrom: PVOffscreenScene).
+		#( #pixelAt: #target #destroyPresentation #renderOnce
+		   #inspectorExpectedVersusMeasured: ) do: [ :selector |
+			self deny: (each includesSelector: selector) ].
+		self deny: (each class includesSelector: #on:extent:) ].
+	#( #pixelAt: #target #destroyPresentation #renderOnce #inspectorExpectedVersusMeasured: )
+		do: [ :selector | self assert: (PVOffscreenScene includesSelector: selector) ].
+	self assert: PVOffscreenTriangleScene drawingClass equals: PVTriangleDrawing.
+	self assert: PVOffscreenColouredFScene drawingClass equals: PVColouredFDrawing
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testTheOrthographicMatrixPutsTheNearPlaneAtZeroAndTheFarPlaneAtOne [
 	"Vulkan's clip space holds depth in 0 to 1, where the lesson's WebGL one holds it in -1 to
@@ -2488,26 +2525,29 @@ PVGraphicsTest >> testThePixelRuleViewNamesWhereItLooksAndWhereItsPredicateWasWr
 
 { #category : 'tests - scenes' }
 PVGraphicsTest >> testTheSharedSceneHoldsTheDevicePlumbingAndTheTriangleKeepsItsGeometry [
-	"Where this plan put each half of the triangle scene. Every slot a device object lives in,
-	 and the methods that build, report and release them, belong to PVVertexScene, so a scene
-	 drawing anything else inherits them instead of copying them. What names a triangle stays
-	 with the triangle, and what each scene must answer for itself is left abstract above it."
+	"Where Point 4 put each half of a scene. Every slot a device object lives in, and the
+	 methods that build, report and release them, belong to PVVertexScene; where the scene is
+	 presented belongs to PVWindowScene or PVOffscreenScene; what is drawn belongs to a
+	 PVDrawing. PVTriangleScene is left holding only the helpers the tests send, forwarding to
+	 the triangle's drawing."
 
 	self assert: PVTriangleScene superclass equals: PVVertexScene.
 	#( #ctx #renderPass #commandPool #commandBuffer #vertexShaderModule
-	   #fragmentShaderModule #pipeline #vertexBuffer ) do: [ :each |
+	   #fragmentShaderModule #pipeline #vertexBuffer #drawing ) do: [ :each |
 		self assert: (PVVertexScene instVarNames includes: each) ].
 	self assertEmpty: PVTriangleScene instVarNames.
 	#( #initializeCtx:renderPass: #waitForIdleGpu #destroy #destroyPresentation
 	   #lifecycleReport ) do: [ :each |
 		self assert: (PVVertexScene includesSelector: each) ].
+	{ PVWindowScene. PVOffscreenScene } do: [ :each |
+		self assert: each superclass equals: PVVertexScene ].
 	#( #vertexPositionAt: #vertexColourAt: #centroidPosition ) do: [ :each |
-		self assert: (PVTriangleScene includesSelector: each).
-		self deny: (PVVertexScene includesSelector: each) ].
-	#( #buildVertexData ) do: [ :each |
-		self assert: (PVVertexScene >> each) isSubclassResponsibility ].
-	self
-		assert: (PVVertexScene class >> #vertexDataSize) isSubclassResponsibility
+		self assert: (PVTriangleDrawing includesSelector: each).
+		self deny: (PVVertexScene includesSelector: each).
+		self deny: (PVTriangleScene includesSelector: each) ].
+	self assert: PVTriangleScene drawingClass equals: PVTriangleDrawing.
+	self assert: (PVVertexScene class >> #drawingClass) isSubclassResponsibility.
+	self assert: (PVDrawing >> #vertexBytes) isSubclassResponsibility
 ]
 
 { #category : 'tests - geometry' }
@@ -2720,7 +2760,7 @@ PVGraphicsTest >> testTheSwapchainViewOpensOnASwapchainThatWasNeverCreated [
 	self deny: (names includes: 'image views')
 ]
 
-{ #category : 'tests' }
+{ #category : 'tests - drawings' }
 PVGraphicsTest >> testTheTriangleDrawingStatesItsVerticesItsShadersAndNoDepth [
 	"What a scene asks of what it draws. The triangle is three vertices of two position and
 	 three colour floats, built from the GLSL pair's declared layout, the third one blue at the
@@ -2858,6 +2898,29 @@ PVGraphicsTest >> testTheWindowSceneTurnsTheFOneFullRevolutionOverItsFrames [
 	self
 		assert: (PVWindowColouredFScene turnForFrame: count + 1 ofCount: count)
 		equals: Float twoPi
+]
+
+{ #category : 'tests - scenes' }
+PVGraphicsTest >> testTheWindowScenesShareOnePresentationAndNameOnlyWhatTheyDraw [
+	"The window plumbing lives once, in PVWindowScene: the surface, the swapchain, the frame
+	 cycle, its release and the runs. Each concrete window scene names its drawing and its
+	 title; the turning F adds its turn and its depth image."
+
+	self assert: PVWindowScene superclass equals: PVVertexScene.
+	{ PVHelloTriangleScene. PVWindowColouredFScene } do: [ :each |
+		self assert: (each inheritsFrom: PVWindowScene).
+		#( #renderFrame #initializeCtx:backendWindow: #destroyPresentation #surface #swapchain
+		   #swapchainReport ) do: [ :selector |
+			self deny: (each includesSelector: selector) ].
+		#( #prepare:backendWindow: #exampleExtent #exampleFrameCount ) do: [ :selector |
+			self deny: (each class includesSelector: selector) ] ].
+	#( #renderFrame #initializeCtx:backendWindow: #destroyPresentation #surface #swapchain
+	   #swapchainReport #inspectorSwapchain: #framesDrawn ) do: [ :selector |
+		self assert: (PVWindowScene includesSelector: selector) ].
+	self assert: PVHelloTriangleScene drawingClass equals: PVTriangleDrawing.
+	self assert: PVWindowColouredFScene drawingClass equals: PVColouredFDrawing.
+	self deny: (PVHelloTriangleScene allInstVarNames includes: #depthImage).
+	self assert: (PVWindowColouredFScene instVarNames includes: #depthImage)
 ]
 
 { #category : 'tests' }

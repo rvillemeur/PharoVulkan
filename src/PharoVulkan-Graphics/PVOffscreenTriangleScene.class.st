@@ -1,14 +1,10 @@
 "
-The hello triangle rendered into a `PVOffscreenTarget` instead of a window, so the picture can be asserted pixel by pixel. It drives the same construction `PVHelloTriangleScene` drives — the same shaders, vertex data, pipeline and draw sequence, inherited from `PVTriangleScene` — because a separate offscreen copy of that setup would prove only that the copy works.
-
-Build one with `on:extent:`, send `renderOnce`, then ask `pixelAtX:y:`. The target owns the render pass the pipeline is built against, so `destroyPresentation` releases the target and leaves the inherited render pass slot alone.
+The hello triangle rendered into a `PVOffscreenTarget` instead of a window, so the picture can be asserted pixel by pixel: a `PVOffscreenScene` drawing a `PVTriangleDrawing`, with the same shaders, vertex data, pipeline and draw sequence as `PVHelloTriangleScene`, because a separate offscreen copy of that setup would prove only that the copy works.
+Build one with `on:extent:`, send `renderOnce`, then ask `pixelAtX:y:`. `pixelRules` holds the picture to a dominant channel near each vertex, an even mix at the centroid, the clear colour in the corners and opacity everywhere.
 "
 Class {
 	#name : 'PVOffscreenTriangleScene',
-	#superclass : 'PVTriangleScene',
-	#instVars : [
-		'target'
-	],
+	#superclass : 'PVOffscreenScene',
 	#category : 'PharoVulkan-Graphics-Scenes',
 	#package : 'PharoVulkan-Graphics',
 	#tag : 'Scenes'
@@ -46,6 +42,11 @@ PVOffscreenTriangleScene class >> dominantChannelOfColour: aColour [
 		  ifFalse: [ nil ]
 ]
 
+{ #category : 'hooks' }
+PVOffscreenTriangleScene class >> drawingClass [
+	^ PVTriangleDrawing
+]
+
 { #category : 'constants' }
 PVOffscreenTriangleScene class >> exampleExtent [
 	"Big enough that a probe a quarter of the way in from a vertex lands two pixels clear of
@@ -73,19 +74,6 @@ PVOffscreenTriangleScene class >> mixedChannelFloor [
 	^ 32
 ]
 
-{ #category : 'instance creation' }
-PVOffscreenTriangleScene class >> on: aVkContext extent: aPoint [
-	"Answer a prepared scene, guarded the way prepare:backendWindow: is: a raise part-way
-	 through initialisation would strand the Vulkan objects already created on an instance no
-	 caller ever receives."
-
-	| scene |
-	scene := self new.
-	[ scene initializeCtx: aVkContext extent: aPoint ] ifCurtailed: [
-		scene destroy ].
-	^ scene
-]
-
 { #category : 'constants' }
 PVOffscreenTriangleScene class >> vertexProbeFraction [
 	"How far from a vertex towards the centroid to probe. The vertex's own pixel lies on the
@@ -99,6 +87,11 @@ PVOffscreenTriangleScene class >> vertexProbeFraction [
 { #category : 'measuring' }
 PVOffscreenTriangleScene >> centroidPixel [
 	^ self pixelAtPosition: self centroidPosition
+]
+
+{ #category : 'geometry' }
+PVOffscreenTriangleScene >> centroidPosition [
+	^ self drawing centroidPosition
 ]
 
 { #category : 'geometry' }
@@ -131,17 +124,6 @@ PVOffscreenTriangleScene >> coveredPixelCoordinates [
 	^ found asArray
 ]
 
-{ #category : 'releasing' }
-PVOffscreenTriangleScene >> destroyPresentation [
-	"The target created the render pass the pipeline was built against, so it releases it, and
-	 the inherited slot is cleared first or destroy would reach a pass already destroyed. The
-	 target itself is kept: its Vulkan objects are gone but the pixels it read back survive, so
-	 the comparison view still works on a destroyed scene, which is what the example answers."
-
-	renderPass := nil.
-	target ifNotNil: [ target destroy ]
-]
-
 { #category : 'measuring' }
 PVOffscreenTriangleScene >> dominantChannelNearVertex: anIndex [
 	"Which of the three colours the render actually shows near one vertex. Compare it with the
@@ -149,46 +131,6 @@ PVOffscreenTriangleScene >> dominantChannelNearVertex: anIndex [
 	 the data asks for."
 
 	^ self class dominantChannelOf: (self pixelNearVertex: anIndex)
-]
-
-{ #category : 'initialization' }
-PVOffscreenTriangleScene >> initializeCtx: aVkContext extent: aPoint [
-	"The target builds the render pass, because the pass has to end in the layout the copy
-	 out of the image reads from. Everything else is the shared construction."
-
-	target := PVOffscreenTarget on: aVkContext device extent: aPoint.
-	self
-		initializeCtx: aVkContext
-		renderPass: target renderPass
-]
-
-{ #category : 'inspector' }
-PVOffscreenTriangleScene >> inspectorExpectedVersusMeasured: aBuilder [
-	"Every row reads the kept readback bytes through pixelAt:, and asks the rule itself for the
-	 verdict, so the verdict column cannot disagree with the suite, which asserts the same
-	 rules. Nothing is submitted and no pixel is written, so opening the inspector cannot
-	 change what is inspected."
-
-	<inspectorPresentationOrder: 10 title: 'Expected versus measured'>
-	^ aBuilder newTable
-		  addColumn: (SpStringTableColumn
-				   title: 'Point'
-				   evaluated: [ :rule | rule position printString ]);
-		  addColumn: (SpStringTableColumn title: 'R G B A' evaluated: [ :rule |
-					   ((self pixelAt: rule position) collect: [ :channel |
-						    channel printString ]) inject: '' into: [ :acc :channel |
-							   acc isEmpty
-								   ifTrue: [ channel ]
-								   ifFalse: [ acc , ' ' , channel ] ] ]);
-		  addColumn: (SpStringTableColumn
-				   title: 'Rule'
-				   evaluated: [ :rule | rule description ]);
-		  addColumn: (SpStringTableColumn title: 'Verdict' evaluated: [ :rule |
-					   (rule holdsFor: (self pixelAt: rule position))
-						   ifTrue: [ 'pass' ]
-						   ifFalse: [ 'fail' ] ]);
-		  items: self pixelRules;
-		  yourself
 ]
 
 { #category : 'measuring' }
@@ -201,11 +143,6 @@ PVOffscreenTriangleScene >> nonOpaquePixelCoordinates [
 	self pixelsDo: [ :pixel :coordinate |
 		(self class isOpaque: pixel) ifFalse: [ found add: coordinate ] ].
 	^ found asArray
-]
-
-{ #category : 'measuring' }
-PVOffscreenTriangleScene >> pixelAt: aPoint [
-	^ self pixelAtX: aPoint x y: aPoint y
 ]
 
 { #category : 'geometry' }
@@ -260,7 +197,7 @@ PVOffscreenTriangleScene >> pixelRules [
 			 at: (self pixelCoordinateOfPosition: self centroidPosition)
 			 saying: 'all three vertex colours, none dominant'
 			 satisfiedBy: [ :pixel | self class isEvenlyMixed: pixel ]).
-	1 to: self class vertexCount do: [ :vertex |
+	1 to: self drawing vertexCount do: [ :vertex |
 		| colour |
 		colour := self class dominantChannelOfColour:
 			          (self vertexColourAt: vertex).
@@ -297,25 +234,12 @@ PVOffscreenTriangleScene >> probePositionNearVertex: anIndex [
 		  (vertex at: axis) + (((centroid at: axis) - (vertex at: axis)) * fraction) ]
 ]
 
-{ #category : 'rendering' }
-PVOffscreenTriangleScene >> renderOnce [
-	"Draw the triangle once and read the pixels back. The block records the same five
-	 commands, in the same order, that PVHelloTriangleScene >> renderFrame records into a
-	 swapchain framebuffer; if the two drift apart the pixel tests stop saying anything about
-	 the window path, which is the only reason they are worth asserting."
-
-	target
-		renderWith: [ :c |
-			c bindGraphicsPipeline: pipeline.
-			c setViewport: target extent.
-			c setScissor: target extent.
-			c bindVertexBuffer: vertexBuffer.
-			c draw: 3 ]
-		on: ctx computeQueue
-		pool: commandPool
+{ #category : 'geometry' }
+PVOffscreenTriangleScene >> vertexColourAt: anIndex [
+	^ self drawing vertexColourAt: anIndex
 ]
 
-{ #category : 'accessing' }
-PVOffscreenTriangleScene >> target [
-	^ target
+{ #category : 'geometry' }
+PVOffscreenTriangleScene >> vertexPositionAt: anIndex [
+	^ self drawing vertexPositionAt: anIndex
 ]

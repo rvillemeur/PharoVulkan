@@ -1,3 +1,6 @@
+"
+What a scene draws, apart from where the picture ends up. A drawing answers the shader pair its pipeline is built from (class side shaders), the size of its vertex data (class side vertexDataSize), the SPIR-V of its two modules (vertexShaderBytes, fragmentShaderBytes), the bytes its vertex buffer is filled with (vertexBytes) and how many vertices it draws (vertexCount). usesDepth says whether the scene presenting it needs a depth attachment, and recordDrawInto:layout:turn: records the draw with whatever the drawing pushes first. A drawing holds no device object, so a scene never destroys it.
+"
 Class {
 	#name : 'PVDrawing',
 	#superclass : 'Object',
@@ -28,12 +31,38 @@ PVDrawing class >> vertexDataSize [
 	^ self subclassResponsibility
 ]
 
+{ #category : 'reporting' }
+PVDrawing >> drawingReport [
+	"Name and value pairs for what this drawing draws, each read from the drawing itself so the
+	 view cannot name a count the scene would not upload."
+
+	^ {
+		  ('shaders' -> self class shaders name).
+		  ('vertices' -> self vertexCount printString).
+		  ('vertex bytes' -> self vertexBytes size printString).
+		  ('depth' -> self usesDepth printString) }
+]
+
 { #category : 'shaders' }
 PVDrawing >> fragmentShaderBytes [
 	"The fragment module's SPIR-V: the pair's own, compiled from this project's DSL. A
 	 drawing whose module is built by hand overrides this."
 
 	^ self class shaders fragmentShaderBytes
+]
+
+{ #category : 'inspector' }
+PVDrawing >> inspectorDrawing: aBuilder [
+	"What this drawing draws, read through drawingReport. It builds the vertex bytes to count
+	 them and changes nothing."
+
+	<inspectorPresentationOrder: 10 title: 'Drawing'>
+	^ PVFactRow
+		  tableOf: (self drawingReport collect: [ :each |
+				   PVFactRow name: each key value: each value ])
+		  nameColumn: 'Property'
+		  valueColumn: 'Value'
+		  in: aBuilder
 ]
 
 { #category : 'recording' }

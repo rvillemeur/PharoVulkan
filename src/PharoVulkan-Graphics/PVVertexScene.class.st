@@ -1,15 +1,6 @@
 "
-The device plumbing every scene of this project draws a vertex buffer through, and nothing of what
-it draws. A scene owns a context, a render pass, a command pool and its one buffer, two shader
-modules, a graphics pipeline and a vertex buffer; initializeCtx:renderPass:extent: builds all of
-them in that order, destroy gives them back in the reverse one, and lifecycleReport says which are
-live, which the inspector view shows. Three hooks say what is drawn: the class side's shaders
-answers the shader pair the pipeline reads its vertex layout and its pushed byte count from,
-buildVertexShader and buildFragmentShader answer the two modules' bytes — the pair's own by
-default, which a scene with a hand-built module overrides — and buildVertexData answers the bytes
-the vertex buffer is filled with, sized by the class side's vertexDataSize. The caller builds the
-render pass, because a window needs the swapchain's format and an offscreen target needs the
-copy-out layout, which is why the pass is passed in rather than made here.
+The device plumbing every scene of this project draws a vertex buffer through, and nothing of what it draws or where it is presented. A scene owns a context, a render pass, a command pool and its one buffer, two shader modules, a graphics pipeline and a vertex buffer; initializeCtx:renderPass: builds all of them in that order, destroy gives them back in the reverse one, and lifecycleReport says which are live, which the inspector view shows.
+What is drawn is a PVDrawing of the class the class side drawingClass names, made on first use by drawing. The class side shaders and vertexDataSize are the drawing's, and the hooks buildVertexShader, buildFragmentShader and buildVertexData answer the drawing's bytes, which a scene with a module built some other way overrides. Where the picture ends up is a subclass's: PVWindowScene presents to a window, PVOffscreenScene renders into an image. The caller builds the render pass, because a window needs the swapchain's format and an offscreen target needs the copy-out layout.
 "
 Class {
 	#name : 'PVVertexScene',
