@@ -1153,6 +1153,34 @@ PVGraphicsTest >> testEveryGraphicsClassIsExercisedOnADeviceOrSaysWhyNot [
 		hasSameElements: #(  )
 ]
 
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testEveryTexturedVertexCarriesItsPositionAndACornerOfTheWholeTexture [
+	"Each face maps to the whole texture, so the six vertices of a face carry the four corners of
+	 the unit square, in the order of its two triangles, after the same positions the coloured
+	 letter uploads."
+
+	| letter textured coloured firstFace |
+	letter := PVLetterF new.
+	textured := letter texturedVertexFloats.
+	coloured := letter vertexFloats.
+	self
+		assert: textured size
+		equals: letter vertexCount * PVLetterF texturedFloatsPerVertex.
+	firstFace := (1 to: 6) collect: [ :vertex |
+		             | start |
+		             start := vertex - 1 * PVLetterF texturedFloatsPerVertex.
+		             self
+			             assert: (textured copyFrom: start + 1 to: start + 3)
+			             equals:
+				             (coloured
+					              copyFrom: vertex - 1 * PVLetterF floatsPerVertex + 1
+					              to: vertex - 1 * PVLetterF floatsPerVertex + 3).
+		             textured copyFrom: start + 4 to: start + 5 ].
+	self
+		assert: firstFace
+		equals: #( #( 0.0 0.0 ) #( 1.0 0.0 ) #( 1.0 1.0 ) #( 0.0 0.0 ) #( 1.0 1.0 ) #( 0.0 1.0 ) )
+]
+
 { #category : 'tests' }
 PVGraphicsTest >> testEveryWindowFrameEndsTheRenderPassItBegins [
 	"A window frame records its pass and submits it in the same method, so that method must close
@@ -2854,6 +2882,46 @@ PVGraphicsTest >> testTheTextureViewsStateTheCheckerAndShowItReadFromTheTexture 
 	self assert: form extent equals: PVCheckerTexture extent.
 	self assert: ((form colorAt: 40 @ 3) red * 255) rounded equals: 200.
 	self assert: ((form colorAt: 3 @ 3) green * 255) rounded equals: 230
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedDrawingUploadsFiveFloatsAVertexAndDrawsWithTheTexturedPair [
+	| drawing |
+	drawing := PVTexturedFDrawing new.
+	self assert: PVTexturedFDrawing shaders equals: PVTexturedFShaders.
+	self
+		assert: drawing vertexBytes size
+		equals: PVTexturedFDrawing vertexDataSize.
+	self
+		assert: PVTexturedFDrawing vertexDataSize
+		equals: drawing vertexCount * PVLetterF texturedFloatsPerVertex
+			* PVDrawing bytesPerFloat.
+	self
+		assert: (Float fromIEEE32Bit:
+				 (drawing vertexBytes
+					  unsignedLongAt: 4 * PVDrawing bytesPerFloat + 1
+					  bigEndian: false))
+		equals: 0.0.
+	self assert: drawing usesDepth
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedPairReadsAPositionAndATextureCoordinateAndSamplesOneTexture [
+	| rows |
+	self assert: PVTexturedFShaders positionComponents equals: 3.
+	self assert: PVTexturedFShaders textureCoordinateComponents equals: 2.
+	self
+		assert: PVTexturedFShaders colourComponents
+		equals: PVTexturedFShaders textureCoordinateComponents.
+	self
+		assert: PVTexturedFShaders pushConstantByteCount
+		equals: PVMat4 byteCount.
+	rows := (PVTexturedFShaders shaderRows collect: [ :each |
+		         each name -> each value ]) asDictionary.
+	self assert: (rows at: 'Vertex inputs') equals: '2'.
+	self assert: (rows at: 'Vertex outputs') equals: '2'.
+	self assert: (rows at: 'Fragment inputs') equals: '1'.
+	self assert: (rows at: 'Sampled textures') equals: '1'
 ]
 
 { #category : 'tests - drawings' }

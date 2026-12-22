@@ -28,6 +28,16 @@ PVDrawingExamples class >> colouredF [
 ]
 
 { #category : 'examples' }
+PVDrawingExamples class >> texturedF [
+	"One click: the solid letter F with a checkerboard on every face, which asks for depth,
+	 pushes a matrix and reads five floats a vertex. Pure object memory; the Shaders tab of its
+	 pair compiles both halves."
+
+	<sampleInstance>
+	^ PVTexturedFDrawing new
+]
+
+{ #category : 'examples' }
 PVDrawingExamples class >> triangle [
 	"One click: the hello triangle, three vertices of a position and a colour, flat. Pure object
 	 memory."

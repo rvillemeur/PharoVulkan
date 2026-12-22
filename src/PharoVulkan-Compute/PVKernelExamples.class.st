@@ -514,6 +514,22 @@ PVKernelExamples >> texturedFFragment: uv checker: checker [
 	out0 := checker sampleAt: uv
 ]
 
+{ #category : 'shaders' }
+PVKernelExamples >> texturedFVertex: position uv: uv mvp: mvp [
+	"The vertex half of the textured letter F: the position is placed by the matrix the frame
+	 pushed, and the point of the texture the corner falls on is handed to the fragment half,
+	 which the rasteriser interpolates across the face."
+
+	<gpuVertex>
+	<param: #vec3 named: #position>
+	<param: #vec2 named: #uv>
+	<pushConstant: #mat4 named: #mvp>
+	<output: #vec4 named: #glPosition builtin: #position>
+	<output: #vec2 named: #textureCoordinate location: 0>
+	out0 := mvp * (position x , position y , position z , 1.0).
+	out1 := uv
+]
+
 { #category : 'examples - compute' }
 PVKernelExamples >> tiledMatmulF16: wi a: a b: b out: output tileA: tileA tileB: tileB [
 	"The half precision twin of tiledMatmulF32:a:b:out:tileA:tileB:. The tiles hold halves, so

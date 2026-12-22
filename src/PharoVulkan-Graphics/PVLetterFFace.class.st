@@ -22,6 +22,16 @@ PVLetterFFace class >> cornerCount [
 	^ 4
 ]
 
+{ #category : 'constants' }
+PVLetterFFace class >> cornerTextureCoordinates [
+	"Where each corner, in winding order, falls on the texture: every face maps to the whole of
+	 it. A front face is wound the other way round from a side, which turns its picture by a
+	 quarter and mirrors it; the checkerboard is the same picture under that, so one table
+	 serves every face."
+
+	^ #( #( 0.0 0.0 ) #( 1.0 0.0 ) #( 1.0 1.0 ) #( 0.0 1.0 ) )
+]
+
 { #category : 'instance creation' }
 PVLetterFFace class >> corners: anArrayOfCorners colour: anArrayOfChannels [
 	"anArrayOfCorners holds four points, each an array of three numbers, wound so that the
@@ -151,6 +161,18 @@ PVLetterFFace >> setCorners: anArrayOfCorners colour: anArrayOfChannels [
 		           each collect: [ :coordinate | coordinate asFloat ] ].
 	colour := anArrayOfChannels collect: [ :each |
 		          each / self class fullChannel ]
+]
+
+{ #category : 'geometry' }
+PVLetterFFace >> texturedVertexFloats [
+	"The floats one face contributes to the textured vertex buffer: six vertices, each a
+	 position and the point of the texture its corner falls on."
+
+	^ Array streamContents: [ :stream |
+		  self class triangleCornerIndices do: [ :index |
+			  stream nextPutAll: (corners at: index).
+			  stream nextPutAll:
+				  (self class cornerTextureCoordinates at: index) ] ]
 ]
 
 { #category : 'geometry' }

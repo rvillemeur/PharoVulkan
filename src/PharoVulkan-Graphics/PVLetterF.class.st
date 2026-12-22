@@ -273,6 +273,22 @@ PVLetterF class >> tenthSideColour [
 	^ #( 100 200 180 )
 ]
 
+{ #category : 'constants' }
+PVLetterF class >> texturedFloatsPerVertex [
+	"Three floats of position and two of texture coordinate, which is what the textured pair
+	 reads."
+
+	^ PVTexturedFShaders positionComponents
+	  + PVTexturedFShaders textureCoordinateComponents
+]
+
+{ #category : 'constants' }
+PVLetterF class >> texturedVertexByteCount [
+	"How many bytes the textured solid's vertices take in a vertex buffer."
+
+	^ self new vertexCount * self texturedFloatsPerVertex * PVMat4 bytesPerElement
+]
+
 { #category : 'constants - outline' }
 PVLetterF class >> thickness [
 	"How far the flat letter is extruded along z, in the same units as its outline."
@@ -321,6 +337,21 @@ PVLetterF >> backFaces [
 					  (self cornerAt: rectangle corner z: self class thickness).
 					  (self cornerAt: rectangle bottomLeft z: self class thickness) }
 			  colour: (self class backColours at: index) ]
+]
+
+{ #category : 'private' }
+PVLetterF >> bytesOfFloats: someFloats [
+	"A float run as a vertex buffer is filled with it: four bytes a float, little endian,
+	 which is the order every Vulkan implementation this project runs on reads."
+
+	| bytes |
+	bytes := ByteArray new: someFloats size * PVMat4 bytesPerElement.
+	someFloats doWithIndex: [ :each :index |
+		bytes
+			unsignedLongAt: index - 1 * PVMat4 bytesPerElement + 1
+			put: each asIEEE32BitWord
+			bigEndian: false ].
+	^ bytes
 ]
 
 { #category : 'private' }
@@ -462,6 +493,22 @@ PVLetterF >> solidRows [
 					   printString) }
 ]
 
+{ #category : 'geometry' }
+PVLetterF >> texturedVertexBytes [
+	"The textured float run as a vertex buffer is filled with it."
+
+	^ self bytesOfFloats: self texturedVertexFloats
+]
+
+{ #category : 'geometry' }
+PVLetterF >> texturedVertexFloats [
+	"The textured vertex buffer as floats: every face's six vertices, each a position and a
+	 texture coordinate."
+
+	^ Array streamContents: [ :stream |
+		  self faces do: [ :each | stream nextPutAll: each texturedVertexFloats ] ]
+]
+
 { #category : 'accessing' }
 PVLetterF >> triangleCount [
 	"How many triangles the solid is drawn as, read from the vertex count rather than counted
@@ -472,19 +519,10 @@ PVLetterF >> triangleCount [
 
 { #category : 'geometry' }
 PVLetterF >> vertexBytes [
-	"The float run as a vertex buffer is filled with it: four bytes a float, little endian,
-	 which is the order every Vulkan implementation this project runs on reads. The run is
-	 written once here rather than by each scene that uploads it."
+	"The coloured float run as a vertex buffer is filled with it, written once here rather than
+	 by each scene that uploads it."
 
-	| floats bytes |
-	floats := self vertexFloats.
-	bytes := ByteArray new: floats size * PVMat4 bytesPerElement.
-	floats doWithIndex: [ :each :index |
-		bytes
-			unsignedLongAt: index - 1 * PVMat4 bytesPerElement + 1
-			put: each asIEEE32BitWord
-			bigEndian: false ].
-	^ bytes
+	^ self bytesOfFloats: self vertexFloats
 ]
 
 { #category : 'accessing' }
