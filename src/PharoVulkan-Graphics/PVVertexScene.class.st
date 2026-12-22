@@ -84,6 +84,35 @@ PVVertexScene class >> opaqueAlpha [
 	^ self fullChannel
 ]
 
+{ #category : 'presenting' }
+PVVertexScene class >> openWindowTitled: aString extent: aPoint during: aBlock [
+	"Install the Vulkan driver, open a window of that title and extent, build a graphics
+	 context for the extensions this window needs, and evaluate the block with the context and
+	 the backend window. Answer whatever the block answered, once the teardown has run. Every
+	 acquired resource is released by its own ensure: in reverse order of creation: context,
+	 then window, then the driver, after whatever the block itself released. A raise or a user
+	 interrupt inside the block must not leave a live VkInstance, an SDL window still
+	 registered with the driver, or the driver itself swapped out — with the validation layers
+	 off, that state resurfaces as a segfault on the next run."
+
+	| attributes |
+	attributes := PVWindowAttributes newVulkan.
+	attributes
+		title: aString;
+		extent: aPoint;
+		windowCentered: true.
+	^ PVVulkanDriver installDuring: [
+		  | window |
+		  window := OSWindow createWithAttributes: attributes.
+		  [
+		  | backendWindow context |
+		  backendWindow := window backendWindow.
+		  context := VkContext graphicsContextForExtensions:
+			             backendWindow requiredInstanceExtensions.
+		  [ aBlock value: context value: backendWindow ] ensure: [
+			  context destroy ] ] ensure: [ window destroy ] ]
+]
+
 { #category : 'constants' }
 PVVertexScene class >> releasedLabel [
 	^ 'released'

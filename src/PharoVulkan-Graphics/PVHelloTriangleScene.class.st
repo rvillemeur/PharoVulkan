@@ -124,36 +124,25 @@ PVHelloTriangleScene class >> renderTriangle [
 	^ self renderTriangleWith: [ :scene | scene ]
 ]
 
-{ #category : 'examples' }
+{ #category : 'presenting' }
 PVHelloTriangleScene class >> renderTriangleWith: aBlock [
-	"The window lifecycle of renderTriangle, with one hook: the block is evaluated with the live
-	 scene after the frames are drawn and before anything is released, and whatever it answers is
-	 answered here once the teardown has run. renderTriangle is this method with the identity
-	 block, and the examples that hand back one object of the chain — the surface, the swapchain —
-	 send this, so no example holds a second copy of the lifecycle. Every acquired resource is
-	 still released by its own ensure: block in reverse order of creation: scene, then context,
-	 then window, then the OSWindow driver. A raise or a user interrupt mid-loop must not leave a
-	 live VkInstance, an SDL window still registered with the driver, or the driver itself swapped
-	 out — with the validation layers off, that state resurfaces as a segfault on the next run."
+	"The window lifecycle of renderTriangle, with one hook: the block is evaluated with the
+	 live scene after the frames are drawn and before anything is released, and whatever it
+	 answers is answered here once the teardown has run. renderTriangle is this method with the
+	 identity block, and the examples that hand back one object of the chain — the surface, the
+	 swapchain — send this, so no example holds a second copy of the lifecycle. The window, the
+	 context and the driver are the superclass's to open and release; the scene is this
+	 method's, and its own ensure: releases it first."
 
-	| attrs |
-	attrs := PVWindowAttributes newVulkan.
-	attrs
-		title: self windowTitle;
-		extent: self exampleExtent;
-		windowCentered: true.
-	^ PVVulkanDriver installDuring: [
-		  | win |
-		  win := OSWindow createWithAttributes: attrs.
-		  [ | backendWin ctx |
-		  backendWin := win backendWindow.
-		  ctx := VkContext graphicsContextForExtensions:
-			         backendWin requiredInstanceExtensions.
-		  [ | scene |
-		  scene := self prepare: ctx backendWindow: backendWin.
-		  [ 1 to: self exampleFrameCount do: [ :i | scene renderFrame ].
-		  aBlock value: scene ] ensure: [ scene destroy ] ] ensure: [ ctx destroy ] ]
-			  ensure: [ win destroy ] ]
+	^ self
+		  openWindowTitled: self windowTitle
+		  extent: self exampleExtent
+		  during: [ :context :backendWindow |
+			  | scene |
+			  scene := self prepare: context backendWindow: backendWindow.
+			  [
+			  1 to: self exampleFrameCount do: [ :frame | scene renderFrame ].
+			  aBlock value: scene ] ensure: [ scene destroy ] ]
 ]
 
 { #category : 'reporting' }

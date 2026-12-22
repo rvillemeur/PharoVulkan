@@ -81,37 +81,22 @@ PVWindowColouredFScene class >> turnTheF [
 	^ self turnTheFWith: [ :scene | scene ]
 ]
 
-{ #category : 'running' }
+{ #category : 'presenting' }
 PVWindowColouredFScene class >> turnTheFWith: aBlock [
 	"Open a window, draw exampleFrameCount frames of one revolution, evaluate the block with
 	 the live scene before anything is released, and answer whatever it answered once the
-	 teardown has run. Every acquired resource is released by its own ensure: in reverse order
-	 of creation: scene, then context, then window, then the OSWindow driver. A raise or a user
-	 interrupt mid-loop must not leave a live VkInstance, an SDL window still registered with
-	 the driver, or the driver itself swapped out — with the validation layers off, that state
-	 resurfaces as a segfault on the next run."
+	 teardown has run. The window, the context and the driver are the superclass's to open and
+	 release; the scene is this method's, and its own ensure: releases it first."
 
-	| attributes |
-	attributes := PVWindowAttributes newVulkan.
-	attributes
-		title: self windowTitle;
-		extent: self exampleExtent;
-		windowCentered: true.
-	^ PVVulkanDriver installDuring: [
-		  | window |
-		  window := OSWindow createWithAttributes: attributes.
-		  [
-		  | backendWindow context |
-		  backendWindow := window backendWindow.
-		  context := VkContext graphicsContextForExtensions:
-			             backendWindow requiredInstanceExtensions.
-		  [
-		  | scene |
-		  scene := self prepare: context backendWindow: backendWindow.
-		  [
-		  1 to: self exampleFrameCount do: [ :frame | scene renderFrame ].
-		  aBlock value: scene ] ensure: [ scene destroy ] ] ensure: [
-			  context destroy ] ] ensure: [ window destroy ] ]
+	^ self
+		  openWindowTitled: self windowTitle
+		  extent: self exampleExtent
+		  during: [ :context :backendWindow |
+			  | scene |
+			  scene := self prepare: context backendWindow: backendWindow.
+			  [
+			  1 to: self exampleFrameCount do: [ :frame | scene renderFrame ].
+			  aBlock value: scene ] ensure: [ scene destroy ] ]
 ]
 
 { #category : 'constants' }
