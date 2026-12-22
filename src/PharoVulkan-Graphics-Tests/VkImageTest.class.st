@@ -530,6 +530,27 @@ VkImageTest >> testTheBarrierOfATransitionNamesBothLayoutsAndTheImage [
 ]
 
 { #category : 'tests - mip levels' }
+VkImageTest >> testTheImageViewNamesHowManyLevelsTheImageHasAndTheLargestChainItsExtentAllows [
+	"The Image tab says how many levels were made and how many a full chain would have, so a
+	 texture that fell back to one level shows it beside what it could have had."
+
+	| context image rows |
+	context := VkContext offscreenGraphicsContext.
+	[
+	image := VkImage
+		         on: context device
+		         format: VkFormat r8g8b8a8Unorm
+		         extent: 256 @ 64
+		         usage: VkImageUsage sampledBit
+		         levels: 1.
+	rows := image attributeRows.
+	self assert: (rows detect: [ :each | each key = 'Mip levels' ]) value equals: '1'.
+	self assert: (rows detect: [ :each | each key = 'Mip levels of a full chain' ]) value equals: '9' ] ensure: [
+		image ifNotNil: [ image destroy ].
+		context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
 VkImageTest >> testTheMipChainBlitsEachLevelIntoTheNextAndLeavesEveryLevelReadable [
 	"Each level is moved to transferSrc, blitted into the one below with a linear filter, and
 	 moved on to shaderReadOnly; the last level has no level below and goes straight there. The

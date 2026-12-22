@@ -285,6 +285,9 @@ VkImage >> attributeRows [
 			    ifNil: [ format printString ]
 			    ifNotNil: [ :name | name , ' (' , format printString , ')' ])).
 		  ('Extent' -> extent printString).
+		  ('Mip levels' -> levelCount printString).
+		  ('Mip levels of a full chain'
+		   -> (self class mipLevelsForExtent: extent) printString).
 		  ('Usage' -> (VkImageUsage nameForFlags: usage)).
 		  ('Layout' -> ((VkImageLayout nameForValue: layout)
 			    ifNil: [ layout printString ]

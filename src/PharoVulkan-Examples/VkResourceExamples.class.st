@@ -115,6 +115,43 @@ VkResourceExamples class >> layoutForATwoBufferKernelOnThisMachine [
 ]
 
 { #category : 'examples' }
+VkResourceExamples class >> mipmappedImageOnThisMachine [
+	"One click: an image with as many mip levels as this device can build by linear blits for a
+	 256 by 256 texture, its levels filled from the first by the chain and left ready to be
+	 sampled, then destroyed before it is handed back. The Image tab shows the levels it was made
+	 with beside the length of a full chain, which differ on a device whose format cannot be
+	 filtered linearly, and a layout of shaderReadOnlyOptimal."
+
+	<sampleInstance>
+	| context image pool |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  | extent |
+	  extent := VkImage exampleExtent.
+	  image := VkImage
+		           on: context device
+		           format: VkFormat r8g8b8a8Unorm
+		           extent: extent
+		           usage: VkImageUsage transferSrcBit | VkImageUsage transferDstBit
+			           | VkImageUsage sampledBit
+		           levels: (VkImage
+				            levelsToSample: extent
+				            format: VkFormat r8g8b8a8Unorm
+				            on: context physicalDevice).
+	  pool := context device createCommandPool: context computeQueueFamily.
+	  [
+	  | buffer |
+	  buffer := pool allocateBuffer.
+	  buffer begin.
+	  image transitionTo: VkImageLayout transferDstOptimal in: buffer.
+	  image recordMipChainIn: buffer.
+	  buffer end.
+	  context computeQueue submit: buffer andWait: true ] ensure: [ pool destroy ].
+	  image destroy.
+	  image ] ensure: [ context destroy ]
+]
+
+{ #category : 'examples' }
 VkResourceExamples class >> poolForTheComputeQueueOnThisMachine [
 	"One click: the pool every compute dispatch here allocates its command buffer from, created
 	 for this machine's compute queue family and then destroyed with its context. The family

@@ -3744,7 +3744,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesAnImage [
 	self
 		assert: (VkImageCreateInfo writerRows collect: [ :each | each at: #method ])
 				asArray
-		equals: #( 'VkImage class >> createInfoForFormat:extent:usage:' )
+		equals: #( 'VkImage class >> createInfoForFormat:extent:usage:levels:' )
 ]
 
 { #category : 'tests - structures' }
@@ -3767,7 +3767,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesAnImageView [
 		           each at: #method ].
 	self
 		assert: writers asArray
-		equals: #( 'VkImage class >> viewRequestFor:format:' )
+		equals: #( 'VkImage class >> viewRequestFor:format:levels:' )
 ]
 
 { #category : 'tests' }
