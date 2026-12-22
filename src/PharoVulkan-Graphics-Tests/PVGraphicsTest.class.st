@@ -299,6 +299,18 @@ PVGraphicsTest >> point: aPoint movedAlong: aVector by: aDistance [
 		  (aPoint at: axis) + ((aVector at: axis) * aDistance) ]
 ]
 
+{ #category : 'private - helpers' }
+PVGraphicsTest >> pressCloseOnEveryWatchedWindow [
+	"What the OS close button does, minus SDL: deliver an OSWindowCloseEvent to every live
+	 window whose events a PVWindowCloseWatcher handles. The window is found by its handler
+	 because a forked run hands back its scene, not its window."
+
+	self watchedWindows do: [ :window |
+		window deliverEvent: (OSWindowCloseEvent new
+				 window: window;
+				 yourself) ]
+]
+
 { #category : 'running' }
 PVGraphicsTest >> renderedColouredFTestingDepth: aBoolean do: aBlock [
 	"Draws the coloured F once into an offscreen target and passes the scene to the block. The
@@ -848,6 +860,23 @@ PVGraphicsTest >> testAnOffscreenTargetWithDepthCarriesADepthViewAndStillReadsIt
 		ensure: [
 			pool destroy.
 			target destroy ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests' }
+PVGraphicsTest >> testAnOpenEndedWindowRunDrawsUntilTheOSClose [
+	"renderTriangle and turnTheF keep drawing until the reader presses the close button, so
+	 the OS close is the only stop: a close during frame three ends the run after three frames,
+	 and a close already recorded before the first frame draws none."
+
+	| watcher pressed early |
+	watcher := PVWindowCloseWatcher new.
+	pressed := PVClosingSceneStub new closeOnFrame: 3 watcher: watcher.
+	PVVertexScene renderFramesOf: pressed until: watcher.
+	early := PVClosingSceneStub new closeOnFrame: nil watcher: watcher.
+	PVVertexScene renderFramesOf: early until: watcher.
+	self
+		assert: pressed framesDrawn equals: 3;
+		assert: early framesDrawn equals: 0
 ]
 
 { #category : 'tests' }
@@ -2646,6 +2675,23 @@ PVGraphicsTest >> testTheSwapchainViewOpensOnASwapchainThatWasNeverCreated [
 	self deny: (names includes: 'image views')
 ]
 
+{ #category : 'tests' }
+PVGraphicsTest >> testTheTriangleDrawsInItsOwnProcessUntilTheOSClose [
+	"renderTriangle behaves as turnTheF does: the live scene comes back at once, the window
+	 stays open with nothing but the close button to stop it, and the run that stops releases
+	 the scene and the window. The wait is on the window because it is released last."
+
+	| scene |
+	scene := PVHelloTriangleScene renderTriangle.
+	[
+	self assert: scene pipeline notNil.
+	self assert: self watchedWindows size equals: 1.
+	self pressCloseOnEveryWatchedWindow.
+	self assert: (self waitUntil: [ self watchedWindows isEmpty ]).
+	self assert: scene pipeline isNil ] ensure: [
+		self pressCloseOnEveryWatchedWindow ]
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testTheTurnViewSaysWhereInTheRevolutionTheSceneStandsOnThisMachine [
 	"The window scene's own view, built through the presenter builder as the inspector builds
@@ -2690,6 +2736,25 @@ PVGraphicsTest >> testTheTurningFDrawsIntoEverySwapchainImageOnThisMachine [
 		self deny: scene depthImage isNil.
 		self assert: firstTurn equals: 0.0.
 		self deny: scene turn = firstTurn ]
+]
+
+{ #category : 'tests' }
+PVGraphicsTest >> testTheTurningFTurnsInItsOwnProcessUntilTheOSClose [
+	"turnTheF hands back the live scene at once and keeps turning the F in a process of its
+	 own, so the image stays usable while the window is open. Only the close button stops it,
+	 and the run that stops releases the scene and the window itself. The wait is on the
+	 window because it is released last, after the scene and the context."
+
+	| scene |
+	scene := PVWindowColouredFScene turnTheF.
+	[
+	self assert: scene pipeline notNil.
+	self assert: (self waitUntil: [ scene framesDrawn > 0 ]).
+	self assert: self watchedWindows size equals: 1.
+	self pressCloseOnEveryWatchedWindow.
+	self assert: (self waitUntil: [ self watchedWindows isEmpty ]).
+	self assert: scene pipeline isNil ] ensure: [
+		self pressCloseOnEveryWatchedWindow ]
 ]
 
 { #category : 'tests' }
@@ -2794,6 +2859,42 @@ PVGraphicsTest >> testWithoutTheDepthTestTheBackOfTheColumnCoversItsFront [
 		self assert: (PVOffscreenColouredFScene
 				 isPixel: (scene pixelAt: probe)
 				 theColour: PVLetterF backColumnColour) ]
+]
+
+{ #category : 'private - helpers' }
+PVGraphicsTest >> waitUntil: aBlock [
+	"Poll with a Delay, never a busy loop: the forked window run sits below this process's
+	 priority, so it only gets the processor while this one waits."
+
+	| deadline |
+	deadline := DateAndTime now + self windowRunPatience.
+	[ aBlock value or: [ DateAndTime now > deadline ] ] whileFalse: [
+		self windowRunPollInterval wait ].
+	^ aBlock value
+]
+
+{ #category : 'private - helpers' }
+PVGraphicsTest >> watchedWindows [
+	^ OSWindow allInstances select: [ :window |
+		  window isValid and: [
+			  window eventHandler class == PVWindowCloseWatcher ] ]
+]
+
+{ #category : 'private - constants' }
+PVGraphicsTest >> windowRunPatience [
+	"Long enough for a forked window run to draw several frames at the display's rate, or to
+	 release a scene, context and window after a close; short enough that a run that never
+	 stops fails the test instead of hanging it."
+
+	^ 5 seconds
+]
+
+{ #category : 'private - constants' }
+PVGraphicsTest >> windowRunPollInterval [
+	"About one frame at the display's rate, so a poll neither misses the state it waits for
+	 by much nor wakes this process more often than the run can change it."
+
+	^ 20 milliSeconds
 ]
 
 { #category : 'running' }

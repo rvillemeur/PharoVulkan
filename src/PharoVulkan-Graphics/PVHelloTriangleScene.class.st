@@ -113,15 +113,16 @@ PVHelloTriangleScene class >> prepare: aVkContext backendWindow: aBackendWindow 
 
 { #category : 'examples' }
 PVHelloTriangleScene class >> renderTriangle [
-	"Open a window, render exampleFrameCount frames, then tear everything down and answer the
-	 scene, which is what a reader opens to see what the run left behind. The lifecycle itself is
-	 renderTriangleWith:, so the examples that hand back one object of the chain share it.
+	"Open a window and draw the triangle in a process of its own until the OS close button is
+	 pressed, answering the live scene at once: a reader inspects it while it is on screen,
+	 and the same object shows the released state once the window is closed. A subclass that
+	 overrides only its shaders, as doc/glsl-api-tutorial.md shows, inherits this whole."
 
-	 It stays here, outside PharoVulkan-Examples, because doc/glsl-api-tutorial.md documents it
-	 as the method a user writes on their own scene. The one-click example is
-	 PVSceneExamples class >> openRenderTriangle, and it sends this."
-
-	^ self renderTriangleWith: [ :scene | scene ]
+	^ self
+		  runWindowTitled: self windowTitle
+		  extent: self exampleExtent
+		  preparing: [ :context :backendWindow |
+		  self prepare: context backendWindow: backendWindow ]
 ]
 
 { #category : 'examples' }

@@ -252,8 +252,12 @@ vertex buffer, render loop) is inherited unchanged.
 PVGlslTriangleScene renderTriangle
 ```
 
-This opens an 800×600 window and renders 300 frames. The shaders are compiled
-from Pharo source on each fresh scene initialization — no pre-baked SPIR-V.
+This opens an 800×600 window and draws the triangle until you close the window
+from the OS. It answers the live scene at once: the drawing runs in a Pharo
+process of its own, so the image stays usable, and the same process releases the
+scene, the context and the window when the close button is pressed. The shaders
+are compiled from Pharo source on each fresh scene initialization — no pre-baked
+SPIR-V.
 
 To run just the compilation and inspect the output without opening a window:
 
@@ -331,27 +335,12 @@ MyTriangleScene >> buildVertexShader [
 MyTriangleScene >> buildFragmentShader [
     ^ PVKernelCompiler compileMethod: (MyShaders >> #myFragment)
 ]
-
-MyTriangleScene class >> renderTriangle [
-    | attrs win backendWin ctx scene |
-    PVVulkanDriver install.
-    attrs := PVWindowAttributes newVulkan.
-    attrs title: 'My Shader'; extent: 800@600; windowCentered: true.
-    win := OSWindow createWithAttributes: attrs.
-    backendWin := win backendWindow.
-    ctx := VkContext graphicsContextForExtensions: backendWin requiredInstanceExtensions.
-    scene := self prepare: ctx backendWindow: backendWin.
-    1 to: 300 do: [:i | scene renderFrame].
-    ctx computeQueue waitIdle.
-    scene destroy.
-    ctx destroy.
-    win destroy.
-    PVVulkanDriver uninstall.
-    ^ scene
-]
 ```
 
-Then run:
+There is no window code to write. `MyTriangleScene` inherits `renderTriangle`
+from `PVHelloTriangleScene`: opening the window, drawing until the OS close
+button is pressed, and releasing everything in order. To give the window a title
+of its own, override `windowTitle` on the class side. Then run:
 
 ```smalltalk
 MyTriangleScene renderTriangle

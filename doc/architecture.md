@@ -279,8 +279,11 @@ runs from one click in the browser; the inspector views and the tests read them,
 test packages depend on this one. Every `<sampleInstance>` of the project lives here, the ones that
 open a window included (`PVSceneExamples class >> openRenderTriangle`, `openGlslRenderTriangle` and
 `openTurningColouredF`); `renderTriangle` and `turnTheF` themselves stay on the scene classes,
-because `doc/glsl-api-tutorial.md` documents the first as the method a user writes on their own
-scene, and the second is the same lifecycle for the letter F.
+because `doc/glsl-api-tutorial.md` shows a user's own scene inheriting the first, and the second is
+the same lifecycle for the letter F. Both draw in a process of their own until the OS close button
+is pressed and answer the live scene at once; `PVWindowCloseWatcher` is the window's event handler
+that turns the close into a request the frame loop reads between frames, so the window is never
+destroyed under a live surface.
 
 ---
 

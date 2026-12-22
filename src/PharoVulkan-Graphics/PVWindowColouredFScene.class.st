@@ -1,11 +1,11 @@
 "
-I draw the solid letter F in a window and turn it one full revolution about the y axis, which is what makes the extruded sides and the depth test visible: a still picture of the F seen square on shows neither.
+I draw the solid letter F in a window and turn it about the y axis, one revolution every `exampleFrameCount` frames, which is what makes the extruded sides and the depth test visible: a still picture of the F seen square on shows neither.
 
 I own what only a window needs — the surface, the swapchain, one depth image every framebuffer shares, a framebuffer over each swapchain view, and the semaphores and fence of the frame cycle — and leave the drawing objects to `PVVertexScene`, my superclass. One depth image is enough because the fence lets only one frame be in flight at a time.
 
 `renderFrame` draws one frame and answers the swapchain index it drew into. It pushes the matrix of the turn the frame stands at: `framesDrawn` counts the frames, `turn` asks `turnForFrame:ofCount:` where that puts the letter, and `PVLetterF class >> matrixForTurn:` builds the matrix the offscreen scene renders with, so the window shows the picture the suite asserts.
 
-`turnTheF` is the whole lifecycle: open a window, draw `exampleFrameCount` frames, release everything in reverse order of creation, and answer the destroyed scene. `turnTheFWith:` is the same with a hook evaluated on the live scene, which is how an example hands back one object of the chain. The one-click example is `PVSceneExamples class >> openTurningColouredF`.
+`turnTheF` is the open-ended run: it opens a window and turns the F in a process of its own until the OS close button is pressed, answering the live scene at once; that process then releases everything in reverse order of creation. `turnTheFWith:` is the bounded run, `exampleFrameCount` frames or fewer if the window is closed first, with a hook evaluated on the live scene before the teardown, which is how an example hands back one object of the chain. The one-click example is `PVSceneExamples class >> openTurningColouredF`.
 "
 Class {
 	#name : 'PVWindowColouredFScene',
@@ -74,11 +74,16 @@ PVWindowColouredFScene class >> turnForFrame: anInteger ofCount: aCount [
 
 { #category : 'running' }
 PVWindowColouredFScene class >> turnTheF [
-	"Open a window, turn the F one full revolution, then tear everything down and answer the
-	 scene, which is what a reader opens to see what the run left behind. The one-click example
-	 is PVSceneExamples class >> openTurningColouredF, and it sends this."
+	"Open a window and turn the F in a process of its own until the OS close button is
+	 pressed, answering the live scene at once: a reader inspects it while it turns, and the
+	 same object shows the released state once the window is closed. The one-click example is
+	 PVSceneExamples class >> openTurningColouredF, and it sends this."
 
-	^ self turnTheFWith: [ :scene | scene ]
+	^ self
+		  runWindowTitled: self windowTitle
+		  extent: self exampleExtent
+		  preparing: [ :context :backendWindow |
+		  self prepare: context backendWindow: backendWindow ]
 ]
 
 { #category : 'presenting' }
@@ -323,7 +328,7 @@ PVWindowColouredFScene >> swapchain [
 { #category : 'geometry' }
 PVWindowColouredFScene >> turn [
 	"How far round the y axis the next frame draws the F. The frames drawn so far decide it,
-	 so the whole run is one revolution."
+	 so every exampleFrameCount frames make one revolution, however long the window stays open."
 
 	^ self class
 		  turnForFrame: framesDrawn + 1

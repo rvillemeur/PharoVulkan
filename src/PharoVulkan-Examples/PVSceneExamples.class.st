@@ -1,9 +1,9 @@
 "
 Examples of the offscreen graphics path run end to end on this machine: the cleared render target, and the triangle rendered into one.
 
-Each builds a context, renders, reads the pixels back and destroys everything it created before answering, so what it hands back is the result rather than live driver objects. They need a Vulkan driver but no window. The scene classes keep renderTriangle themselves, because doc/glsl-api-tutorial.md documents it as the method a user writes on their own scene.
+Each builds a context, renders, reads the pixels back and destroys everything it created before answering, so what it hands back is the result rather than live driver objects. They need a Vulkan driver but no window. The scene classes keep renderTriangle themselves, because doc/glsl-api-tutorial.md shows a user's own scene inheriting it.
 
-The four examples named open... do open a window and drive the GPU: openRenderTriangle and openGlslRenderTriangle, one per scene class, and openWindowSurface and openWindowSwapchain, which hand back one object of the chain the window run built. All four go through PVHelloTriangleScene class >> renderTriangleWith:, so no example holds a second copy of the lifecycle, and all four answer their object after the teardown. Run those four alone, against a committed checkout.
+The four examples named open... do open a window and drive the GPU: openRenderTriangle and openGlslRenderTriangle, one per scene class, and openWindowSurface and openWindowSwapchain, which hand back one object of the chain the window run built. The two triangle examples, like openTurningColouredF, draw in a process of their own until the OS close button is pressed and answer the live scene at once. openWindowSurface and openWindowSwapchain go through PVHelloTriangleScene class >> renderTriangleWith:, a bounded run that a close only shortens, and answer their object after the teardown, because the Surface tab queries the driver and must not race a process that may release the surface. No example holds a second copy of either lifecycle. Run those four alone, against a committed checkout.
 "
 Class {
 	#name : 'PVSceneExamples',
@@ -36,8 +36,9 @@ PVSceneExamples class >> clearedTargetOnThisMachine [
 { #category : 'examples' }
 PVSceneExamples class >> openGlslRenderTriangle [
 	"One click: the same triangle with both shaders compiled from Pharo source by
-	 PVKernelCompiler instead of the hand-written SPIR-V. Inherits the lifecycle from
-	 PVHelloTriangleScene. It opens a window and drives the GPU, so run it alone."
+	 PVKernelCompiler instead of the hand-written SPIR-V, drawn until you close the window.
+	 Inherits the lifecycle from PVHelloTriangleScene. It opens a window and drives the GPU,
+	 so run it alone."
 
 	<sampleInstance>
 	^ PVGlslTriangleScene renderTriangle
@@ -45,10 +46,11 @@ PVSceneExamples class >> openGlslRenderTriangle [
 
 { #category : 'examples' }
 PVSceneExamples class >> openRenderTriangle [
-	"One click: the hand-written SPIR-V triangle in a window of its own. The scene class keeps
-	 renderTriangle because doc/glsl-api-tutorial.md documents it as the method a user writes
-	 on their own scene, so this example sends it rather than holding a second copy of the
-	 lifecycle. It opens a window and drives the GPU, so run it alone."
+	"One click: the hand-written SPIR-V triangle in a window of its own, drawn until you close
+	 it; the inspector opens on the live scene. The scene class keeps renderTriangle because
+	 doc/glsl-api-tutorial.md shows a user's own scene inheriting it, so this example sends it
+	 rather than holding a second copy of the lifecycle. It opens a window and drives the GPU,
+	 so run it alone."
 
 	<sampleInstance>
 	^ PVHelloTriangleScene renderTriangle
@@ -56,11 +58,11 @@ PVSceneExamples class >> openRenderTriangle [
 
 { #category : 'examples' }
 PVSceneExamples class >> openTurningColouredF [
-	"One click: the solid letter F turning one full revolution in a window of its own, which is
-	 what makes the extruded sides and the depth test visible. The scene class keeps turnTheF
-	 so a reader can write the same lifecycle on a scene of their own, and this example sends
-	 it rather than holding a second copy. It opens a window and drives the GPU, so run it
-	 alone."
+	"One click: the solid letter F turning in a window of its own until you close it, which is
+	 what makes the extruded sides and the depth test visible. The inspector opens on the live
+	 scene while it turns and shows the released scene once the window is closed. The scene
+	 class keeps turnTheF so a scene of the reader's own inherits it, and this example sends it
+	 rather than holding a second copy. It opens a window and drives the GPU, so run it alone."
 
 	<sampleInstance>
 	^ PVWindowColouredFScene turnTheF
