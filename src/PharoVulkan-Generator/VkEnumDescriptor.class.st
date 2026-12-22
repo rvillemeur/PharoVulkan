@@ -1,6 +1,7 @@
 "
 Describes one Vulkan enum or bitmask group as parsed from vk.xml.
-type is #enum or #bitmask. values is a Dictionary of valueName String -> Integer.
+
+type is #enum or #bitmask. values is a Dictionary of valueName String -> Integer, holding the values the top-level <enums> block declares together with those the Vulkan features and the extensions Vulkan supports add to it, aliases included. A bitmask value is the bit itself, not its position.
 "
 Class {
 	#name : 'VkEnumDescriptor',

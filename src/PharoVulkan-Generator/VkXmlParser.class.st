@@ -10,12 +10,34 @@ Class {
 		'xml',
 		'types',
 		'commands',
-		'enums'
+		'enums',
+		'aliases'
 	],
 	#category : 'PharoVulkan-Generator-Vulkan',
 	#package : 'PharoVulkan-Generator',
 	#tag : 'Vulkan'
 }
+
+{ #category : 'parsing' }
+VkXmlParser >> addEntry: entry to: anEnumDescriptor extensionNumber: number [
+	"An alias is kept aside: the name it stands for may be read later, in another block."
+
+	| entryName |
+	(self isForVulkan: entry) ifFalse: [ ^ self ].
+	entryName := (entry at: 'name') ifNil: [ ^ self ].
+	(entry at: 'alias') ifNotNil: [ :target | ^ aliases add: { anEnumDescriptor. entryName. target } ].
+	(self valueOfEntry: entry extensionNumber: number) ifNotNil: [ :value | anEnumDescriptor values at: entryName put: value ]
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> addRequiredEnumsOf: block extensionNumber: number [
+	"An <enum> of a <require> block without extends declares a constant of its own, such as
+	 the extension's name; only the ones extending an enum are values of that enum."
+
+	(block childrenNamed: 'require') do: [ :require |
+		((require childrenNamed: 'enum') select: [ :entry | (entry at: 'extends') notNil ]) do: [ :entry |
+			self addEntry: entry to: (self enumExtendedBy: entry) extensionNumber: number ] ]
+]
 
 { #category : 'parsing' }
 VkXmlParser >> commandFrom: cmdEl [
@@ -45,8 +67,41 @@ VkXmlParser >> complementOf: text [
 	^ (1 bitShift: width) - 1 - (literal select: [ :each | each isDigit ]) asInteger
 ]
 
+{ #category : 'parsing' }
+VkXmlParser >> enumExtendedBy: entry [
+	^ enums
+		  at: (entry at: 'extends')
+		  ifAbsent: [ self error: 'vk.xml: ' , (entry at: 'name') printString , ' extends ' , (entry at: 'extends') , ', which no <enums> block declares' ]
+]
+
 { #category : 'accessing' }
 VkXmlParser >> enums [    ^ enums
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> extensionValueAt: offset in: extensionNumber negated: isNegated [
+	"The registry's rule for an extension value: a base, then one block of values per
+	 extension, numbered from 1, then the offset within the block."
+
+	| value |
+	value := self extensionValueBase + (extensionNumber - 1 * self extensionValueBlockSize) + offset.
+	^ isNegated
+		  ifTrue: [ value negated ]
+		  ifFalse: [ value ]
+]
+
+{ #category : 'constants' }
+VkXmlParser >> extensionValueBase [
+	"VK_EXT_BASE in the registry's generator scripts: the first value an extension may use."
+
+	^ 1000000000
+]
+
+{ #category : 'constants' }
+VkXmlParser >> extensionValueBlockSize [
+	"VK_EXT_BLOCK_SIZE in the registry's generator scripts: how many values each extension owns."
+
+	^ 1000
 ]
 
 { #category : 'parsing' }
@@ -55,6 +110,14 @@ VkXmlParser >> isForVulkan: element [
 	 vulkan belongs to that other API; the list is split, because vulkansc contains vulkan."
 
 	^ (element at: 'api') isNil or: [ ((element at: 'api') substrings: ',') includes: 'vulkan' ]
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> isSupportedByVulkan: extension [
+	"An extension lists the APIs it supports, or says disabled; the list is split, because
+	 vulkansc contains vulkan."
+
+	^ (((extension at: 'supported') ifNil: [ '' ]) substrings: ',') includes: 'vulkan'
 ]
 
 { #category : 'parsing' }
@@ -75,7 +138,8 @@ VkXmlParser >> parseCommands [
 
 { #category : 'parsing' }
 VkXmlParser >> parseEnums [
-	"Iterate top-level <enums> nodes and build VkEnumDescriptor objects."
+	"Build a VkEnumDescriptor for every top-level <enums> block, then add the values the
+	 features and extensions extend them with, then give every alias the value it names."
 
 	(xml childrenNamed: 'enums') do: [ :enumsNode |
 		(enumsNode at: 'name') ifNotNil: [ :name |
@@ -84,12 +148,10 @@ VkXmlParser >> parseEnums [
 			desc name: name.
 			desc type: ((enumsNode at: 'type') ifNil: [ #enum ] ifNotNil: [ :type | type asSymbol ]).
 			desc values: Dictionary new.
-			(enumsNode childrenNamed: 'enum') do: [ :entry |
-				| entryName value |
-				entryName := entry at: 'name'.
-				value := self valueOfEntry: entry.
-				(entryName notNil and: [ value notNil ]) ifTrue: [ desc values at: entryName put: value ] ].
-			enums at: name put: desc ] ]
+			enums at: name put: desc.
+			(enumsNode childrenNamed: 'enum') do: [ :entry | self addEntry: entry to: desc extensionNumber: nil ] ] ].
+	self parseRequiredEnums.
+	self resolveAliases
 ]
 
 { #category : 'parsing' }
@@ -99,6 +161,7 @@ VkXmlParser >> parseFile: aFilePath [
     types    := Dictionary new.
     commands := Dictionary new.
     enums    := Dictionary new.
+    aliases  := OrderedCollection new.
     self parseTypes.
     self parseCommands.
     self parseEnums
@@ -141,6 +204,19 @@ VkXmlParser >> parseParamsFrom: cmdEl [
 ]
 
 { #category : 'parsing' }
+VkXmlParser >> parseRequiredEnums [
+	"Vulkan 1.1 and later, and every extension, add values to an enum from a <require> block.
+	 Only what a Vulkan header declares is read: a Vulkan SC feature, an extension Vulkan SC
+	 alone supports and a disabled extension are skipped."
+
+	((xml childrenNamed: 'feature') select: [ :feature | self isForVulkan: feature ]) do: [ :feature |
+		self addRequiredEnumsOf: feature extensionNumber: nil ].
+	(xml childrenNamed: 'extensions') do: [ :block |
+		((block childrenNamed: 'extension') select: [ :extension | self isSupportedByVulkan: extension ]) do: [ :extension |
+			self addRequiredEnumsOf: extension extensionNumber: (extension at: 'number') asInteger ] ]
+]
+
+{ #category : 'parsing' }
 VkXmlParser >> parseTypes [
 	"Iterate <types> nodes and build VkTypeDescriptor objects."
 
@@ -157,14 +233,40 @@ VkXmlParser >> parseTypes [
 				types at: name put: desc ] ] ]
 ]
 
+{ #category : 'parsing' }
+VkXmlParser >> resolveAliases [
+	"An alias may stand for another alias, so the pending ones are resolved round after round;
+	 a round that resolves none leaves an alias naming nothing, which is refused."
+
+	| pending |
+	pending := aliases.
+	[ pending isEmpty ] whileFalse: [
+		| unresolved |
+		unresolved := pending reject: [ :alias |
+			              | values |
+			              values := alias first values.
+			              (values includesKey: alias third) and: [
+				              values at: alias second put: (values at: alias third).
+				              true ] ].
+		unresolved size = pending size ifTrue: [
+			self error: 'vk.xml: the alias ' , unresolved first second printString , ' names ' , unresolved first third printString , ', which has no value' ].
+		pending := unresolved ]
+]
+
 { #category : 'accessing' }
 VkXmlParser >> types [    ^ types
 ]
 
 { #category : 'parsing' }
-VkXmlParser >> valueOfEntry: entry [
-	"A bitmask bit is declared by its position, so its value is the bit that position names."
+VkXmlParser >> valueOfEntry: entry extensionNumber: number [
+	"A bitmask bit is declared by its position, so its value is the bit that position names. An
+	 offset is counted in the range of an extension: its own, or the one extnumber names."
 
+	(entry at: 'offset') ifNotNil: [ :offset |
+		^ self
+			  extensionValueAt: offset asInteger
+			  in: ((entry at: 'extnumber') ifNil: [ number ] ifNotNil: [ :extnumber | extnumber asInteger ])
+			  negated: (entry at: 'dir') = '-' ].
 	(entry at: 'bitpos') ifNotNil: [ :position | ^ 1 bitShift: position asInteger ].
 	^ (entry at: 'value') ifNotNil: [ :text | self valueOfLiteral: text named: (entry at: 'name') ]
 ]

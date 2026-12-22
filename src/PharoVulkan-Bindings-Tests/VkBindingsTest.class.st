@@ -5717,6 +5717,38 @@ VkBindingsTest >> testTheImageUsageBitsAreTheOnesTheRegistryDeclares [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserAddsTheValuesAFeatureExtendsAnEnumWith [
+	"Vulkan 1.1 to 1.3 add values to the 1.0 enums from inside their <feature> block, by value,
+	 by bit position, or by an offset in the range of the extension they were promoted from. A
+	 parser reading only the top-level <enums> blocks misses every one of them."
+
+	| parser |
+	parser := self parserOfRegistry: '<registry><enums name="VkStructureType" type="enum"><enum value="0" name="VK_STRUCTURE_TYPE_APPLICATION_INFO"/></enums><enums name="VkPipelineStageFlagBits" type="bitmask"></enums><feature api="vulkan,vulkansc,vulkanbase" name="VK_VERSION_1_3" number="1.3"><require><enum extends="VkStructureType" extnumber="315" offset="4" name="VK_STRUCTURE_TYPE_SUBMIT_INFO_2"/><enum extends="VkStructureType" value="49" name="VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES"/><enum bitpos="0" extends="VkPipelineStageFlagBits" name="VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT"/></require></feature></registry>'.
+	self
+		assert: (parser enums at: 'VkStructureType') values
+		equals: (Dictionary newFrom: {
+					 ('VK_STRUCTURE_TYPE_APPLICATION_INFO' -> 0).
+					 ('VK_STRUCTURE_TYPE_SUBMIT_INFO_2' -> 1000314004).
+					 ('VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES' -> 49) }).
+	self
+		assert: ((parser enums at: 'VkPipelineStageFlagBits') values at: 'VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT')
+		equals: 1
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserComputesAnExtensionValueFromItsNumberAndOffset [
+	"An extension value is 1000000000 + (extension number - 1) * 1000 + offset, negated when it
+	 is marked dir=""-"". The number is the extension's own unless the entry names another with
+	 extnumber, which is how one extension adds a value in another's range."
+
+	| values |
+	values := (self parserOfRegistry: '<registry><enums name="VkImageLayout" type="enum"></enums><enums name="VkResult" type="enum"></enums><extensions><extension name="VK_KHR_swapchain" number="2" supported="vulkan,vulkansc"><require><enum offset="2" extends="VkImageLayout" name="VK_IMAGE_LAYOUT_PRESENT_SRC_KHR"/><enum offset="4" extends="VkResult" dir="-" name="VK_ERROR_OUT_OF_DATE_KHR"/><enum offset="1" extnumber="12" extends="VkResult" dir="-" name="VK_ERROR_VALIDATION_FAILED"/></require></extension></extensions></registry>') enums.
+	self assert: ((values at: 'VkImageLayout') values at: 'VK_IMAGE_LAYOUT_PRESENT_SRC_KHR') equals: 1000001002.
+	self assert: ((values at: 'VkResult') values at: 'VK_ERROR_OUT_OF_DATE_KHR') equals: -1000001004.
+	self assert: ((values at: 'VkResult') values at: 'VK_ERROR_VALIDATION_FAILED') equals: -1000011001
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserDecodesAnEntityInsideAnAttributeValue [
 	"vk.xml writes a len attribute whose value is pAllocateInfo-&gt;descriptorSetCount, and an
 	 entity inside an attribute value must end at its semicolon. When it does not, the reader runs
@@ -5740,6 +5772,16 @@ VkBindingsTest >> testTheParserDecodesAnEntityInsideText [
 	| parsed |
 	parsed := PVXmlParser parse: '<registry><comment>a &gt; b &amp; c</comment></registry>'.
 	self assert: parsed children first text equals: 'a > b & c'
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserIgnoresWhatOnlyVulkanScOrADisabledExtensionRequires [
+	"A Vulkan SC feature, an extension supported by Vulkan SC alone and a disabled extension add
+	 nothing a Vulkan header declares, and their offsets may collide with real values."
+
+	| values |
+	values := ((self parserOfRegistry: '<registry><enums name="VkStructureType" type="enum"></enums><feature api="vulkansc" name="VKSC_VERSION_1_0" number="1.0"><require><enum extends="VkStructureType" extnumber="299" offset="0" name="VK_STRUCTURE_TYPE_SC_ONLY"/></require></feature><extensions><extension name="VK_EXT_sc_only" number="300" supported="vulkansc"><require><enum offset="0" extends="VkStructureType" name="VK_STRUCTURE_TYPE_SC_EXTENSION"/></require></extension><extension name="VK_EXT_disabled" number="301" supported="disabled"><require><enum offset="0" extends="VkStructureType" name="VK_STRUCTURE_TYPE_DISABLED"/></require></extension><extension name="VK_EXT_both" number="302" supported="vulkan"><require><enum api="vulkansc" offset="0" extends="VkStructureType" name="VK_STRUCTURE_TYPE_SC_ENTRY"/></require></extension></extensions></registry>') enums at: 'VkStructureType') values.
+	self assert: values isEmpty
 ]
 
 { #category : 'tests - generator' }
@@ -5813,6 +5855,19 @@ VkBindingsTest >> testTheParserRefusesAValueItCannotRead [
 			should: [ self parserOfRegistry: '<registry><enums name="VkBroken"><enum value="' , value , '" name="VK_BROKEN_SEVEN"/></enums></registry>' ]
 			raise: Error
 			withExceptionDo: [ :error | self assert: (error messageText includesSubstring: 'VK_BROKEN_SEVEN') ] ]
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserResolvesAnAliasToTheValueItNames [
+	"A promoted value keeps its extension name as an alias of the core one. The alias may come
+	 before or after the name it stands for, so it is resolved once every block has been read."
+
+	| values |
+	values := ((self parserOfRegistry: '<registry><enums name="VkImageLayout" type="enum"><enum value="0" name="VK_IMAGE_LAYOUT_UNDEFINED"/></enums><extensions><extension name="VK_KHR_separate_depth_stencil_layouts" number="242" supported="vulkan"><require><enum extends="VkImageLayout" name="VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL_KHR" alias="VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL"/></require></extension></extensions><feature api="vulkan" name="VK_VERSION_1_2" number="1.2"><require><enum offset="0" extends="VkImageLayout" extnumber="242" name="VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL"/></require></feature></registry>') enums at: 'VkImageLayout') values.
+	self
+		assert: (values at: 'VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL_KHR')
+		equals: (values at: 'VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL').
+	self assert: (values at: 'VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL') equals: 1000241000
 ]
 
 { #category : 'tests - commands' }
