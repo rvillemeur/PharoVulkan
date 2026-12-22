@@ -37,6 +37,18 @@ VkBindingsTest >> offsetOf: aFieldName in: aStructureClass [
 		   (aStructureClass offsetVariableNameFor: aFieldName)) value - 1
 ]
 
+{ #category : 'helpers' }
+VkBindingsTest >> parserOfRegistry: aString [
+	"A parser that has read aString as vk.xml, from a file system in memory."
+
+	| file parser |
+	file := FileSystem memory root / 'vk.xml'.
+	file writeStreamDo: [ :stream | stream nextPutAll: aString ].
+	parser := VkXmlParser new.
+	parser parseFile: file.
+	^ parser
+]
+
 { #category : 'measuring' }
 VkBindingsTest >> spanBytesWrittenByDevicePropertiesOf: aPhysicalDeviceHandle [
 	"The same query answered into memory outside the image, so the struct's own store can be
@@ -5736,15 +5748,26 @@ VkBindingsTest >> testTheParserReadsABitmaskBitAsItsValue [
 	 reads bit 3 as the value 3 names the wrong bit: it was how a usage constant came to carry
 	 the storage bit for months without a test noticing."
 
-	| file parser |
-	file := FileSystem memory root / 'vk.xml'.
-	file writeStreamDo: [ :stream |
-		stream nextPutAll: '<registry><enums name="VkImageUsageFlagBits" type="bitmask"><enum bitpos="3" name="VK_IMAGE_USAGE_STORAGE_BIT"/></enums></registry>' ].
-	parser := VkXmlParser new.
-	parser parseFile: file.
+	| parser |
+	parser := self parserOfRegistry: '<registry><enums name="VkImageUsageFlagBits" type="bitmask"><enum bitpos="3" name="VK_IMAGE_USAGE_STORAGE_BIT"/></enums></registry>'.
 	self
 		assert: ((parser enums at: 'VkImageUsageFlagBits') values at: 'VK_IMAGE_USAGE_STORAGE_BIT')
 		equals: 8
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsTheCLiteralsOfTheApiConstants [
+	"The registry writes some constants as C literals: a complement of an unsigned 32-bit or
+	 64-bit zero, or a float. Each must reach the parser as the value C gives it, not as 0."
+
+	| values |
+	values := (self parserOfRegistry: '<registry><enums name="API Constants"><enum value="(~0U)" name="VK_REMAINING_MIP_LEVELS"/><enum value="(~2U)" name="VK_QUEUE_FAMILY_FOREIGN_EXT"/><enum value="(~0ULL)" name="VK_WHOLE_SIZE"/><enum value="1000.0F" name="VK_LOD_CLAMP_NONE"/><enum value="0.25f" name="VK_QUARTER"/></enums></registry>')
+		          enums at: 'API Constants'.
+	self assert: (values values at: 'VK_REMAINING_MIP_LEVELS') equals: (1 bitShift: 32) - 1.
+	self assert: (values values at: 'VK_QUEUE_FAMILY_FOREIGN_EXT') equals: (1 bitShift: 32) - 3.
+	self assert: (values values at: 'VK_WHOLE_SIZE') equals: (1 bitShift: 64) - 1.
+	self assert: (values values at: 'VK_LOD_CLAMP_NONE') equals: 1000.0.
+	self assert: (values values at: 'VK_QUARTER') equals: 0.25
 ]
 
 { #category : 'tests - generator' }
@@ -5754,16 +5777,25 @@ VkBindingsTest >> testTheParserReadsTheCommandsOfARegistry [
 	 Nothing else in this suite exercises the command half of the parser, which is why a
 	 regeneration is the only thing that ever reads it."
 
-	| source file parser command |
-	source := '<registry><commands><command><proto><type>void</type><name>vkCmdCopyBufferToImage</name></proto><param><type>VkCommandBuffer</type><name>commandBuffer</name></param><param><type>VkBuffer</type><name>srcBuffer</name></param></command></commands></registry>'.
-	file := FileSystem memory root / 'vk.xml'.
-	file writeStreamDo: [ :stream | stream nextPutAll: source ].
-	parser := VkXmlParser new.
-	parser parseFile: file.
+	| parser command |
+	parser := self parserOfRegistry: '<registry><commands><command><proto><type>void</type><name>vkCmdCopyBufferToImage</name></proto><param><type>VkCommandBuffer</type><name>commandBuffer</name></param><param><type>VkBuffer</type><name>srcBuffer</name></param></command></commands></registry>'.
 	command := parser commands at: 'vkCmdCopyBufferToImage' ifAbsent: [ nil ].
 	self deny: command isNil description: 'the parser found no vkCmdCopyBufferToImage'.
 	self assert: command returnType equals: 'void'.
 	self assert: (command params collect: [ :each | each name ]) asArray equals: #( 'commandBuffer' 'srcBuffer' )
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserRefusesAValueItCannotRead [
+	"A value the parser cannot read used to become 0 without a word, which a gate would then
+	 compare against and a generator would write out. It is refused, naming the entry, and so is
+	 a value that only begins like a number."
+
+	#( 'seven' '12x' ) do: [ :value |
+		self
+			should: [ self parserOfRegistry: '<registry><enums name="VkBroken"><enum value="' , value , '" name="VK_BROKEN_SEVEN"/></enums></registry>' ]
+			raise: Error
+			withExceptionDo: [ :error | self assert: (error messageText includesSubstring: 'VK_BROKEN_SEVEN') ] ]
 ]
 
 { #category : 'tests - commands' }

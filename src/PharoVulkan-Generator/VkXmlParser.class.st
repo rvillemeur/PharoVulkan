@@ -21,6 +21,16 @@ Class {
 VkXmlParser >> commands [ ^ commands
 ]
 
+{ #category : 'parsing' }
+VkXmlParser >> complementOf: text [
+	"(~nU) is the complement of n as an unsigned 32-bit integer, (~nULL) as a 64-bit one."
+
+	| literal width |
+	literal := text copyFrom: 3 to: text size - 1.
+	width := (literal endsWith: 'ULL') ifTrue: [ 64 ] ifFalse: [ 32 ].
+	^ (1 bitShift: width) - 1 - (literal select: [ :each | each isDigit ]) asInteger
+]
+
 { #category : 'accessing' }
 VkXmlParser >> enums [    ^ enums
 ]
@@ -146,11 +156,22 @@ VkXmlParser >> valueOfEntry: entry [
 	"A bitmask bit is declared by its position, so its value is the bit that position names."
 
 	(entry at: 'bitpos') ifNotNil: [ :position | ^ 1 bitShift: position asInteger ].
-	^ (entry at: 'value') ifNotNil: [ :text |
-		  [
-		  (text beginsWith: '0x')
-			  ifTrue: [ Integer readFrom: (text allButFirst: 2) radix: 16 ]
-			  ifFalse: [ text asInteger ] ]
-			  on: Error
-			  do: [ :e | 0 ] ]
+	^ (entry at: 'value') ifNotNil: [ :text | self valueOfLiteral: text named: (entry at: 'name') ]
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> valueOfLiteral: text named: entryName [
+	"The registry writes a value as C does: decimal, hexadecimal, a complement of an unsigned
+	 zero, or a float. Anything else is refused rather than read as 0, which a generator would
+	 write out and a gate would compare against; Pharo's readers stop at the first character
+	 they cannot use, so a value is also refused when it does not print back as it was written."
+
+	| refuse decimal |
+	refuse := [ ^ self error: 'vk.xml: cannot read the value ' , text , ' of ' , entryName printString ].
+	(text beginsWith: '(~') ifTrue: [ ^ self complementOf: text ].
+	(text beginsWith: '0x') ifTrue: [ ^ Integer readFrom: (text allButFirst: 2) radix: 16 ].
+	('fF' includes: text last) ifTrue: [ ^ (Number readFrom: text allButLast ifFail: refuse) asFloat ].
+	decimal := Integer readFrom: text ifFail: refuse.
+	decimal printString = text ifFalse: refuse.
+	^ decimal
 ]
