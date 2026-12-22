@@ -194,7 +194,22 @@ Status: done.
 and emitted by `PVSPIRVEmitter`. The gate is a compile of a shader method that multiplies a
 position by the pushed matrix, checked by `PVSpirvValidator`.
 
-Status: not started.
+Done. A pushed parameter is read as a parameter of the method like any other, keeping its place
+among them so the body reads it by name and the type inferencer needs no change; what tells it
+apart is `PVParamAnnotation >> isPushConstant`, which the emitter branches on twice. It takes no
+input location, since locations number the vertex attributes the host binds; it becomes a
+Block-decorated struct of one member in storage class 9, that member decorated `Offset 0`,
+`ColMajor` and `MatrixStride 16`, and the entry block reads it through an access chain to member 0.
+The matrix stride is asked of the type rather than written inline, so a second matrix type has one
+place to be added. `PVKernelExamples >> pushedPosition:mvp:` is the smallest shader that reads one,
+and four tests hold the work: the annotation's reading of the pragma, the storage class and the
+three member decorations, the entry point naming the block — which SPIR-V 1.4 requires of every
+global variable the shader reaches, and which a probe that left the block out of the interface list
+was checked to fail — and the validator's verdict, which skips on a machine without `spirv-val`,
+as this one is. `PVCompilerTest` and `SpvBuilderTest` stay green, and so do the architecture and
+documentation readings.
+
+Status: done.
 
 ### Unit 5 — the F's shaders
 

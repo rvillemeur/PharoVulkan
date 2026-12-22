@@ -32,11 +32,27 @@ SpvDecoration class >> builtIn [          ^ 11
 ]
 
 { #category : 'constants' }
+SpvDecoration class >> colMajor [
+	"A matrix member of a block is stored column by column. It is required on every matrix
+	 member, together with MatrixStride, since the specification names no default."
+
+	^ 5
+]
+
+{ #category : 'constants' }
 SpvDecoration class >> descriptorSet [    ^ 34
 ]
 
 { #category : 'constants' }
 SpvDecoration class >> location [         ^ 30
+]
+
+{ #category : 'constants' }
+SpvDecoration class >> matrixStride [
+	"How many bytes one column of a matrix member occupies: sixteen for a four-by-four
+	 matrix of floats."
+
+	^ 7
 ]
 
 { #category : 'reflection' }

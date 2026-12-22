@@ -352,6 +352,19 @@ PVKernelExamples >> normalizeV: v [
     out0 := v normalize
 ]
 
+{ #category : 'shaders' }
+PVKernelExamples >> pushedPosition: position mvp: mvp [
+	"The smallest shader that reads a pushed matrix: it places a two-dimensional position
+	 through the matrix the frame pushed, which is what the letter F shaders then do with a
+	 three-dimensional one."
+
+	<gpuVertex>
+	<param: #vec2 named: #position>
+	<pushConstant: #mat4 named: #mvp>
+	<output: #vec4 named: #glPosition builtin: #position>
+	out0 := mvp * (position x , position y , 0.0 , 1.0)
+]
+
 { #category : 'kernels' }
 PVKernelExamples >> relu: x [
 	<gpu>

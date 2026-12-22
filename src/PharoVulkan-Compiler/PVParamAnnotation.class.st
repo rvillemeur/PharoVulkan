@@ -45,6 +45,14 @@ PVParamAnnotation >> count: anInteger [
 ]
 
 { #category : 'testing' }
+PVParamAnnotation >> isPushConstant [
+	"A pushed parameter is not bound by the host either: it becomes a member of the module's
+	 one push-constant block, so it takes no descriptor and no input location."
+
+	^ kind = PVTypeAnnotation pushConstantKind
+]
+
+{ #category : 'testing' }
 PVParamAnnotation >> isShared [
 	"Shared parameters are not bound by the host: they become Workgroup-storage variables,
 	 so they take no descriptor and the host passes nothing for them."

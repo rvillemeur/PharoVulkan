@@ -47,6 +47,14 @@ PVTypeAnnotation class >> paramKind [
 ]
 
 { #category : 'constants' }
+PVTypeAnnotation class >> pushConstantKind [
+	"The kind marking a parameter the frame pushes into the command buffer rather than binds.
+	 One name, so the annotation and the emitter cannot disagree."
+
+	^ #pushConstant
+]
+
+{ #category : 'constants' }
 PVTypeAnnotation class >> sharedKind [
 	"The kind marking a parameter that stands for a shared array rather than for something
 	 the host binds. One name, so the annotation and the emitter cannot disagree."
@@ -68,6 +76,11 @@ PVTypeAnnotation >> applyPragma: aPragma [
 	keyword = #param:named: ifTrue: [
 		^ params add: (PVParamAnnotation
 				   kind: self class paramKind
+				   type: (aPragma argumentAt: 1)
+				   name: (aPragma argumentAt: 2)) ].
+	keyword = #pushConstant:named: ifTrue: [
+		^ params add: (PVParamAnnotation
+				   kind: self class pushConstantKind
 				   type: (aPragma argumentAt: 1)
 				   name: (aPragma argumentAt: 2)) ].
 	keyword = #shared:named:count: ifTrue: [

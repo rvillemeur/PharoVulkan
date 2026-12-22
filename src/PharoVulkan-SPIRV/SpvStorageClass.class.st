@@ -32,6 +32,14 @@ SpvStorageClass class >> private [        ^ 6
 ]
 
 { #category : 'constants' }
+SpvStorageClass class >> pushConstant [
+	"The storage class of the block a frame pushes into the command buffer, read-only to
+	 the shader and limited to at least 128 bytes on every device."
+
+	^ 9
+]
+
+{ #category : 'constants' }
 SpvStorageClass class >> storageBuffer [  ^ 12
 ]
 

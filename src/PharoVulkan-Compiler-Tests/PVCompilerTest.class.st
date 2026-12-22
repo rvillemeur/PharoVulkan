@@ -342,6 +342,40 @@ PVCompilerTest >> testAMappingAnswersTheEmitterSelectorOfItsOwnOperation [
 		equals: nil
 ]
 
+{ #category : 'tests - push constants' }
+PVCompilerTest >> testAPushedMatrixBecomesABlockInThePushConstantStorageClass [
+	"The module a pushed matrix compiles to: one variable in storage class 9, holding a
+	 Block-decorated struct whose only member is the matrix at offset 0, laid out column by
+	 column with sixteen bytes to a column. The ordinary parameter beside it takes the one
+	 input location, since a pushed matrix takes none."
+
+	| bytes variableClasses locations memberDecorations |
+	bytes := PVKernelCompiler compileMethod:
+		         PVKernelExamples >> #pushedPosition:mvp:.
+	variableClasses := (self operandsOf: SpvOpcode opVariable in: bytes)
+		                   collect: [ :each | each third ].
+	self
+		assert: (variableClasses occurrencesOf: SpvStorageClass pushConstant)
+		equals: 1.
+	locations := (self operandsOf: SpvOpcode opDecorate in: bytes) select: [
+		             :each | each second = SpvDecoration location ].
+	self assert: (locations collect: [ :each | each third ]) equals: #( 0 ).
+	self
+		assert: ((self operandsOf: SpvOpcode opDecorate in: bytes) select: [
+					 :each | each second = SpvDecoration block ]) size
+		equals: 1.
+	memberDecorations := (self
+		                      operandsOf: SpvOpcode opMemberDecorate
+		                      in: bytes) collect: [ :each |
+		                     each second -> (each allButFirst: 2) ].
+	self
+		assert: memberDecorations asArray
+		equals: {
+				(0 -> { SpvDecoration offset. 0 }).
+				(0 -> { SpvDecoration colMajor }).
+				(0 -> { SpvDecoration matrixStride. 16 }) }
+]
+
 { #category : 'tests' }
 PVCompilerTest >> testARecordedCompileEmitsEveryStageOfTheRouteInOrder [
 	"The stages emit the moment each one finishes, so a reader of the recording sees what the
@@ -1669,6 +1703,53 @@ PVCompilerTest >> testThePipelineViewOpensOnACompilerThatHasCompiledNothing [
 	stateRows := view items allButFirst: PVKernelCompiler stageClassNames size.
 	self deny: stateRows isEmpty.
 	self assert: (stateRows allSatisfy: [ :each | each value = nil asString ])
+]
+
+{ #category : 'tests - push constants' }
+PVCompilerTest >> testThePushConstantBlockIsNamedByTheEntryPoint [
+	"From SPIR-V 1.4 on, the entry point names every global variable the shader reaches, not
+	 only the inputs and the outputs. The modules here are version 1.5, so a push-constant
+	 block left out of that list is refused."
+
+	| bytes pushVariableId |
+	bytes := PVKernelCompiler compileMethod:
+		         PVKernelExamples >> #pushedPosition:mvp:.
+	pushVariableId := ((self operandsOf: SpvOpcode opVariable in: bytes) detect: [
+		                   :each | each third = SpvStorageClass pushConstant ])
+		                  second.
+	self assert: ((self operandsOf: SpvOpcode opEntryPoint in: bytes) anySatisfy: [
+			 :each | each includes: pushVariableId ])
+]
+
+{ #category : 'tests - push constants' }
+PVCompilerTest >> testThePushConstantPragmaIsReadAsAParameterOfItsOwnKind [
+	"A pushed matrix is a parameter of the method like any other, so it keeps its place among
+	 the parameters and the body reads it by name. What tells it apart is its kind: the host
+	 binds nothing for it and it takes no input location."
+
+	| annotation pushed |
+	annotation := PVTypeAnnotation fromMethod:
+		              PVKernelExamples >> #pushedPosition:mvp:.
+	self assert: annotation params size equals: 2.
+	pushed := annotation params second.
+	self assert: pushed type equals: #mat4.
+	self assert: pushed name equals: #mvp.
+	self assert: pushed isPushConstant.
+	self deny: annotation params first isPushConstant.
+	self deny: pushed isShared
+]
+
+{ #category : 'tests - push constants' }
+PVCompilerTest >> testThePushedMatrixModuleIsValidSpirv [
+	"Counting the decorations says what the emitter wrote; only the tool says the module is
+	 legal, and a push-constant block is exactly where a missing layout decoration is refused.
+	 Skip where the tool is absent rather than report the compiler broken."
+
+	| validator |
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	validator := PVSpirvValidator on: (PVKernelCompiler compileMethod:
+			              PVKernelExamples >> #pushedPosition:mvp:).
+	self assert: validator isValid description: validator validationReport
 ]
 
 { #category : 'tests - inspecting' }

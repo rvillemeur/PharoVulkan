@@ -694,6 +694,24 @@ SpvBuilderTest >> testTheModuleKeepsAnAnnotationForEveryDecorationItIsGiven [
 				SpvOpcode opMemberDecorate }
 ]
 
+{ #category : 'tests - constants' }
+SpvBuilderTest >> testThePushConstantStorageClassAndItsMatrixDecorationsAreNamed [
+	"What a pushed matrix needs beyond the constants already here: the storage class the block
+	 lives in, and the two decorations that say how a matrix is laid out inside it. The numbers
+	 are the specification's: PushConstant is storage class 9, ColMajor is decoration 5 and
+	 MatrixStride is 7, which sits beside ArrayStride at 6."
+
+	self assert: SpvStorageClass pushConstant equals: 9.
+	self assert: SpvDecoration colMajor equals: 5.
+	self assert: SpvDecoration matrixStride equals: 7.
+	self
+		assert: (SpvDecoration nameOfDecoration: SpvDecoration colMajor)
+		equals: #colMajor.
+	self
+		assert: (SpvDecoration nameOfDecoration: SpvDecoration matrixStride)
+		equals: #matrixStride
+]
+
 { #category : 'tests - inspecting' }
 SpvBuilderTest >> testTheSectionViewNamesEverySectionTheSerializerEmitsAndTheWordsItWrote [
 	"The Sections view of a serializer is read while debugging a module that spirv-val refuses,

@@ -336,6 +336,31 @@ in: aBuilder
 ]
 
 { #category : 'constants' }
+PVSPIRVEmitter class >> matrixStrideOf: aTypeSymbol [
+	"How many bytes one column of a pushed matrix occupies. A four-by-four matrix of 32-bit
+	 floats stores four of them to a column, which is the sixteen bytes the host writes and the
+	 MatrixStride decoration must agree with."
+
+	aTypeSymbol = #mat4 ifTrue: [ ^ 16 ].
+	PVTypeError signal: 'Not a matrix type: ' , aTypeSymbol
+]
+
+{ #category : 'constants' }
+PVSPIRVEmitter class >> pushConstantMemberIndex [
+	"A pushed parameter is the only member of its block, so it sits at index 0. The declaration,
+	 the member decorations and the access chain that reads it all ask here."
+
+	^ 0
+]
+
+{ #category : 'constants' }
+PVSPIRVEmitter class >> pushConstantMemberOffset [
+	"The one member of a push-constant block starts at the beginning of the block."
+
+	^ 0
+]
+
+{ #category : 'constants' }
 PVSPIRVEmitter class >> regOpEmitters [
 "The one method that emits each register opcode. The dispatcher looks a branch up here and
  sends it, so an opcode absent from this table emits nothing: #self names a register the
@@ -880,6 +905,10 @@ PVSPIRVEmitter >> declareInputGlobalsOf: ann in: mod interfaces: anInterfaceList
 	 in the interface list the entry point names. The register map holds the variable, not the
 	 value: a shader reads it with an OpLoad in the entry block.
 
+	 A pushed parameter is declared instead as the module's push-constant block, and it takes no
+	 location: locations number the vertex attributes the host binds, and nothing is bound for
+	 a pushed one.
+
 	 Answer the temporary definitions a block simulation starts from, which map the method's own
 	 temporary indices to those registers."
 
@@ -888,22 +917,26 @@ PVSPIRVEmitter >> declareInputGlobalsOf: ann in: mod interfaces: anInterfaceList
 	location := 0.
 	ann params doWithIndex: [ :param :index |
 		| pointerType variable |
-		pointerType := mod typeRegistry
-			               pointerType: SpvStorageClass input
-			               type: (self spvTypeFor: param type).
-		variable := SpvGlobalVariable new
-			            id: mod newId;
-			            type: pointerType;
-			            storageClass: SpvStorageClass input;
-			            yourself.
-		mod addGlobalVariable: variable.
-		anInterfaceList add: variable.
-		mod
-			addDecoration: variable id
-			decoration: SpvDecoration location
-			literals: { location }.
-		location := location + 1.
-		self regMap at: index put: variable id.
+		param isPushConstant
+			ifTrue: [
+				anInterfaceList add: (self emitPushConstantParam: param at: index) ]
+			ifFalse: [
+				pointerType := mod typeRegistry
+					               pointerType: SpvStorageClass input
+					               type: (self spvTypeFor: param type).
+				variable := SpvGlobalVariable new
+					            id: mod newId;
+					            type: pointerType;
+					            storageClass: SpvStorageClass input;
+					            yourself.
+				mod addGlobalVariable: variable.
+				anInterfaceList add: variable.
+				mod
+					addDecoration: variable id
+					decoration: SpvDecoration location
+					literals: { location }.
+				location := location + 1.
+				self regMap at: index put: variable id ].
 		tempDefs at: index - 1 put: index ].
 	^ tempDefs
 ]
@@ -1577,6 +1610,47 @@ PVSPIRVEmitter >> emitNestedPreheaderIn: ctx [
 		(self branchTo: (ctx at: #outerHeaderBlock))
 ]
 
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> emitPushConstantParam: aParam at: paramIndex [
+	"A pushed parameter becomes a Block-decorated struct of one member in the PushConstant
+	 storage class. A matrix member needs its layout stated: the specification names no default
+	 for the major order nor for the stride, so a module that leaves them out is refused."
+
+	| memberType structT pStructT pushVar |
+	memberType := self spvTypeFor: aParam type.
+	structT := module typeRegistry structType: { memberType }.
+	pStructT := module typeRegistry
+		            pointerType: SpvStorageClass pushConstant
+		            type: structT.
+	module
+		addDecoration: structT id
+		decoration: SpvDecoration block
+		literals: #(  ).
+	module
+		addMemberDecoration: structT id
+		member: self class pushConstantMemberIndex
+		decoration: SpvDecoration offset
+		literals: { self class pushConstantMemberOffset }.
+	module
+		addMemberDecoration: structT id
+		member: self class pushConstantMemberIndex
+		decoration: SpvDecoration colMajor
+		literals: #(  ).
+	module
+		addMemberDecoration: structT id
+		member: self class pushConstantMemberIndex
+		decoration: SpvDecoration matrixStride
+		literals: { self class matrixStrideOf: aParam type }.
+	pushVar := SpvGlobalVariable new
+		           id: module newId;
+		           type: pStructT;
+		           storageClass: SpvStorageClass pushConstant;
+		           yourself.
+	module addGlobalVariable: pushVar.
+	self regMap at: paramIndex put: pushVar id.
+	^ pushVar
+]
+
 { #category : 'emitting' }
 PVSPIRVEmitter >> emitRegOp: op block: blk [
 	"One register operation. The branch is looked up in regOpEmitters rather than tested here,
@@ -2134,16 +2208,26 @@ PVSPIRVEmitter >> isVoidMain: x [ isVoidMain := x
 { #category : 'emitting - shader' }
 PVSPIRVEmitter >> loadParametersOf: ann in: mod into: aBlock [
 	"Read every input global into a register. After this the register map holds values, so the
-	 operations the simulation produced read them as they would read a function parameter."
+	 operations the simulation produced read them as they would read a function parameter.
+
+	 A pushed parameter is read through its block: the chain selects the one member, and the
+	 load reads the whole matrix from there."
 
 	ann params doWithIndex: [ :param :index |
-		| loadId |
+		| loadId sourceId |
+		sourceId := param isPushConstant
+			            ifTrue: [
+				            self
+					            pushConstantMemberPointerOf: param
+					            at: index
+					            block: aBlock ]
+			            ifFalse: [ self regMap at: index ].
 		loadId := mod newId.
 		aBlock addInstruction: (SpvInstruction
 				 opcode: SpvOpcode opLoad
 				 resultType: (self spvTypeFor: param type) id
 				 resultId: loadId
-				 operands: { (self regMap at: index) }).
+				 operands: { sourceId }).
 		self regMap at: index put: loadId ]
 ]
 
@@ -2294,6 +2378,27 @@ PVSPIRVEmitter >> prependPhisFor: aLoopLevel [
 						 preBlk id.
 						 ((aLoopLevel at: #latchIds) at: n).
 						 latchBlk id }) ]
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> pushConstantMemberPointerOf: aParam at: paramIndex block: aBlock [
+	"The pointer to the one member of the push-constant block, which is what the entry block
+	 loads the pushed matrix from."
+
+	| pointerType pointerId |
+	pointerType := module typeRegistry
+		               pointerType: SpvStorageClass pushConstant
+		               type: (self spvTypeFor: aParam type).
+	pointerId := module newId.
+	aBlock addInstruction: (SpvInstruction
+			 opcode: SpvOpcode opAccessChain
+			 resultType: pointerType id
+			 resultId: pointerId
+			 operands: {
+					 (self regMap at: paramIndex).
+					 (module constantPool constantUInt32:
+							  self class pushConstantMemberIndex) }).
+	^ pointerId
 ]
 
 { #category : 'emitting - phis' }
