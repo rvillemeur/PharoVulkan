@@ -84,6 +84,25 @@ VkBindingsTest >> testANewDepthStencilStateStampsItsStructureType [
 	self assert: state depthTestEnable equals: 0
 ]
 
+{ #category : 'tests - sampling' }
+VkBindingsTest >> testASamplerCreateInfoKnowsItsTypeAndTakesItsFilters [
+	"A fresh block is stamped with its structure type, and the filters, the mipmap mode, an
+	 address mode and the float level-of-detail clamp read back as written."
+
+	| info |
+	info := VkSamplerCreateInfo externalInstance.
+	[
+	self assert: info sType equals: VkStructureType samplerCreateInfo.
+	info magFilter: VkFilter linear.
+	info mipmapMode: VkSamplerMipmapMode linear.
+	info addressModeU: VkSamplerAddressMode clampToEdge.
+	info maxLod: 8.0.
+	self assert: info magFilter equals: VkFilter linear.
+	self assert: info mipmapMode equals: VkSamplerMipmapMode linear.
+	self assert: info addressModeU equals: VkSamplerAddressMode clampToEdge.
+	self assert: info maxLod equals: 8.0 ] ensure: [ info getHandle free ]
+]
+
 { #category : 'tests - structures' }
 VkBindingsTest >> testAccessAndStageFlagsNameTheirOwnBits [
 	"The barrier's view shows four masks, so the two classes that hold the bits are the classes
@@ -5738,6 +5757,84 @@ VkBindingsTest >> testThePushConstantRangeAndTheFormatPropertiesAreThreeWordsEac
 		equals: 4.
 	self assert: range stageFlags equals: 0.
 	self assert: properties optimalTilingFeatures equals: 0
+]
+
+{ #category : 'tests - sampling' }
+VkBindingsTest >> testTheSamplerAndBlitCommandsAreBound [
+	"The three entry points a sampled, mipmapped texture needs, each a uFFI call on Vk."
+
+	#( #createSampler:createInfo:allocator:pSampler: #destroySampler:sampler:allocator:
+	   #cmdBlitImage:srcImage:srcImageLayout:dstImage:dstImageLayout:regionCount:pRegions:filter: )
+		do: [ :each |
+			self assert: (Vk class includesSelector: each).
+			self assert: ((Vk class >> each) sendsSelector: #ffiCall:) ]
+]
+
+{ #category : 'tests - sampling' }
+VkBindingsTest >> testTheSamplerViewNamesTheFiltersAndModesItWasGiven [
+	"The Sampler tab reads the block back and names each enumeration through its constant class,
+	 so a linear filter shows as linear rather than as 1."
+
+	| info rows |
+	info := VkSamplerCreateInfo externalInstance.
+	[
+	info magFilter: VkFilter linear; minFilter: VkFilter linear;
+		mipmapMode: VkSamplerMipmapMode linear;
+		addressModeU: VkSamplerAddressMode clampToEdge;
+		addressModeV: VkSamplerAddressMode clampToEdge;
+		addressModeW: VkSamplerAddressMode clampToEdge;
+		maxLod: 8.0.
+	rows := (info inspectorSampler: SpPresenter new) items.
+	self
+		assert: (rows collect: [ :each | each name ]) asArray
+		equals: #( 'Magnification' 'Minification' 'Mipmap mode' 'Address U' 'Address V' 'Address W' 'Level of detail' ).
+	self assert: rows first value equals: 'linear'.
+	self assert: (rows at: 4) value equals: 'clampToEdge'.
+	self assert: rows last value equals: '0.0 to 8.0' ] ensure: [ info getHandle free ]
+]
+
+{ #category : 'tests - sampling' }
+VkBindingsTest >> testTheSamplingBitsAreNamedByTheirDecoders [
+	"A bit the texture asks for or probes must be named by its class's decoder, or a view would
+	 print it as a bare number."
+
+	self assert: (VkImageUsage nameForFlags: VkImageUsage sampledBit) equals: 'Sampled'.
+	self assert: VkFormatFeature blitSrcBit equals: 16r400.
+	self assert: VkFormatFeature blitDstBit equals: 16r800.
+	self assert: VkFormatFeature sampledImageFilterLinearBit equals: 16r1000.
+	self
+		assert: (VkFormatFeature nameForFlags: VkFormatFeature sampledImageFilterLinearBit)
+		equals: 'SampledImageFilterLinear'
+]
+
+{ #category : 'tests - sampling' }
+VkBindingsTest >> testTheSamplingConstantsAreNamed [
+	"The constants a sampled, mipmapped texture is built from, each against the value vk.xml
+	 gives it, and named back by the reverse lookup the views read."
+
+	self assert: VkFilter nearest equals: 0.
+	self assert: VkFilter linear equals: 1.
+	self assert: (VkFilter nameForValue: VkFilter linear) asString equals: 'linear'.
+	self assert: VkSamplerMipmapMode linear equals: 1.
+	self assert: VkSamplerAddressMode repeat equals: 0.
+	self assert: VkSamplerAddressMode clampToEdge equals: 2.
+	self assert: VkBorderColor floatTransparentBlack equals: 0.
+	self assert: VkStructureType samplerCreateInfo equals: 31.
+	self assert: VkDescriptorType combinedImageSampler equals: 1.
+	self assert: VkImageLayout shaderReadOnlyOptimal equals: 5.
+	self assert: VkImageUsage sampledBit equals: 4.
+	self assert: VkFormat r8g8b8a8Unorm equals: 37
+]
+
+{ #category : 'tests - sampling' }
+VkBindingsTest >> testTheSamplingStructuresHaveTheirCLayout [
+	"The three structures a sampled texture needs, held to the sizes the C headers give on a
+	 64-bit target: a sampler's create info, the image info a combined image sampler descriptor
+	 points at, and one blit region of a mip chain."
+
+	self assert: VkSamplerCreateInfo byteSize equals: 80.
+	self assert: VkDescriptorImageInfo byteSize equals: 24.
+	self assert: VkImageBlit byteSize equals: 80
 ]
 
 { #category : 'tests - depth' }

@@ -37,6 +37,13 @@ VkImageLayout class >> presentSrcKHR [
 ]
 
 { #category : 'constants' }
+VkImageLayout class >> shaderReadOnlyOptimal [
+	"VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL — the layout a sampled image is read in."
+
+	^ 5
+]
+
+{ #category : 'constants' }
 VkImageLayout class >> transferDstOptimal [
 	"VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL — the layout a copy into an image writes to."
 

@@ -230,6 +230,11 @@ VkStructureType class >> renderPassCreateInfo [
 ]
 
 { #category : 'structure-types' }
+VkStructureType class >> samplerCreateInfo [
+	^ 31
+]
+
+{ #category : 'structure-types' }
 VkStructureType class >> semaphoreCreateInfo [
     ^ 9
 ]

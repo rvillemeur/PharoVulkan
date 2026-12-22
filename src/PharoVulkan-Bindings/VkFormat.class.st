@@ -38,3 +38,11 @@ VkFormat class >> r32g32Sfloat [
 VkFormat class >> r32g32b32Sfloat [
 	^ 106
 ]
+
+{ #category : 'constants' }
+VkFormat class >> r8g8b8a8Unorm [
+	"VK_FORMAT_R8G8B8A8_UNORM — four bytes a texel, red first, each read as 0..1. The order the
+	 checker texture writes its bytes in."
+
+	^ 37
+]

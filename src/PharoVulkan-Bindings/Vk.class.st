@@ -124,6 +124,22 @@ Vk class >> cmdBindVertexBuffers: cmdBuf firstBinding: firstBinding bindingCount
 ]
 
 { #category : 'ffi-calls' }
+Vk class >> cmdBlitImage: cmdBuf srcImage: srcImage srcImageLayout: srcLayout dstImage: dstImage dstImageLayout: dstLayout regionCount: count pRegions: pRegions filter: filter [
+	"srcLayout and dstLayout, not layout: Vk carries a class-side layout variable that the
+	 shorter name would shadow."
+
+	^ self ffiCall: #( void vkCmdBlitImage (
+		VkCommandBuffer_H cmdBuf,
+		VkImage_H srcImage,
+		int32 srcLayout,
+		VkImage_H dstImage,
+		int32 dstLayout,
+		uint32 count,
+		void* pRegions,
+		int32 filter ) )
+]
+
+{ #category : 'ffi-calls' }
 Vk class >> cmdCopyBufferToImage: cmdBuf srcBuffer: buffer dstImage: image dstImageLayout: imageLayout regionCount: count pRegions: pRegions [
 	"imageLayout, not layout: Vk carries a class-side layout variable that the shorter name
 	 would shadow."
@@ -355,6 +371,15 @@ Vk class >> createRenderPass: device createInfo: pCreateInfo allocator: pAllocat
 ]
 
 { #category : 'ffi' }
+Vk class >> createSampler: device createInfo: pCreateInfo allocator: pAllocator pSampler: pSampler [
+    ^ self ffiCall: #( int32 vkCreateSampler (
+        VkDevice_H device,
+        void* pCreateInfo,
+        void* pAllocator,
+        void* pSampler ) )
+]
+
+{ #category : 'ffi' }
 Vk class >> createSemaphore: device createInfo: pCreateInfo allocator: pAllocator pSemaphore: pSemaphore [
     ^ self ffiCall: #( int32 vkCreateSemaphore (
         VkDevice_H device,
@@ -469,6 +494,14 @@ Vk class >> destroyRenderPass: device renderPass: renderPass allocator: pAllocat
     ^ self ffiCall: #( void vkDestroyRenderPass (
         VkDevice_H device,
         VkRenderPass_H renderPass,
+        void* pAllocator ) )
+]
+
+{ #category : 'ffi' }
+Vk class >> destroySampler: device sampler: sampler allocator: pAllocator [
+    ^ self ffiCall: #( void vkDestroySampler (
+        VkDevice_H device,
+        VkSampler_H sampler,
         void* pAllocator ) )
 ]
 

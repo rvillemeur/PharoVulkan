@@ -9,6 +9,14 @@ Class {
 	#tag : 'Constants'
 }
 
+{ #category : 'constants' }
+VkDescriptorType class >> combinedImageSampler [
+	"VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER — one descriptor carrying a sampler and an image
+	 view together, which a shader reads through a sampled image."
+
+	^ 1
+]
+
 { #category : 'reflecting' }
 VkDescriptorType class >> constantProtocol [
 	^ #constants

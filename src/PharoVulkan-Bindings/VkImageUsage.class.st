@@ -31,8 +31,16 @@ VkImageUsage class >> namedBits [
 	^ {
 		  (self transferSrcBit -> 'TransferSrc').
 		  (self transferDstBit -> 'TransferDst').
+		  (self sampledBit -> 'Sampled').
 		  (self colorAttachmentBit -> 'ColorAttachment').
 		  (self depthStencilAttachmentBit -> 'DepthStencilAttachment') }
+]
+
+{ #category : 'constants' }
+VkImageUsage class >> sampledBit [
+	"VK_IMAGE_USAGE_SAMPLED_BIT — the image may be read through a sampler."
+
+	^ 16r00000004
 ]
 
 { #category : 'constants' }
