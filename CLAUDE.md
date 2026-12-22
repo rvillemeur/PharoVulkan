@@ -11,7 +11,7 @@ existing `OSSDL2BackendWindow` infrastructure.
 ## Current state
 
 Phases 1 to 7, the graphics items G-0 to G-6, `DEFECTS-PLAN.md`, `LAYOUT-PLAN.md` and
-`PACKAGE-PLAN.md` are all done. The suite is 851 tests over fifteen concrete test classes and passes.
+`PACKAGE-PLAN.md` are all done. The suite is 852 tests over fifteen concrete test classes and passes.
 `doc/REVIEW-PLAN.md` holds the first architecture and code review; all twelve of its points are
 done, and each section records what was decided and how it was verified. `doc/REVIEW-2-PLAN.md`
 holds the second review, run after the package split: all eight of its points are done and recorded
@@ -45,7 +45,7 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (107), `PVSpirvValidatorTest` (33) | `PVCfgShapeFixture`, `PVMissingToolValidatorStub` |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) | `PVQueueFamilyStub` |
 | `PharoVulkan-Compute-Tests` | `PVComputeTest` (63) | `PVNoSubgroupArithmeticStub` |
-| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (108), `VkImageTest` (17) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub` |
+| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (109), `VkImageTest` (17) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub` |
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8), under the abstract `PVArchDocReadingTest`, which holds the four helpers both readings ask ArchDoc with and no test of its own | — |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
 
@@ -56,7 +56,7 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 The class counts are what `package definedClasses size` answers, so a manifest class counts. The
 test counts are `testSelectors size` asked of each concrete class, which is the figure that does not
 double-count an abstract `TestCase` through its subclasses; `PVArchDocReadingTest` is the one
-abstract class here, which is why fifteen classes carry the 851 tests and the table names fifteen.
+abstract class here, which is why fifteen classes carry the 852 tests and the table names fifteen.
 
 ### Which package may depend on which
 
