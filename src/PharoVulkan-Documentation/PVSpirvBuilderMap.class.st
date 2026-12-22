@@ -1,7 +1,7 @@
 "
-I am the component map of the SPIR-V builder: the altitude above the forty-two classes of `PharoVulkan-SPIRV`.
+I am the component map of the SPIR-V builder: the altitude above the forty-four classes of `PharoVulkan-SPIRV`.
 
-The complaint I answer is the one `PVCompilerRouteMap` answers for the compiler. The *Architecture* tab of this package draws forty-two boxes of class names, half of them constants, which is legible and says nothing about what the package is. I say it in seven parts, in the order a module is made: a caller builds a module of functions, blocks and instructions (`The module being built`), says what its ids mean beyond their types (`What a word is decorated with`), names the types of the target (`The types SPIR-V has`), which are interned so that one shape is one id (`Kept once, found by shape`), and then asks for the binary (`The words that leave`). Two parts are not steps: the numbers the specification fixes (`The numbers the spec fixes`) and the two ways a module is rejected (`What goes wrong`).
+The complaint I answer is the one `PVCompilerRouteMap` answers for the compiler. The *Architecture* tab of this package draws forty-four boxes of class names, half of them constants, which is legible and says nothing about what the package is. I say it in seven parts, in the order a module is made: a caller builds a module of functions, blocks and instructions (`The module being built`), says what its ids mean beyond their types (`What a word is decorated with`), names the types of the target (`The types SPIR-V has`), which are interned so that one shape is one id (`Kept once, found by shape`), and then asks for the binary (`The words that leave`). Two parts are not steps: the numbers the specification fixes (`The numbers the spec fixes`) and the two ways a module is rejected (`What goes wrong`).
 
 My coverage is total: every class the package defines is in exactly one part. That is the difference between me and the compile route map, which leaves `PVSpirvValidator` out on purpose. Here the twelve constant classes would be the ones left out, and they are two fifths of the package — a reader meets them in every line that emits an instruction, so a part that names them says more than twelve coverage findings would.
 
@@ -44,9 +44,10 @@ PVSpirvBuilderMap class >> components [
 		  #( 'The types SPIR-V has'
 		     #( #SpvType #SpvVoidType #SpvBoolType #SpvIntType #SpvFloatType #SpvVectorType
 		        #SpvMatrixType #SpvArrayType #SpvRuntimeArrayType #SpvStructType
-		        #SpvPointerType #SpvFunctionType #SpvCooperativeMatrixType
+		        #SpvPointerType #SpvFunctionType #SpvImageType #SpvSampledImageType
+		        #SpvCooperativeMatrixType
 		        #SpvCooperativeMatrixShape )
-		     'the type system of the target, from void to a cooperative matrix: every type is an
+		     'the type system of the target, from void to a sampled image and a cooperative matrix: every type is an
 		      id in a module, and a composite names the types it is made of' ).
 		  #( 'Kept once, found by shape'
 		     #( #SpvTypeRegistry #SpvConstantPool )

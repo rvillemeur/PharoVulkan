@@ -202,6 +202,43 @@ SpvBuilderTest >> testAMemberDecorationNamesItsMemberBetweenTheStructAndTheDecor
 				16 }
 ]
 
+{ #category : 'tests - sampling' }
+SpvBuilderTest >> testASampledImageTypeNamesItsImageType [
+	"OpTypeSampledImage carries the id of the image type it pairs with a sampler, and nothing
+	 else; a second request for it answers the first."
+
+	| reg image sampled |
+	reg := SpvModule new typeRegistry.
+	image := reg imageType: (reg floatType: 32) dim: SpvImageType dim2D.
+	sampled := reg sampledImageType: image.
+	self assert: sampled instruction opcode equals: SpvOpcode opTypeSampledImage.
+	self assert: sampled instruction operands equals: { image id }.
+	self assert: sampled imageType identicalTo: image.
+	self assert: (reg sampledImageType: image) identicalTo: sampled
+]
+
+{ #category : 'tests - sampling' }
+SpvBuilderTest >> testAnImageTypeIsTwoDimensionalSingleSampledAndReadThroughASampler [
+	"The one image shape the textured letter F samples: two dimensions, no depth comparison, not
+	 arrayed, single-sampled, read through a sampler, its format left to the view. Every operand
+	 of OpTypeImage but the sampled type is a literal, and asking twice answers the same type."
+
+	| reg f32 image |
+	reg := SpvModule new typeRegistry.
+	f32 := reg floatType: 32.
+	image := reg imageType: f32 dim: SpvImageType dim2D.
+	self assert: image instruction opcode equals: SpvOpcode opTypeImage.
+	self assert: image instruction operands equals: {
+			f32 id.
+			SpvImageType dim2D.
+			SpvImageType notDepth.
+			SpvImageType notArrayed.
+			SpvImageType singleSampled.
+			SpvImageType readThroughASampler.
+			SpvImageType formatOfTheView }.
+	self assert: (reg imageType: f32 dim: SpvImageType dim2D) identicalTo: image
+]
+
 { #category : 'tests' }
 SpvBuilderTest >> testArrayLengthConstantIsDefinedBeforeTheArrayType [
 	"An array type's length is an id, so the constant holding it has to be serialised first.
@@ -669,6 +706,41 @@ SpvBuilderTest >> testTheAnnotationViewReadsTheAnnotationItShows [
 		         decoration: SpvDecoration block
 		         literals: #(  )) inspectorAnnotation: SpPresenter new.
 	self deny: (view items anySatisfy: [ :each | each name = 'member' ])
+]
+
+{ #category : 'tests - sampling' }
+SpvBuilderTest >> testTheImageOpcodesAndOperandsAreTheSpecificationsNumbers [
+	"The numbers the SPIR-V specification gives the three instructions and the image operands
+	 this project writes. Pinned, because a wrong one is refused by spirv-val only once a whole
+	 shader is built around it."
+
+	self assert: SpvOpcode opTypeImage equals: 25.
+	self assert: SpvOpcode opTypeSampledImage equals: 27.
+	self assert: SpvOpcode opImageSampleImplicitLod equals: 87.
+	self assert: SpvImageType dim2D equals: 1.
+	self assert: SpvImageType readThroughASampler equals: 1.
+	self assert: SpvImageType formatOfTheView equals: 0
+]
+
+{ #category : 'tests - sampling' }
+SpvBuilderTest >> testTheImageTypeViewNamesEachOperandOfItsInstruction [
+	"The Instruction tab of an image type names each of the seven operands and shows the value the
+	 instruction really carries, read from the instruction; the sampled image's tab names the
+	 image it pairs with a sampler."
+
+	| image rows sampledRows |
+	image := SpvTypeExamples twoDimensionalImageOfFloats.
+	rows := (image inspectorInstruction: SpPresenter new) items.
+	self
+		assert: (rows collect: [ :each | each name ]) asArray
+		equals: #( 'Sampled type' 'Dimensionality' 'Depth' 'Arrayed' 'Multisampled'
+		           'Sampled' 'Image format' ).
+	self
+		assert: (rows collect: [ :each | each value ]) asArray
+		equals: (image instruction operands collect: [ :each | each printString ]) asArray.
+	sampledRows := ((SpvTypeExamples sampledTwoDimensionalImageOfFloats
+		                 inspectorInstruction: SpPresenter new) items) asArray.
+	self assert: (sampledRows collect: [ :each | each name ]) equals: #( 'Image type' )
 ]
 
 { #category : 'tests - annotations' }

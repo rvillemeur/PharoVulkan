@@ -108,19 +108,19 @@ PVSpirvArchitectureTest class >> typeDeclarations [
 	 multiplicity and the target.
 
 	 A type knows the module it was interned in, declared once on SpvType and inherited by the
-	 thirteen kinds below it; ArchDoc reads a class's own methods, so the arrow is drawn from
+	 fifteen kinds below it; ArchDoc reads a class's own methods, so the arrow is drawn from
 	 SpvType and not from each kind.
 
 	 A composite names what it is composed of: an array and a runtime array their element, a
 	 vector and a cooperative matrix their component, a matrix its column vector, a struct its
 	 members in order, a pointer what it points at, a signature its return type and its
-	 parameter types. Four of those slots expose no accessor and are declared in a class-side
+	 parameter types, an image the scalar type a sample answers, and a sampled image its image. Four of those slots expose no accessor and are declared in a class-side
 	 archRelations table.
 
 	 Left undeclared: the id of a type, which is an integer; the width and the signedness of a
 	 scalar; the length of an array and the count of a vector, which are integers, though an
 	 array length is emitted as the id of a constant; the column count of a matrix; the storage
-	 class of a pointer; and the extent, the scope and the use of a cooperative matrix shape.
+	 class of a pointer; the dimensionality of an image; and the extent, the scope and the use of a cooperative matrix shape.
 	 SpvBoolType, SpvVoidType, SpvFloatType, SpvIntType and SpvCooperativeMatrixShape therefore
 	 declare nothing of their own."
 
@@ -134,6 +134,8 @@ PVSpirvArchitectureTest class >> typeDeclarations [
 		   #( #SpvPointerType #baseType #one #SpvType )
 		   #( #SpvFunctionType #returnType #one #SpvType )
 		   #( #SpvFunctionType #paramTypes #many #SpvType )
+		   #( #SpvImageType #sampledType #one #SpvType )
+		   #( #SpvSampledImageType #imageType #one #SpvImageType )
 		   #( #SpvCooperativeMatrixType #componentType #one #SpvType )
 		   #( #SpvCooperativeMatrixType #shape #one #SpvCooperativeMatrixShape ) )
 ]
@@ -275,8 +277,8 @@ PVSpirvArchitectureTest >> testEveryEntryPointOfTheSpirvPackageNamesAClassOfIt [
 { #category : 'tests' }
 PVSpirvArchitectureTest >> testEveryExampleTheReadingRunsCanRun [
 	"An example is the only way this library reaches a live object, so one that raises is a hole
-	 in the reading rather than a detail of the examples package. Seven examples are run over the
-	 three holders the checker names, and seven objects come back, which is what makes the sample
+	 in the reading rather than a detail of the examples package. Nine examples are run over the
+	 three holders the checker names, and nine objects come back, which is what makes the sample
 	 half of every other gate real."
 
 	| checker |
@@ -284,7 +286,7 @@ PVSpirvArchitectureTest >> testEveryExampleTheReadingRunsCanRun [
 	self
 		assert: (checker brokenExamples collect: [ :each | each explanation ]) asArray
 		equals: #(  ).
-	self assert: checker sampleInstances size equals: 7
+	self assert: checker sampleInstances size equals: 9
 ]
 
 { #category : 'tests' }
@@ -311,7 +313,7 @@ PVSpirvArchitectureTest >> testNoClassOfTheSpirvPackageDeclaresStateOfItsOwnClas
 
 { #category : 'tests' }
 PVSpirvArchitectureTest >> testTheBuilderMapClaimsTheSpirvPackageAndMapsEveryClassOfIt [
-	"The altitude above the forty-two classes of the package: the package it claims, its seven
+	"The altitude above the forty-four classes of the package: the package it claims, its seven
 	 parts, and that every class of the package is in exactly one of them. Nothing is left
 	 unmapped here, unlike the compile route, which leaves the external validator out on purpose.
 
@@ -328,7 +330,7 @@ PVSpirvArchitectureTest >> testTheBuilderMapClaimsTheSpirvPackageAndMapsEveryCla
 		equals: #( 'The module being built' 'What a word is decorated with'
 		           'The types SPIR-V has' 'Kept once, found by shape' 'The words that leave'
 		           'The numbers the spec fixes' 'What goes wrong' ).
-	self assert: map claimedClasses size equals: 42.
+	self assert: map claimedClasses size equals: 44.
 	self assert: map unmappedClasses asArray equals: #(  ).
 	self assert: map ambiguousClasses asArray equals: #(  ).
 	self assert: map unknownClassNames asArray equals: #(  )
@@ -347,8 +349,8 @@ PVSpirvArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclareNot
 
 { #category : 'tests' }
 PVSpirvArchitectureTest >> testTheCoverageViewOfTheBuilderMapCountsFortyTwoClassesWithNoneUnmapped [
-	"What a reader of the altitude sees: the package defines forty-three classes, the manifest
-	 describes the package rather than belongs to it, and every one of the forty-two left is in a
+	"What a reader of the altitude sees: the package defines forty-five classes, the manifest
+	 describes the package rather than belongs to it, and every one of the forty-four left is in a
 	 part. The numbers are read off the view, so a class added to the package without a part
 	 moves the count here."
 
@@ -357,7 +359,7 @@ PVSpirvArchitectureTest >> testTheCoverageViewOfTheBuilderMapCountsFortyTwoClass
 	rows := (self presenterOf: #inspectionCoverage: on: map) items.
 	self
 		assert: (rows collect: [ :each | each first -> each second ]) asArray
-		equals: { 'claimed' -> 42. 'mapped' -> 42. 'unmapped' -> 0. 'ambiguous' -> 0.
+		equals: { 'claimed' -> 44. 'mapped' -> 44. 'unmapped' -> 0. 'ambiguous' -> 0.
 			 'not loaded' -> 0 }.
 	self
 		assert:
@@ -392,9 +394,9 @@ PVSpirvArchitectureTest >> testTheModuleBeingBuiltDeclaresWhatItHolds [
 { #category : 'tests' }
 PVSpirvArchitectureTest >> testThePartAndTheGraphTheExamplesAnswerSayWhatTheMapDeclares [
 	"The two objects below the map read the map rather than restating it: the part holds the
-	 fourteen classes its row names, in the order of the row, and the graph holds one node per
+	 sixteen classes its row names, in the order of the row, and the graph holds one node per
 	 part with the arrows between the parts lifted from the arrows between their classes.
-	 Fourteen lifted edges over seven nodes, where the classes have thirty-three declarations
+	 Fourteen lifted edges over seven nodes, where the classes have thirty-five declarations
 	 between them."
 
 	| component graph |
@@ -405,7 +407,8 @@ PVSpirvArchitectureTest >> testThePartAndTheGraphTheExamplesAnswerSayWhatTheMapD
 		assert: component classNames asArray
 		equals: #( #SpvType #SpvVoidType #SpvBoolType #SpvIntType #SpvFloatType #SpvVectorType
 		           #SpvMatrixType #SpvArrayType #SpvRuntimeArrayType #SpvStructType
-		           #SpvPointerType #SpvFunctionType #SpvCooperativeMatrixType
+		           #SpvPointerType #SpvFunctionType #SpvImageType #SpvSampledImageType
+		           #SpvCooperativeMatrixType
 		           #SpvCooperativeMatrixShape ).
 	self assert: component unknownClassNames asArray equals: #(  ).
 	self
@@ -423,7 +426,7 @@ PVSpirvArchitectureTest >> testTheSampleInstancesOfTheSpirvPackageHoldWhatTheirC
 	 is no violation; a structural holding that is nil, empty or holds the wrong kind of object
 	 is one.
 
-	 The samples are named, and five of the seven have declarations to check -- a shape and a
+	 The samples are named, and seven of the nine have declarations to check -- a shape and a
 	 member decoration hold nothing but numbers -- so neither an empty example class nor a
 	 package of undeclared classes can pass this gate in silence."
 
@@ -434,10 +437,11 @@ PVSpirvArchitectureTest >> testTheSampleInstancesOfTheSpirvPackageHoldWhatTheirC
 		((checker sampleInstances collect: [ :each | each class name ]) asSortedCollection
 			 collect: [ :each | each asString ]) asArray
 		equals: #( 'SpvBuilder' 'SpvBuilder' 'SpvCooperativeMatrixShape'
-		           'SpvCooperativeMatrixType' 'SpvMemberDecorate' 'SpvModule' 'SpvSerializer' ).
+		           'SpvCooperativeMatrixType' 'SpvImageType' 'SpvMemberDecorate' 'SpvModule'
+		           'SpvSampledImageType' 'SpvSerializer' ).
 	declaring := checker sampleInstances select: [ :each |
 		             (ArchDocRelation declaredBy: each class) isNotEmpty ].
-	self assert: declaring size equals: 5.
+	self assert: declaring size equals: 7.
 	self
 		assert: (checker sampleInstanceViolations collect: [ :each | each explanation ]) asArray
 		equals: #(  )
@@ -445,7 +449,7 @@ PVSpirvArchitectureTest >> testTheSampleInstancesOfTheSpirvPackageHoldWhatTheirC
 
 { #category : 'tests' }
 PVSpirvArchitectureTest >> testTheSpirvPackageSaysWhereAReaderStarts [
-	"A diagram of forty-two boxes says what exists, not what to read first, and the formula that
+	"A diagram of forty-four boxes says what exists, not what to read first, and the formula that
 	 orders them knows nothing of intention. So the manifest declares the three classes a
 	 newcomer reads, in the order to read them: the module everything is added to, the
 	 instruction that every addition becomes, and the serializer that turns the module into words.

@@ -2020,6 +2020,21 @@ PVGraphicsTest >> testTheCheckerColoursAreTheLessonsAndTheirMeanIsWhatTheSmallLe
 ]
 
 { #category : 'tests - texture' }
+PVGraphicsTest >> testTheCheckerSampledInTheMiddleOfASquareIsThatSquaresColourBetweenZeroAndOne [
+	"The Pharo side of the shader's sampleAt: answers four components between 0 and 1, the
+	 colour of the square the coordinate falls in, made opaque."
+
+	| texture |
+	texture := PVCheckerTexture new.
+	self
+		assert: (texture sampleAt: (1 / 16) @ (1 / 16))
+		equals: ((PVCheckerTexture lightColour , { 255 }) collect: [ :each | each / 255 ]).
+	self
+		assert: (texture sampleAt: (3 / 16) @ (1 / 16))
+		equals: ((PVCheckerTexture darkColour , { 255 }) collect: [ :each | each / 255 ])
+]
+
+{ #category : 'tests - texture' }
 PVGraphicsTest >> testTheCheckerTexelAtAnyCoordinateIsTheColourOfItsSquare [
 	"The square in the corner at (0, 0) is light, and the colour alternates from square to
 	 square along both axes, so a square is light when its column and row add up to an even

@@ -171,6 +171,17 @@ PVCheckerTexture >> picture [
 ]
 
 { #category : 'sampling' }
+PVCheckerTexture >> sampleAt: aPoint [
+	"What the fragment shader's sample of the checkerboard answers at a texture coordinate, at
+	 the full-size level: red, green, blue and alpha between 0 and 1. The shader is written in
+	 Pharo and sends this selector to its texture; this is the Pharo side of that send, nearest
+	 rather than filtered, which is what a probe in the middle of a square sees either way."
+
+	^ ((self colourAtUV: aPoint) , { self class opaque }) collect: [ :each |
+		  each / self class opaque ]
+]
+
+{ #category : 'sampling' }
 PVCheckerTexture >> squareAtUV: aPoint [
 	"Column @ row of the square a texture coordinate falls in. A coordinate of 1 is the far edge
 	 of the last square, not the start of one past it."

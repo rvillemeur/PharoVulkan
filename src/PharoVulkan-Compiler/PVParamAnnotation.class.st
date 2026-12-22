@@ -8,12 +8,28 @@ Class {
 		'kind',
 		'type',
 		'name',
-		'count'
+		'count',
+		'descriptorSet',
+		'binding'
 	],
 	#category : 'PharoVulkan-Compiler-Annotations',
 	#package : 'PharoVulkan-Compiler',
 	#tag : 'Annotations'
 }
+
+{ #category : 'instance creation' }
+PVParamAnnotation class >> combinedImageSamplerOfType: t named: n descriptorSet: aSet binding: aBinding [
+	"A texture read through a sampler, which the host binds through a descriptor rather than a
+	 vertex attribute: it has to say which set and which binding the pipeline layout puts it at."
+
+	^ self new
+		  kind: PVTypeAnnotation combinedImageSamplerKind;
+		  type: t;
+		  name: n;
+		  descriptorSet: aSet;
+		  binding: aBinding;
+		  yourself
+]
 
 { #category : 'instance creation' }
 PVParamAnnotation class >> kind: k type: t name: n [
@@ -35,6 +51,16 @@ PVParamAnnotation class >> kind: k type: t name: n count: anInteger [
 ]
 
 { #category : 'accessing' }
+PVParamAnnotation >> binding [
+	^ binding
+]
+
+{ #category : 'accessing' }
+PVParamAnnotation >> binding: anInteger [
+	binding := anInteger
+]
+
+{ #category : 'accessing' }
 PVParamAnnotation >> count [
 	^ count
 ]
@@ -42,6 +68,24 @@ PVParamAnnotation >> count [
 { #category : 'accessing' }
 PVParamAnnotation >> count: anInteger [
 	count := anInteger
+]
+
+{ #category : 'accessing' }
+PVParamAnnotation >> descriptorSet [
+	^ descriptorSet
+]
+
+{ #category : 'accessing' }
+PVParamAnnotation >> descriptorSet: anInteger [
+	descriptorSet := anInteger
+]
+
+{ #category : 'testing' }
+PVParamAnnotation >> isCombinedImageSampler [
+	"A sampled texture is bound through a descriptor: it takes a set and a binding, and no input
+	 location."
+
+	^ kind = PVTypeAnnotation combinedImageSamplerKind
 ]
 
 { #category : 'testing' }

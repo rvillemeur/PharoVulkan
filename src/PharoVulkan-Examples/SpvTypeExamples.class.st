@@ -47,3 +47,26 @@ SpvTypeExamples class >> cooperativeMatrixShapeThisMachineReports [
 		  scope: configuration scope
 		  use: SpvCooperativeMatrixType matrixAUse
 ]
+
+{ #category : 'examples' }
+SpvTypeExamples class >> sampledTwoDimensionalImageOfFloats [
+	"One click: that image paired with a sampler, which is the type of the textured letter F's
+	 checkerboard in its fragment shader."
+
+	<sampleInstance>
+	| types |
+	types := SpvBuilder new types.
+	^ types sampledImageType:
+		  (types imageType: (types floatType: 32) dim: SpvImageType dim2D)
+]
+
+{ #category : 'examples' }
+SpvTypeExamples class >> twoDimensionalImageOfFloats [
+	"One click: the image type the textured letter F samples, registered in a fresh module so its
+	 ids are real. The Instruction tab names its seven operands."
+
+	<sampleInstance>
+	| types |
+	types := SpvBuilder new types.
+	^ types imageType: (types floatType: 32) dim: SpvImageType dim2D
+]

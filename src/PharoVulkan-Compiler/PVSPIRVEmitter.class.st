@@ -907,7 +907,8 @@ PVSPIRVEmitter >> declareInputGlobalsOf: ann in: mod interfaces: anInterfaceList
 
 	 A pushed parameter is declared instead as the module's push-constant block, and it takes no
 	 location: locations number the vertex attributes the host binds, and nothing is bound for
-	 a pushed one.
+	 a pushed one. A sampled texture is declared as a UniformConstant variable in its set and
+	 binding, and takes no location either.
 
 	 Answer the temporary definitions a block simulation starts from, which map the method's own
 	 temporary indices to those registers."
@@ -916,27 +917,15 @@ PVSPIRVEmitter >> declareInputGlobalsOf: ann in: mod interfaces: anInterfaceList
 	tempDefs := Dictionary new.
 	location := 0.
 	ann params doWithIndex: [ :param :index |
-		| pointerType variable |
-		param isPushConstant
-			ifTrue: [
-				anInterfaceList add: (self emitPushConstantParam: param at: index) ]
-			ifFalse: [
-				pointerType := mod typeRegistry
-					               pointerType: SpvStorageClass input
-					               type: (self spvTypeFor: param type).
-				variable := SpvGlobalVariable new
-					            id: mod newId;
-					            type: pointerType;
-					            storageClass: SpvStorageClass input;
-					            yourself.
-				mod addGlobalVariable: variable.
-				anInterfaceList add: variable.
-				mod
-					addDecoration: variable id
-					decoration: SpvDecoration location
-					literals: { location }.
-				location := location + 1.
-				self regMap at: index put: variable id ].
+		param isPushConstant ifTrue: [
+			anInterfaceList add: (self emitPushConstantParam: param at: index) ].
+		param isCombinedImageSampler ifTrue: [
+			anInterfaceList add:
+				(self emitCombinedImageSamplerParam: param at: index) ].
+		(param isPushConstant or: [ param isCombinedImageSampler ]) ifFalse: [
+			anInterfaceList add:
+				(self emitInputParam: param at: index location: location).
+			location := location + 1 ].
 		tempDefs at: index - 1 put: index ].
 	^ tempDefs
 ]
@@ -1023,6 +1012,34 @@ blk addInstruction: (SpvInstruction
     operands: { bufVarId. u32Zero. idxId }).
 blk addInstruction: (SpvInstruction opcode: SpvOpcode opStore operands: { elemPtrId. valId }).
 regMap at: op result put: elemPtrId
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> emitCombinedImageSamplerParam: aParam at: paramIndex [
+	"A sampled texture becomes a variable in the UniformConstant storage class holding a sampled
+	 image, decorated with the set and the binding its annotation carries. It is opaque: the entry
+	 block loads the sampled image from it whole, and a sample reads through what was loaded."
+
+	| pointerType variable |
+	pointerType := module typeRegistry
+		               pointerType: SpvStorageClass uniformConstant
+		               type: (self spvTypeFor: aParam type).
+	variable := SpvGlobalVariable new
+		            id: module newId;
+		            type: pointerType;
+		            storageClass: SpvStorageClass uniformConstant;
+		            yourself.
+	module addGlobalVariable: variable.
+	module
+		addDecoration: variable id
+		decoration: SpvDecoration descriptorSet
+		literals: { aParam descriptorSet }.
+	module
+		addDecoration: variable id
+		decoration: SpvDecoration bindingDecoration
+		literals: { aParam binding }.
+	self regMap at: paramIndex put: variable id.
+	^ variable
 ]
 
 { #category : 'emitting compute' }
@@ -1325,6 +1342,28 @@ PVSPIRVEmitter >> emitGridWidth: op block: blk [
 			 resultType: u32T id
 			 resultId: resultId
 			 operands: { groupsX. localSizeX })
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> emitInputParam: aParam at: paramIndex location: aLocation [
+	"A parameter the host binds as a vertex attribute, or the previous stage hands on: an
+	 Input-storage variable at the given location."
+
+	| variable |
+	variable := SpvGlobalVariable new
+		            id: module newId;
+		            type: (module typeRegistry
+				             pointerType: SpvStorageClass input
+				             type: (self spvTypeFor: aParam type));
+		            storageClass: SpvStorageClass input;
+		            yourself.
+	module addGlobalVariable: variable.
+	module
+		addDecoration: variable id
+		decoration: SpvDecoration location
+		literals: { aLocation }.
+	self regMap at: paramIndex put: variable id.
+	^ variable
 ]
 
 { #category : 'emitting' }
@@ -2445,6 +2484,17 @@ PVSPIRVEmitter >> reservePhiResultsFor: aLoopLevel [
 	self redirectToPhiResultsFor: aLoopLevel
 ]
 
+{ #category : 'private' }
+PVSPIRVEmitter >> sampledImage2DType [
+	"A two-dimensional float picture paired with a sampler: what a #sampler2D parameter is, and
+	 what a sample of it answers four floats of."
+
+	^ module typeRegistry sampledImageType:
+		  (module typeRegistry
+			   imageType: (module typeRegistry floatType: 32)
+			   dim: SpvImageType dim2D)
+]
+
 { #category : 'emitting - control flow' }
 PVSPIRVEmitter >> selectOn: aConditionId in: aBlock true: trueBlock false: falseBlock merge: mergeBlock [
 	"End a block on a two-way branch. OpSelectionMerge names the block the two arms rejoin at,
@@ -2545,6 +2595,7 @@ PVSPIRVEmitter >> spvTypeFor: typeSymbol [
     typeSymbol = #vec3 ifTrue: [ ^ module typeRegistry vectorType: (module typeRegistry floatType: 32) count: 3 ].
     typeSymbol = #vec4 ifTrue: [ ^ module typeRegistry vectorType: (module typeRegistry floatType: 32) count: 4 ].
     typeSymbol = #bvec3 ifTrue: [ ^ module typeRegistry vectorType: module typeRegistry boolType count: 3 ].
+    typeSymbol = #sampler2D ifTrue: [ ^ self sampledImage2DType ].
     typeSymbol = #mat4 ifTrue: [
         | vec4T | vec4T := module typeRegistry vectorType: (module typeRegistry floatType: 32) count: 4.
         ^ module typeRegistry matrixType: vec4T columns: 4 ].

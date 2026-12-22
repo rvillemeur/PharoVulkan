@@ -414,6 +414,35 @@ PVCompilerTest >> testARecordedCompileEmitsEveryStageOfTheRouteInOrder [
 	self deny: trace isTruncated
 ]
 
+{ #category : 'tests - sampling' }
+PVCompilerTest >> testASampledTextureBecomesAUniformConstantVariableInItsSetAndBinding [
+	"The module a sampled texture compiles to: one variable in the UniformConstant storage
+	 class, decorated with the set and the binding the shader class names, named by the entry
+	 point, and read by one implicit-level sample. The coordinate beside it keeps input
+	 location 0, since a texture takes no location."
+
+	| bytes variable decorations locations |
+	bytes := PVKernelCompiler compileMethod:
+		         PVKernelExamples >> #texturedFFragment:checker:.
+	variable := (self operandsOf: SpvOpcode opVariable in: bytes) detect: [ :each |
+		            each third = SpvStorageClass uniformConstant ].
+	decorations := (self operandsOf: SpvOpcode opDecorate in: bytes) select: [
+		               :each | each first = variable second ].
+	self
+		assert: (decorations collect: [ :each | each allButFirst ]) asArray
+		equals: {
+				{ SpvDecoration descriptorSet. PVKernelExamples checkerSet }.
+				{ SpvDecoration bindingDecoration. PVKernelExamples checkerBinding } }.
+	self assert: ((self operandsOf: SpvOpcode opEntryPoint in: bytes) anySatisfy: [
+			 :each | each includes: variable second ]).
+	self
+		assert: (self operandsOf: SpvOpcode opImageSampleImplicitLod in: bytes) size
+		equals: 1.
+	locations := (self operandsOf: SpvOpcode opDecorate in: bytes) select: [
+		             :each | each second = SpvDecoration location ].
+	self assert: (locations collect: [ :each | each third ]) equals: #( 0 0 )
+]
+
 { #category : 'tests - block simulation' }
 PVCompilerTest >> testASimulatedBlockNamesItsFiveParts [
 	| node sim |
@@ -1749,6 +1778,39 @@ PVCompilerTest >> testThePushedMatrixModuleIsValidSpirv [
 	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
 	validator := PVSpirvValidator on: (PVKernelCompiler compileMethod:
 			              PVKernelExamples >> #pushedPosition:mvp:).
+	self assert: validator isValid description: validator validationReport
+]
+
+{ #category : 'tests - sampling' }
+PVCompilerTest >> testTheSamplerPragmaIsReadAsAParameterWhoseSetAndBindingTheShaderClassAnswers [
+	"A sampled texture is a parameter of the method like any other, so the body reads it by
+	 name. Its set and its binding are not in the pragma, which takes literals only: the pragma
+	 names two class-side methods of the shader's class, and the annotation holds what they
+	 answer."
+
+	| annotation sampler |
+	annotation := PVTypeAnnotation fromMethod:
+		              PVKernelExamples >> #texturedFFragment:checker:.
+	self assert: annotation params size equals: 2.
+	sampler := annotation params second.
+	self assert: sampler isCombinedImageSampler.
+	self deny: annotation params first isCombinedImageSampler.
+	self assert: sampler type equals: #sampler2D.
+	self assert: sampler name equals: #checker.
+	self assert: sampler descriptorSet equals: PVKernelExamples checkerSet.
+	self assert: sampler binding equals: PVKernelExamples checkerBinding
+]
+
+{ #category : 'tests - sampling' }
+PVCompilerTest >> testTheTexturedFragmentModuleIsValidSpirv [
+	"Only the tool says the module is legal: an image type with an operand out of place, or a
+	 sampled image left out of the entry point's interface, is refused here and nowhere
+	 earlier. Skip where the tool is absent rather than report the compiler broken."
+
+	| validator |
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	validator := PVSpirvValidator on: (PVKernelCompiler compileMethod:
+			              PVKernelExamples >> #texturedFFragment:checker:).
 	self assert: validator isValid description: validator validationReport
 ]
 

@@ -125,6 +125,19 @@ PVSelectorTable >> initializeHalfMappings [
 ]
 
 { #category : 'private' }
+PVSelectorTable >> initializeSamplingMappings [
+	"A sample answers four floats whatever the texture's format, and takes no level: the
+	 implicit-level instruction lets the hardware choose one of the mip chain."
+
+	self
+		at: 'sampleAt:'
+		receiverType: #sampler2D
+		put: (PVSelectorMapping
+				 spirvOp: #OpImageSampleImplicitLod
+				 resultType: #vec4)
+]
+
+{ #category : 'private' }
 PVSelectorTable >> initializeScalarMappings [
 self at: '+' receiverType: #f32 put: (PVSelectorMapping spirvOp: #OpFAdd resultType: #f32).
 self at: '-' receiverType: #f32 put: (PVSelectorMapping spirvOp: #OpFSub resultType: #f32).
@@ -171,7 +184,8 @@ PVSelectorTable >> initializeStandardMappings [
 	self initializeSharedMappings.
 	self initializeHalfMappings.
 	self initializeSubgroupMappings.
-	self initializeCooperativeMatrixMappings
+	self initializeCooperativeMatrixMappings.
+	self initializeSamplingMappings
 ]
 
 { #category : 'private' }

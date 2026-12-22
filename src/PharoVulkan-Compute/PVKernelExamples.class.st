@@ -17,6 +17,22 @@ Class {
 	#tag : 'Kernels'
 }
 
+{ #category : 'descriptors' }
+PVKernelExamples class >> checkerBinding [
+	"The binding of the checkerboard within its set, named for the same reason as checkerSet."
+
+	^ 0
+]
+
+{ #category : 'descriptors' }
+PVKernelExamples class >> checkerSet [
+	"The descriptor set the textured letter F's checkerboard is bound in. A pragma takes literal
+	 arguments only, so the sampler pragma names this method and the compiler asks it; the scene
+	 building the descriptor set asks the same method."
+
+	^ 0
+]
+
 { #category : 'accessing' }
 PVKernelExamples class >> defaultMatmulFamily [
 	"The plain row-times-column product, which every other family is read against."
@@ -482,6 +498,20 @@ PVKernelExamples >> taggedLocalSizeAdd: wi data: data out: output [
 	<param: #bufferOf_f32 named: #data>
 	<param: #bufferOf_f32 named: #output>
 	output at: wi x put: (data at: wi x) * 2.0
+]
+
+{ #category : 'shaders' }
+PVKernelExamples >> texturedFFragment: uv checker: checker [
+	"The fragment half of the textured letter F: the checkerboard sampled at the texture
+	 coordinate the vertex half handed on. The sample takes no level, so the hardware picks
+	 one of the mip chain from how fast the coordinate changes across the pixel, which is what
+	 keeps a face seen edge on from shimmering."
+
+	<gpuFragment>
+	<param: #vec2 named: #uv>
+	<combinedImageSampler: #sampler2D named: #checker set: #checkerSet binding: #checkerBinding>
+	<output: #vec4 named: #outColour location: 0>
+	out0 := checker sampleAt: uv
 ]
 
 { #category : 'examples - compute' }

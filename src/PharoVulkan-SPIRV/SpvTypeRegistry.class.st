@@ -102,6 +102,17 @@ SpvTypeRegistry >> functionType: aReturnType paramTypes: aParamArray [
         self register: (SpvFunctionType new returnType: aReturnType; paramTypes: aParamArray; yourself) ]
 ]
 
+{ #category : 'type-factories' }
+SpvTypeRegistry >> imageType: aSampledType dim: aDim [
+	| key |
+	key := Array with: #image with: aSampledType id with: aDim.
+	^ types at: key ifAbsent: [
+		  self register: (SpvImageType new
+				   sampledType: aSampledType;
+				   dim: aDim;
+				   yourself) ]
+]
+
 { #category : 'initialization' }
 SpvTypeRegistry >> initialize [
 
@@ -152,6 +163,16 @@ SpvTypeRegistry >> runtimeArrayType: anElementType [
     key := Array with: #runtimeArray with: anElementType id.
     ^ types at: key ifAbsent: [
         self register: (SpvRuntimeArrayType new elementType: anElementType; yourself) ]
+]
+
+{ #category : 'type-factories' }
+SpvTypeRegistry >> sampledImageType: anImageType [
+	| key |
+	key := Array with: #sampledImage with: anImageType id.
+	^ types at: key ifAbsent: [
+		  self register: (SpvSampledImageType new
+				   imageType: anImageType;
+				   yourself) ]
 ]
 
 { #category : 'type-factories' }

@@ -17,6 +17,14 @@ Class {
 }
 
 { #category : 'constants' }
+PVTypeAnnotation class >> combinedImageSamplerKind [
+	"The kind marking a parameter that is a texture read through a sampler. One name, so the
+	 annotation and the emitter cannot disagree."
+
+	^ #combinedImageSampler
+]
+
+{ #category : 'constants' }
 PVTypeAnnotation class >> defaultLocalSize [
 	"The workgroup shape of a kernel that carries no <localSize:> pragma: 64 invocations
 	 along x, which is what every compute kernel written before the pragma assumed."
@@ -83,6 +91,8 @@ PVTypeAnnotation >> applyPragma: aPragma [
 				   kind: self class pushConstantKind
 				   type: (aPragma argumentAt: 1)
 				   name: (aPragma argumentAt: 2)) ].
+	keyword = #combinedImageSampler:named:set:binding: ifTrue: [
+		^ params add: (self combinedImageSamplerFrom: aPragma) ].
 	keyword = #shared:named:count: ifTrue: [
 		^ params add: (PVParamAnnotation
 				   kind: self class sharedKind
@@ -106,6 +116,21 @@ PVTypeAnnotation >> applyPragma: aPragma [
 PVTypeAnnotation >> beGpuOfKind: aSymbol [
 	isGPU := true.
 	shaderKind := aSymbol
+]
+
+{ #category : 'initialization' }
+PVTypeAnnotation >> combinedImageSamplerFrom: aPragma [
+	"The set and the binding are named by the pragma and answered by the class side of the
+	 class the shader is written in, because a pragma takes literal arguments only and a bare
+	 number there would be a magic value."
+
+	| shaderClass |
+	shaderClass := aPragma method methodClass instanceSide.
+	^ PVParamAnnotation
+		  combinedImageSamplerOfType: (aPragma argumentAt: 1)
+		  named: (aPragma argumentAt: 2)
+		  descriptorSet: (shaderClass perform: (aPragma argumentAt: 3))
+		  binding: (shaderClass perform: (aPragma argumentAt: 4))
 ]
 
 { #category : 'testing' }

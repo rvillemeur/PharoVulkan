@@ -274,6 +274,15 @@ SpvOpcode class >> opINotEqual [
 SpvOpcode class >> opISub [                ^ 130
 ]
 
+{ #category : 'image' }
+SpvOpcode class >> opImageSampleImplicitLod [
+	"Sample an image through its sampler at a coordinate, the level of detail chosen by the
+	 hardware from the coordinate's derivatives: which is why it is valid in a fragment shader
+	 only, and what lets a mip chain be used without the shader naming a level."
+
+	^ 87
+]
+
 { #category : 'control-flow' }
 SpvOpcode class >> opLabel [               ^ 248
 ]
@@ -412,6 +421,11 @@ SpvOpcode class >> opTypeFunction [        ^ 33
 ]
 
 { #category : 'types' }
+SpvOpcode class >> opTypeImage [
+	^ 25
+]
+
+{ #category : 'types' }
 SpvOpcode class >> opTypeInt [             ^ 21
 ]
 
@@ -425,6 +439,11 @@ SpvOpcode class >> opTypePointer [         ^ 32
 
 { #category : 'types' }
 SpvOpcode class >> opTypeRuntimeArray [    ^ 29
+]
+
+{ #category : 'types' }
+SpvOpcode class >> opTypeSampledImage [
+	^ 27
 ]
 
 { #category : 'types' }

@@ -100,7 +100,7 @@ PVDocumentationExamples class >> componentOfTheSevenStages [
 
 { #category : 'examples' }
 PVDocumentationExamples class >> componentOfTheTypesSpirvHas [
-	"One part of the map of the SPIR-V builder: the types SPIR-V has, which is the fourteen
+	"One part of the map of the SPIR-V builder: the types SPIR-V has, which is the sixteen
 	 classes of the type system of the target. Inspect me for its classes, the relations between
 	 them and its own diagram -- the types alone, without the module they are interned in.
 
