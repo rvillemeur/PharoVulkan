@@ -100,4 +100,24 @@ Critics on every changed class, the suites with the device run forked, the count
 
 ## Status
 
-Planned 2026-12-22.
+Planned 2026-12-22. Done 2026-12-22.
+
+- Phase 1 repaired the parser in `a60d618`, `de6f01a`, `39dd2cd` and `fe33f59`: the real registry
+  now parses with `VkStructureType` holding 1488 values.
+- Phase 2 added the view, the example and the two grants in `a2f9b5c`.
+- Phase 3 added the gate in `69d5f75`. It checks 202 constants, 82 structures and 88 commands, and
+  its tables hold 34 entries, all still needed.
+- The rule of decision 3 grew in the building, without changing the decision: the enum is the class
+  name with one of five suffixes (none, `FlagBits`, `Bits`, `KHR`, `FlagBitsKHR`), and the
+  selector is read either after that enum's stem, with the `KHR` tag the enum carries, or as the
+  whole name after `VK` (`VkResult vkSuccess`, `VkRenderConfig sharingModeExclusive`). Names are
+  compared without underscores and in lower case, so `type2D` and `TYPE_2D` meet without a
+  snake-case rule. Beside the constant classes the gate reads the three classes that hold registry
+  constants outside the `Constants` tag: `VkStructureType`, `VkResult` and `VkQueueFlags`.
+- The gate found a second wrong binding while it was being built: `VkCommandPoolCreateFlag
+  resetCommandBufferBit` answered 1, the transient bit, where the registry declares the reset bit
+  at position 1. It was fixed in `0edc4e2`, with
+  `VkBindingsTest >> testTheCommandPoolResetBitIsTheOneTheRegistryDeclares`.
+- Phase 4: critics are clean on every changed class, the foreground suites pass, the forked device
+  set ran 325 tests with no failure, and `CLAUDE.md` gives the suite as 940 tests over sixteen
+  concrete test classes.
