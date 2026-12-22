@@ -5,37 +5,11 @@ Subclasses build their own render pass first, because a window needs the swapcha
 "
 Class {
 	#name : 'PVTriangleScene',
-	#superclass : 'Object',
-	#instVars : [
-		'ctx',
-		'renderPass',
-		'commandPool',
-		'commandBuffer',
-		'vertexShaderModule',
-		'fragmentShaderModule',
-		'pipeline',
-		'vertexBuffer'
-	],
+	#superclass : 'PVVertexScene',
 	#category : 'PharoVulkan-Graphics-Scenes',
 	#package : 'PharoVulkan-Graphics',
 	#tag : 'Scenes'
 }
-
-{ #category : 'constants' }
-PVTriangleScene class >> bytesPerFloat [
-	"The vertex attributes are 32-bit floats, as the pipeline's vertex input declares."
-
-	^ 4
-]
-
-{ #category : 'constants' }
-PVTriangleScene class >> exampleExtent [
-	"The extent each concrete scene's example renders at. A window scene wants a size a person
-	 can see; an offscreen scene wants one a test can read every pixel of, so there is no
-	 sensible value here."
-
-	^ self subclassResponsibility
-]
 
 { #category : 'constants' }
 PVTriangleScene class >> floatsPerVertex [
@@ -44,22 +18,13 @@ PVTriangleScene class >> floatsPerVertex [
 	^ 5
 ]
 
-{ #category : 'constants' }
-PVTriangleScene class >> liveLabel [
-	^ 'live'
-]
+{ #category : 'hooks' }
+PVTriangleScene class >> shaders [
+	"The triangle's pair, which declares a two-float position, a three-float colour and no
+	 pushed bytes. The bytes this scene gives the driver are built by hand in
+	 buildVertexShader, so only the layout the pair declares is read here."
 
-{ #category : 'constants' }
-PVTriangleScene class >> releasedLabel [
-	^ 'released'
-]
-
-{ #category : 'constants' }
-PVTriangleScene class >> unownedSlotNames [
-	"Slots the scene reads but does not destroy. The context outlives the scene: the
-	 caller that created it destroys it, and destroy only waits on its queue."
-
-	^ #( #ctx )
+	^ PVGlslTriangleShaders
 ]
 
 { #category : 'constants' }
@@ -67,14 +32,14 @@ PVTriangleScene class >> vertexCount [
 	^ 3
 ]
 
-{ #category : 'constants' }
+{ #category : 'hooks' }
 PVTriangleScene class >> vertexDataSize [
 	"Three vertices of five floats each: x, y, r, g, b."
 
 	^ self vertexCount * self floatsPerVertex * self bytesPerFloat
 ]
 
-{ #category : 'private' }
+{ #category : 'hooks' }
 PVTriangleScene >> buildFragmentShader [
     | mod tr cp f32 vec3 vec4 pInVec3 pOutVec4 voidType funcType inColor outColor one32 fn blk colorValId rId gId bId outVec4Id |
     mod := SpvModule new initialize.
@@ -121,7 +86,7 @@ PVTriangleScene >> buildFragmentShader [
     ^ mod serialize
 ]
 
-{ #category : 'private' }
+{ #category : 'hooks' }
 PVTriangleScene >> buildVertexData [
 	| data |
 	data := ByteArray new: self class vertexDataSize.
@@ -143,7 +108,7 @@ PVTriangleScene >> buildVertexData [
 	^ data
 ]
 
-{ #category : 'private' }
+{ #category : 'hooks' }
 PVTriangleScene >> buildVertexShader [
     | mod tr cp f32 vec2 vec3 vec4 perVertexStruct pOutPerVertex pOutVec4 pInVec2 pInVec3 pOutVec3 voidType funcType inPos inColor outPerVertex outColor zero32 one32 zeroUInt32 fn blk posValId posXId posYId posVec4Id posChainId colorValId |
     mod := SpvModule new initialize.
@@ -218,124 +183,6 @@ PVTriangleScene >> centroidPosition [
 		   / self class vertexCount) asFloat ]
 ]
 
-{ #category : 'accessing' }
-PVTriangleScene >> commandPool [ ^ commandPool
-]
-
-{ #category : 'releasing' }
-PVTriangleScene >> destroy [
-	"Release every owned object in reverse creation order, nilling each slot so the method is
-	 safe to run twice: it is reached from ensure: blocks that may already have run once on the
-	 same scene. The context is not owned here, only waited on. A subclass releases whatever it
-	 owns in front of these through destroyPresentation."
-
-	self waitForIdleGpu.
-	self destroyPresentation.
-	vertexBuffer ifNotNil: [
-		vertexBuffer destroy.
-		vertexBuffer := nil ].
-	pipeline ifNotNil: [
-		pipeline destroy.
-		pipeline := nil ].
-	fragmentShaderModule ifNotNil: [
-		fragmentShaderModule destroy.
-		fragmentShaderModule := nil ].
-	vertexShaderModule ifNotNil: [
-		vertexShaderModule destroy.
-		vertexShaderModule := nil ].
-	commandBuffer := nil.
-	"The pool frees its buffers, so there is nothing to destroy for the command buffer, but the
-	 slot has to be cleared with the pool or the scene keeps a handle to freed memory and
-	 lifecycleReport reports it live."
-	commandPool ifNotNil: [
-		commandPool destroy.
-		commandPool := nil ].
-	renderPass ifNotNil: [
-		renderPass destroy.
-		renderPass := nil ]
-]
-
-{ #category : 'releasing' }
-PVTriangleScene >> destroyPresentation [
-	"Hook for whatever a subclass owns in front of the drawing objects. A scene that renders
-	 offscreen presents nothing, so the default releases nothing."
-
-	^ self
-]
-
-{ #category : 'initialization' }
-PVTriangleScene >> initializeCtx: aVkContext renderPass: aRenderPass extent: aPoint [
-	"The half of initialisation that does not care where the picture ends up: the command pool
-	 and buffer, the two shader modules, the pipeline and the vertex buffer. The caller has
-	 already built the render pass, because a window needs the swapchain's format and an
-	 offscreen target needs the copy-out layout."
-
-	ctx := aVkContext.
-	renderPass := aRenderPass.
-	commandPool := VkCommandPool
-		               on: ctx device
-		               queueFamilyIndex: ctx computeQueueFamily.
-	commandBuffer := commandPool allocateBuffer.
-	vertexShaderModule := VkShaderModule
-		                      fromBytes: self buildVertexShader
-		                      device: ctx device.
-	fragmentShaderModule := VkShaderModule
-		                        fromBytes: self buildFragmentShader
-		                        device: ctx device.
-	pipeline := VkGraphicsPipeline
-		            createDevice: ctx device
-		            renderPass: renderPass
-		            vertexModule: vertexShaderModule
-		            fragmentModule: fragmentShaderModule
-		            extent: aPoint.
-	vertexBuffer := VkBuffer
-		                on: ctx device
-		                size: self class vertexDataSize
-		                usage: VkBufferUsage vertexBufferBit.
-	vertexBuffer copyFromByteArray: self buildVertexData
-]
-
-{ #category : 'inspecting' }
-PVTriangleScene >> inspectorLifecycle: aBuilder [
-	"Show which owned objects the scene is still holding. Reads the live slots through
-	 lifecycleReport, so it cannot drift from what destroy actually releases: after a
-	 complete teardown every row reads released except the slots the scene never owned."
-
-	<inspectorPresentationOrder: 30 title: 'Lifecycle'>
-	^ aBuilder newTable
-		  addColumn: (SpStringTableColumn
-				   title: 'Slot'
-				   evaluated: [ :each | each key asString ]);
-		  addColumn: (SpStringTableColumn
-				   title: 'State'
-				   evaluated: [ :each | each value ]);
-		  addColumn: (SpStringTableColumn
-				   title: 'Owned'
-				   evaluated: [ :each |
-					   (self class unownedSlotNames includes: each key)
-						   ifTrue: [ 'no' ]
-						   ifFalse: [ 'yes' ] ]);
-		  items: self lifecycleReport;
-		  yourself
-]
-
-{ #category : 'inspecting' }
-PVTriangleScene >> lifecycleReport [
-	"Each slot paired with whether the scene is still holding something in it.
-	 Reflects over the class own slots instead of naming them, so an owned object
-	 added later cannot be left out of the report."
-
-	^ self class allInstVarNames collect: [ :each |
-		  each -> ((self instVarNamed: each)
-			   ifNil: [ self class releasedLabel ]
-			   ifNotNil: [ self class liveLabel ]) ]
-]
-
-{ #category : 'accessing' }
-PVTriangleScene >> pipeline [
-	^ pipeline
-]
-
 { #category : 'private' }
 PVTriangleScene >> putFloat: aFloat into: aByteArray at: offset [
 	"One IEEE 32-bit float in the order the device reads it. ByteArray writes the word itself,
@@ -345,10 +192,6 @@ PVTriangleScene >> putFloat: aFloat into: aByteArray at: offset [
 		unsignedLongAt: offset
 		put: aFloat asIEEE32BitWord
 		bigEndian: false
-]
-
-{ #category : 'accessing' }
-PVTriangleScene >> renderPass [ ^ renderPass
 ]
 
 { #category : 'geometry' }
@@ -378,17 +221,4 @@ PVTriangleScene >> vertexPositionAt: anIndex [
 	"The clip space x and y of one vertex, one-based. Clip space y points down."
 
 	^ (self vertexAttributes at: anIndex) first: 2
-]
-
-{ #category : 'initialization' }
-PVTriangleScene >> waitForIdleGpu [
-	"Block until the device has finished every submitted command. destroy is reached
-	 from an ensure: block, so the render loop may have been aborted with work still in
-	 flight; destroying a resource the GPU is still reading is undefined behaviour and
-	 shows up as a segfault once the validation layers are off. The context is not owned
-	 here, so a context already destroyed or never prepared is simply skipped."
-
-	ctx ifNil: [ ^ self ].
-	(ctx device notNil and: [ ctx computeQueue notNil ]) ifFalse: [ ^ self ].
-	ctx computeQueue waitIdle
 ]

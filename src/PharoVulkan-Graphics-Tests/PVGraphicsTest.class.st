@@ -631,6 +631,19 @@ PVGraphicsTest >> testAQuarterTurnAboutEachAxisSendsAnAxisToTheNextOne [
 		to: #( 0.0 1.0 0.0 )
 ]
 
+{ #category : 'tests - scenes' }
+PVGraphicsTest >> testASceneNamesTheShaderPairItsPipelineIsBuiltFrom [
+	"How a scene says what it draws with: its class answers the shader pair, and the shared
+	 scene asks for it rather than naming a pair of its own. The pair is where the vertex
+	 layout and the pushed byte count are declared, so naming it is all a scene has to do."
+
+	self assert: PVTriangleScene shaders equals: PVGlslTriangleShaders.
+	self
+		should: [ PVVertexScene shaders ]
+		raise: Error
+		description: 'The shared scene draws nothing of its own.'
+]
+
 { #category : 'tests - offscreen' }
 PVGraphicsTest >> testASwatchCarriesTheColourOfThePixelItWasReadFromOnTheRangeItNames [
 	"The channels a readback answers are bytes, and the swatch says so by naming the range the
@@ -2034,6 +2047,30 @@ PVGraphicsTest >> testThePipelineViewOfTheOffscreenTriangleIsLiveOnThisMachineAn
 				 #( 'pipeline' 'layout' ) includes: each key ])
 		equals: (live reject: [ :each |
 				 #( 'pipeline' 'layout' ) includes: each key ])
+]
+
+{ #category : 'tests - scenes' }
+PVGraphicsTest >> testTheSharedSceneHoldsTheDevicePlumbingAndTheTriangleKeepsItsGeometry [
+	"Where this plan put each half of the triangle scene. Every slot a device object lives in,
+	 and the methods that build, report and release them, belong to PVVertexScene, so a scene
+	 drawing anything else inherits them instead of copying them. What names a triangle stays
+	 with the triangle, and what each scene must answer for itself is left abstract above it."
+
+	self assert: PVTriangleScene superclass equals: PVVertexScene.
+	#( #ctx #renderPass #commandPool #commandBuffer #vertexShaderModule
+	   #fragmentShaderModule #pipeline #vertexBuffer ) do: [ :each |
+		self assert: (PVVertexScene instVarNames includes: each) ].
+	self assertEmpty: PVTriangleScene instVarNames.
+	#( #initializeCtx:renderPass: #waitForIdleGpu #destroy #destroyPresentation
+	   #lifecycleReport ) do: [ :each |
+		self assert: (PVVertexScene includesSelector: each) ].
+	#( #vertexPositionAt: #vertexColourAt: #centroidPosition ) do: [ :each |
+		self assert: (PVTriangleScene includesSelector: each).
+		self deny: (PVVertexScene includesSelector: each) ].
+	#( #buildVertexData ) do: [ :each |
+		self assert: (PVVertexScene >> each) isSubclassResponsibility ].
+	self
+		assert: (PVVertexScene class >> #vertexDataSize) isSubclassResponsibility
 ]
 
 { #category : 'tests - geometry' }

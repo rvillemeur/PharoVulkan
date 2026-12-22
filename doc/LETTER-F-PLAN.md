@@ -287,7 +287,32 @@ Status: done.
 Insert the abstract superclass above `PVTriangleScene` with Pharo's automated refactorings and move
 the device plumbing up.
 
-Status: not started.
+Done, by Pharo's own refactorings rather than by hand: `RBInsertNewClassRefactoring` put
+`PVVertexScene` between `Object` and `PVTriangleScene`, `RePullUpInstanceVariableRefactoring` moved
+all eight slots up, and `RePullUpMethodRefactoring` moved the construction, the wait, both release
+methods, the lifecycle report, its inspector view, the three accessors and the five class-side
+constants. `PVTriangleScene` is left with no slot of its own and only what names a triangle:
+`vertexPositionAt:`, `vertexColourAt:`, `centroidPosition`, its vertex count and data size, and the
+two hand-built SPIR-V modules.
+
+Four hooks say what a scene draws. The class side's `shaders` answers the shader pair — the
+triangle answers `PVGlslTriangleShaders`, whose vertex layout the pipeline reads even though the
+triangle's module bytes are built by hand — and `vertexDataSize` how many bytes the vertex buffer
+holds; `buildVertexShader` and `buildFragmentShader` answer the pair's own compiled bytes by
+default, which the triangle overrides with its hand-built modules; and `buildVertexData` answers the
+bytes the buffer is filled with. The two that no default can answer are `subclassResponsibility`,
+which the gate holds them to.
+
+The shared constructor lost its `extent:` keyword: the viewport and the scissor are dynamic, so the
+extent was read by nobody once the pipeline stopped taking one. Both triangle scenes were updated
+in the same step. Two tests hold the split — one naming each slot and each method on the side the
+plan put it, one holding a scene to naming its pair — and the eighty-nine tests of
+`PVGraphicsTest`, the device ones included, pass unchanged, which is what says the move preserved
+behaviour. `run_critics` is clean on the new class but for the `destroy` it inherited, which was
+long before the move; the four methods Renraku reported as classified against the superclass's
+protocol were reclassified to `hooks`.
+
+Status: done.
 
 ### Unit 8 — `PVOffscreenColouredFScene`
 

@@ -1,0 +1,240 @@
+"
+The device plumbing every scene of this project draws a vertex buffer through, and nothing of what
+it draws. A scene owns a context, a render pass, a command pool and its one buffer, two shader
+modules, a graphics pipeline and a vertex buffer; initializeCtx:renderPass:extent: builds all of
+them in that order, destroy gives them back in the reverse one, and lifecycleReport says which are
+live, which the inspector view shows. Three hooks say what is drawn: the class side's shaders
+answers the shader pair the pipeline reads its vertex layout and its pushed byte count from,
+buildVertexShader and buildFragmentShader answer the two modules' bytes — the pair's own by
+default, which a scene with a hand-built module overrides — and buildVertexData answers the bytes
+the vertex buffer is filled with, sized by the class side's vertexDataSize. The caller builds the
+render pass, because a window needs the swapchain's format and an offscreen target needs the
+copy-out layout, which is why the pass is passed in rather than made here.
+"
+Class {
+	#name : 'PVVertexScene',
+	#superclass : 'Object',
+	#instVars : [
+		'ctx',
+		'renderPass',
+		'commandPool',
+		'commandBuffer',
+		'vertexShaderModule',
+		'fragmentShaderModule',
+		'pipeline',
+		'vertexBuffer'
+	],
+	#category : 'PharoVulkan-Graphics-Scenes',
+	#package : 'PharoVulkan-Graphics',
+	#tag : 'Scenes'
+}
+
+{ #category : 'constants' }
+PVVertexScene class >> bytesPerFloat [
+	"The vertex attributes are 32-bit floats, as the pipeline's vertex input declares."
+
+	^ 4
+]
+
+{ #category : 'constants' }
+PVVertexScene class >> exampleExtent [
+	"The extent each concrete scene's example renders at. A window scene wants a size a person
+	 can see; an offscreen scene wants one a test can read every pixel of, so there is no
+	 sensible value here."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'constants' }
+PVVertexScene class >> liveLabel [
+	^ 'live'
+]
+
+{ #category : 'constants' }
+PVVertexScene class >> releasedLabel [
+	^ 'released'
+]
+
+{ #category : 'hooks' }
+PVVertexScene class >> shaders [
+	"The shader pair this scene draws with, which the pipeline reads its vertex layout and its
+	 pushed byte count from. A scene that draws nothing has no pair."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'constants' }
+PVVertexScene class >> unownedSlotNames [
+	"Slots the scene reads but does not destroy. The context outlives the scene: the
+	 caller that created it destroys it, and destroy only waits on its queue."
+
+	^ #( #ctx )
+]
+
+{ #category : 'hooks' }
+PVVertexScene class >> vertexDataSize [
+	"How many bytes the vertex buffer holds. A scene that draws nothing holds none."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'hooks' }
+PVVertexScene >> buildFragmentShader [
+	"The fragment module's SPIR-V bytes: the pair's own, compiled from this project's DSL. A
+	 scene whose module is built by hand overrides this."
+
+	^ self class shaders fragmentShaderBytes
+]
+
+{ #category : 'hooks' }
+PVVertexScene >> buildVertexData [
+	"The bytes the vertex buffer is filled with, laid out as the pair's vertex layout says. A
+	 scene that draws nothing has none."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'hooks' }
+PVVertexScene >> buildVertexShader [
+	"The vertex module's SPIR-V bytes: the pair's own, compiled from this project's DSL. A
+	 scene whose module is built by hand overrides this."
+
+	^ self class shaders vertexShaderBytes
+]
+
+{ #category : 'accessing' }
+PVVertexScene >> commandPool [ ^ commandPool
+]
+
+{ #category : 'releasing' }
+PVVertexScene >> destroy [
+	"Release every owned object in reverse creation order, nilling each slot so the method is
+	 safe to run twice: it is reached from ensure: blocks that may already have run once on the
+	 same scene. The context is not owned here, only waited on. A subclass releases whatever it
+	 owns in front of these through destroyPresentation."
+
+	self waitForIdleGpu.
+	self destroyPresentation.
+	vertexBuffer ifNotNil: [
+		vertexBuffer destroy.
+		vertexBuffer := nil ].
+	pipeline ifNotNil: [
+		pipeline destroy.
+		pipeline := nil ].
+	fragmentShaderModule ifNotNil: [
+		fragmentShaderModule destroy.
+		fragmentShaderModule := nil ].
+	vertexShaderModule ifNotNil: [
+		vertexShaderModule destroy.
+		vertexShaderModule := nil ].
+	commandBuffer := nil.
+	"The pool frees its buffers, so there is nothing to destroy for the command buffer, but the
+	 slot has to be cleared with the pool or the scene keeps a handle to freed memory and
+	 lifecycleReport reports it live."
+	commandPool ifNotNil: [
+		commandPool destroy.
+		commandPool := nil ].
+	renderPass ifNotNil: [
+		renderPass destroy.
+		renderPass := nil ]
+]
+
+{ #category : 'releasing' }
+PVVertexScene >> destroyPresentation [
+	"Hook for whatever a subclass owns in front of the drawing objects. A scene that renders
+	 offscreen presents nothing, so the default releases nothing."
+
+	^ self
+]
+
+{ #category : 'initialization' }
+PVVertexScene >> initializeCtx: aVkContext renderPass: aRenderPass [
+	"The half of initialisation that does not care where the picture ends up: the command pool
+	 and buffer, the two shader modules, the pipeline and the vertex buffer. The caller has
+	 already built the render pass, because a window needs the swapchain's format and an
+	 offscreen target needs the copy-out layout. No extent is needed: the viewport and the
+	 scissor are dynamic, so they are set while recording."
+
+	ctx := aVkContext.
+	renderPass := aRenderPass.
+	commandPool := VkCommandPool
+		               on: ctx device
+		               queueFamilyIndex: ctx computeQueueFamily.
+	commandBuffer := commandPool allocateBuffer.
+	vertexShaderModule := VkShaderModule
+		                      fromBytes: self buildVertexShader
+		                      device: ctx device.
+	fragmentShaderModule := VkShaderModule
+		                        fromBytes: self buildFragmentShader
+		                        device: ctx device.
+	pipeline := VkGraphicsPipeline
+		            createDevice: ctx device
+		            renderPass: renderPass
+		            modules: {
+				            vertexShaderModule.
+				            fragmentShaderModule }
+		            shaders: self class shaders.
+	vertexBuffer := VkBuffer
+		                on: ctx device
+		                size: self class vertexDataSize
+		                usage: VkBufferUsage vertexBufferBit.
+	vertexBuffer copyFromByteArray: self buildVertexData
+]
+
+{ #category : 'inspecting' }
+PVVertexScene >> inspectorLifecycle: aBuilder [
+	"Show which owned objects the scene is still holding. Reads the live slots through
+	 lifecycleReport, so it cannot drift from what destroy actually releases: after a
+	 complete teardown every row reads released except the slots the scene never owned."
+
+	<inspectorPresentationOrder: 30 title: 'Lifecycle'>
+	^ aBuilder newTable
+		  addColumn: (SpStringTableColumn
+				   title: 'Slot'
+				   evaluated: [ :each | each key asString ]);
+		  addColumn: (SpStringTableColumn
+				   title: 'State'
+				   evaluated: [ :each | each value ]);
+		  addColumn: (SpStringTableColumn
+				   title: 'Owned'
+				   evaluated: [ :each |
+					   (self class unownedSlotNames includes: each key)
+						   ifTrue: [ 'no' ]
+						   ifFalse: [ 'yes' ] ]);
+		  items: self lifecycleReport;
+		  yourself
+]
+
+{ #category : 'inspecting' }
+PVVertexScene >> lifecycleReport [
+	"Each slot paired with whether the scene is still holding something in it.
+	 Reflects over the class own slots instead of naming them, so an owned object
+	 added later cannot be left out of the report."
+
+	^ self class allInstVarNames collect: [ :each |
+		  each -> ((self instVarNamed: each)
+			   ifNil: [ self class releasedLabel ]
+			   ifNotNil: [ self class liveLabel ]) ]
+]
+
+{ #category : 'accessing' }
+PVVertexScene >> pipeline [
+	^ pipeline
+]
+
+{ #category : 'accessing' }
+PVVertexScene >> renderPass [ ^ renderPass
+]
+
+{ #category : 'initialization' }
+PVVertexScene >> waitForIdleGpu [
+	"Block until the device has finished every submitted command. destroy is reached
+	 from an ensure: block, so the render loop may have been aborted with work still in
+	 flight; destroying a resource the GPU is still reading is undefined behaviour and
+	 shows up as a segfault once the validation layers are off. The context is not owned
+	 here, so a context already destroyed or never prepared is simply skipped."
+
+	ctx ifNil: [ ^ self ].
+	(ctx device notNil and: [ ctx computeQueue notNil ]) ifFalse: [ ^ self ].
+	ctx computeQueue waitIdle
+]

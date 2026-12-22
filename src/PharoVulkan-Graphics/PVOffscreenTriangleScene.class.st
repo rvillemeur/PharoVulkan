@@ -194,7 +194,6 @@ PVOffscreenTriangleScene >> initializeCtx: aVkContext extent: aPoint [
 	self
 		initializeCtx: aVkContext
 		renderPass: target renderPass
-		extent: aPoint
 ]
 
 { #category : 'inspector' }

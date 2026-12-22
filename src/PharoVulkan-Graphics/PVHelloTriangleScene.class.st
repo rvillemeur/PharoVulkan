@@ -228,8 +228,7 @@ PVHelloTriangleScene >> initializeCtx: aVkContext backendWindow: aBackendWindow 
 		initializeCtx: ctx
 		renderPass: (VkRenderPass
 				 createColorPassDevice: ctx device
-				 format: swapchain format)
-		extent: ext.
+				 format: swapchain format).
 	framebuffers := swapchain imageViews collect: [ :view |
 		                VkFramebuffer
 			                on: ctx device
@@ -302,7 +301,7 @@ PVHelloTriangleScene >> surface [
 PVHelloTriangleScene >> swapchain [ ^ swapchain
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'reporting' }
 PVHelloTriangleScene >> swapchainFormatName [
 	"The surface format by name, asked of the swapchain, which is the object that holds the
 	 format and the fallback to the number for a format this binding's enumeration does not
