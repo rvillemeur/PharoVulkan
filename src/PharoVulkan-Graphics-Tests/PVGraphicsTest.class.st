@@ -1213,13 +1213,18 @@ PVGraphicsTest >> testDriverInstallDuringRestoresDriverOnException [
 { #category : 'tests' }
 PVGraphicsTest >> testEveryBoundedWindowRunStopsOnTheOSClose [
 	"A lifecycle that loops over renderFrame itself would draw its full count whatever the
-	 reader pressed, so each one must hand its loop to the method that reads the watcher."
+	 reader pressed. The bounded run is written once, on the window scene, and hands its loop to
+	 the method that reads the watcher; every bounded run a scene offers is that one, under the
+	 scene's own name, so none can loop on its own."
 
+	self assert: ((PVWindowScene class >> #runBoundedWith:) sendsSelector:
+			 #renderFramesOf:atMost:until:).
 	{
-		(PVHelloTriangleScene class >> #renderTriangleWith:).
-		(PVWindowColouredFScene class >> #turnTheFWith:).
-		(PVWindowTexturedFScene class >> #turnTheTexturedFWith:) } do: [ :method |
-		self assert: (method sendsSelector: #renderFramesOf:atMost:until:) ]
+		PVHelloTriangleScene -> #renderTriangleWith:.
+		PVWindowColouredFScene -> #turnTheFWith:.
+		PVWindowTexturedFScene -> #turnTheFWith: } do: [ :each |
+		self assert:
+			((each key class lookupSelector: each value) sendsSelector: #runBoundedWith:) ]
 ]
 
 { #category : 'tests - geometry' }
@@ -3216,14 +3221,15 @@ PVGraphicsTest >> testTheTexturedRulesNameBothColoursOnEveryFrontFaceTheDepthPro
 { #category : 'tests - textured F' }
 PVGraphicsTest >> testTheTexturedWindowSceneTurnsTheCheckerboardedFAndHandsItsBoundedLoopToTheWatcher [
 	"The textured window scene is the turning F with another drawing and another title; its
-	 bounded run reads the watcher like every other, so the OS close button stops it."
+	 bounded run is the F's own, so the OS close button stops it like every other."
 
 	self assert: PVWindowTexturedFScene superclass equals: PVWindowColouredFScene.
 	self assert: PVWindowTexturedFScene drawingClass equals: PVTexturedFDrawing.
 	self deny: PVWindowTexturedFScene windowTitle = PVWindowColouredFScene windowTitle.
 	self assert: ((PVWindowTexturedFScene class >> #turnTheTexturedF) sendsSelector: #run).
-	self assert: ((PVWindowTexturedFScene class >> #turnTheTexturedFWith:) sendsSelector:
-			 #renderFramesOf:atMost:until:)
+	self
+		assert: (PVWindowTexturedFScene class lookupSelector: #turnTheFWith:)
+		equals: PVWindowColouredFScene class >> #turnTheFWith:
 ]
 
 { #category : 'tests - drawings' }

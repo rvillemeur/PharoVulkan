@@ -24,22 +24,10 @@ PVHelloTriangleScene class >> renderTriangle [
 
 { #category : 'running' }
 PVHelloTriangleScene class >> renderTriangleWith: aBlock [
-	"The bounded run of the triangle: at most exampleFrameCount frames, fewer if the OS close
-	 button is pressed first, the block evaluated on the live scene before the teardown. The
-	 examples that hand back one object of the chain — the surface, the swapchain — send this.
-	 The loop stays written here rather than shared, because a gate holds each bounded run to
-	 handing its own loop to the method that reads the watcher."	^ self
-		  openWindowTitled: self windowTitle
-		  extent: self exampleExtent
-		  during: [ :context :backendWindow :watcher |
-			  | scene |
-			  scene := self prepare: context backendWindow: backendWindow.
-			  [
-			  self
-				  renderFramesOf: scene
-				  atMost: self exampleFrameCount
-				  until: watcher.
-			  aBlock value: scene ] ensure: [ scene destroy ] ]
+	"The bounded run of the triangle, under the name the examples that hand back one object of
+	 the chain — the surface, the swapchain — send."
+
+	^ self runBoundedWith: aBlock
 ]
 
 { #category : 'constants' }

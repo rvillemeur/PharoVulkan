@@ -133,6 +133,26 @@ PVWindowScene class >> run [
 		  self prepare: context backendWindow: backendWindow ]
 ]
 
+{ #category : 'running' }
+PVWindowScene class >> runBoundedWith: aBlock [
+	"The bounded run every window scene shares: at most exampleFrameCount frames, fewer if the
+	 OS close button is pressed first, the block evaluated on the live scene before the
+	 teardown. Written once, so every bounded run reads the watcher before each frame."
+
+	^ self
+		  openWindowTitled: self windowTitle
+		  extent: self exampleExtent
+		  during: [ :context :backendWindow :watcher |
+			  | scene |
+			  scene := self prepare: context backendWindow: backendWindow.
+			  [
+			  self
+				  renderFramesOf: scene
+				  atMost: self exampleFrameCount
+				  until: watcher.
+			  aBlock value: scene ] ensure: [ scene destroy ] ]
+]
+
 { #category : 'constants' }
 PVWindowScene class >> unownedSlotNames [
 	"Slots this scene reads but does not clear when it is destroyed. The letter is geometry and
