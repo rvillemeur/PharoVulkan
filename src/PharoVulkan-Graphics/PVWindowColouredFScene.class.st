@@ -254,6 +254,21 @@ PVWindowColouredFScene >> initializeCtx: aVkContext backendWindow: aBackendWindo
 	inFlightFence := VkFenceWrapper createSignaledDevice: ctx device
 ]
 
+{ #category : 'inspector' }
+PVWindowColouredFScene >> inspectorTurn: aBuilder [
+	"Where in the revolution the scene stands, read through turnReport, so the view cannot
+	 drift from the turn renderFrame pushes. It reads slots only: opening it submits nothing
+	 and draws no frame."
+
+	<inspectorPresentationOrder: 10 title: 'Turn'>
+	^ PVFactRow
+		  tableOf: (self turnReport collect: [ :each |
+				   PVFactRow name: each key value: each value ])
+		  nameColumn: 'Property'
+		  valueColumn: 'Value'
+		  in: aBuilder
+]
+
 { #category : 'geometry' }
 PVWindowColouredFScene >> matrix [
 	"The matrix the next frame pushes: the letter turned as far as this frame stands round the
@@ -321,4 +336,17 @@ PVWindowColouredFScene >> turn [
 	^ self class
 		  turnForFrame: framesDrawn + 1
 		  ofCount: self class exampleFrameCount
+]
+
+{ #category : 'reporting' }
+PVWindowColouredFScene >> turnReport [
+	"Name and value pairs for where in the revolution the scene stands: the frames already
+	 drawn, the turn the next frame pushes, in degrees, and the frames one revolution takes.
+	 Read from the slots and from the same class-side function renderFrame asks, so the report
+	 cannot name a turn the next frame would not use."
+
+	^ {
+		  ('frames drawn' -> framesDrawn printString).
+		  ('turn in degrees' -> (self turn radiansToDegrees roundTo: 0.01) printString).
+		  ('frames in a revolution' -> self class exampleFrameCount printString) }
 ]

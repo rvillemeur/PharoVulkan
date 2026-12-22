@@ -402,4 +402,35 @@ Status: done.
 `PVGeometryExamples`, an inspector view with its context gate on each new class, `run_critics` on
 everything changed, the class and test counts in `CLAUDE.md`, and the F in `doc/architecture.md`.
 
-Status: not started.
+Done. The two scene examples sit beside the triangle's on `PVSceneExamples`:
+`renderedColouredFOnThisMachine` renders the F once offscreen, destroys every Vulkan object and
+hands back the scene with its readback bytes, so the comparison tab works on the result; and
+`openTurningColouredF` sends `turnTheF`, which stays on the scene class because it is the lifecycle
+a reader would write on a scene of their own. The example gate reads a declared list of the sends
+that open a window, so `turnTheF` and `turnTheFWith:` were added to it, and the window-example
+count it pins went from four to five. Nothing else in the gate needed changing: the F's geometry
+and matrix examples were written as the units that built them went green, and `PVGeometryExamples`
+already holds the solid, a face, the orthographic projection, the quarter turn and the whole matrix
+a frame pushes.
+
+Each new class now has its own view. `PVOffscreenColouredFScene` shows expected against measured —
+a row per pixel rule, with the rule's own block answering the verdict column, so a rule that failed
+on a correct render would paint a red word in the inspector where the suite is green.
+`PVWindowColouredFScene` shows where in the revolution it stands, read through `turnReport`, so the
+degrees it names are the ones the next frame pushes. Both views mutate nothing: one test holds the
+readback bytes equal across the comparison view, another holds the frame count equal across the
+turn view. The views of `PVLetterF`, `PVLetterFFace`, `PVMat4` and `PVLetterFShaders` were written
+in the units that built those classes, and the lifecycle view every scene shows is inherited from
+`PVVertexScene`.
+
+`run_critics` is clean on both scenes, on `PVLetterF`, on `PVExamplesTest` and on `PVGraphicsTest`
+but for the excessive-methods count it has carried for a long time; the one new critique,
+temporaries read before written, was a real one and the probe is now initialised with the other
+local. `PVSceneExamples` reports the unreferenced-class rule every examples class of this project
+reports. `CLAUDE.md` carries the new figures — the suite is eight hundred and forty-nine tests over
+the same fifteen concrete classes, `PharoVulkan-Graphics` is twenty-six classes and
+`PharoVulkan-Examples` twenty-five — and `doc/architecture.md` names the F in its package diagram,
+gives a row to each new class in the graphics table and counts three window examples instead of
+two. `PVDocumentationTest`, which holds every backticked name of that document to the image, passes.
+
+Status: done.

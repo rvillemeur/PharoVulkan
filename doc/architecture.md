@@ -31,7 +31,11 @@ and they are in the `documentation` group alone.
 │  VkSurface  VkSwapchain      │  VkComputePipeline  VkDescriptorPool │
 │  VkRenderPass VkFramebuffer  │  VkDescriptorSet  VkDescriptorSet-   │
 │  VkGraphicsPipeline          │  Layout  PVComputeKernel             │
-│  PVHelloTriangleScene        │  PVCooperativeMatrix                 │
+│  PVVertexScene and its       │  PVCooperativeMatrix                 │
+│  scenes: PVHelloTriangle-    │                                      │
+│  Scene, PVWindowColouredF-   │                                      │
+│  Scene, the offscreen pair   │                                      │
+│  PVLetterF  PVMat4           │                                      │
 │  SDL2 tag: SDL2Vulkan,       │                                      │
 │  PVVulkanDriver,             │                                      │
 │  OSSDL2VulkanBackendWindow   │                                      │
@@ -225,7 +229,14 @@ the same SPIR-V words whether or not a recording is running.
 | `VkFramebuffer` | Per-swapchain-image framebuffer |
 | `VkGraphicsPipeline` | Full graphics pipeline state object |
 | `VkFenceWrapper`, `VkSemaphoreWrapper` | CPU/GPU sync primitives |
-| `PVHelloTriangleScene` | End-to-end triangle demo |
+| `PVVertexScene` | What every scene of this project shares: the pipeline, the vertex buffer and the lifecycle `destroy` walks |
+| `PVHelloTriangleScene` | End-to-end triangle demo, in a window |
+| `PVOffscreenTarget` | Colour image, optional depth image, render pass and framebuffer of a render with no window, with the readback the tests assert on |
+| `PVLetterF` / `PVLetterFFace` | The solid letter F of the orthographic lesson: three rectangles extruded into thirty-two triangles, a colour per face |
+| `PVMat4` | Four-by-four matrix, the projection, translation and rotation the scenes push as a push constant |
+| `PVLetterFShaders` | The vertex and fragment halves the F is drawn with, compiled from Pharo to SPIR-V |
+| `PVOffscreenColouredFScene` | The F drawn once into an image of its own, where the depth test is proved against a control that disables it |
+| `PVWindowColouredFScene` | The F turning one full revolution in a window |
 
 ### PharoVulkan-SPIRV
 
@@ -264,10 +275,11 @@ One class per subject — `VkContextExamples`, `VkPipelineExamples`, `PVCompiler
 `PVSceneExamples` and so on — each holding as class-side methods the `<sampleInstance>` examples of
 the thing it is named after. An example rebuilds its object on every call, asserts nothing, and
 runs from one click in the browser; the inspector views and the tests read them, which is why most
-test packages depend on this one. Every `<sampleInstance>` of the project lives here, the two that
-open a window included (`PVSceneExamples class >> openRenderTriangle` and `openGlslRenderTriangle`);
-`renderTriangle` itself stays on the scene classes, because `doc/glsl-api-tutorial.md` documents it
-as the method a user writes on their own scene.
+test packages depend on this one. Every `<sampleInstance>` of the project lives here, the ones that
+open a window included (`PVSceneExamples class >> openRenderTriangle`, `openGlslRenderTriangle` and
+`openTurningColouredF`); `renderTriangle` and `turnTheF` themselves stay on the scene classes,
+because `doc/glsl-api-tutorial.md` documents the first as the method a user writes on their own
+scene, and the second is the same lifecycle for the letter F.
 
 ---
 

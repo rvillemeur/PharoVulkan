@@ -1813,6 +1813,24 @@ PVGraphicsTest >> testSwapchainViewReportsEveryImageWithoutMutating [
 ]
 
 { #category : 'tests - letter F' }
+PVGraphicsTest >> testTheColouredFComparisonViewShowsAPassForEveryRuleAndChangesNoPixel [
+	"The offscreen F's own view, built through the presenter builder as the inspector builds
+	 it. A column block runs once per drawn row, so each one is sent a row itself. Every
+	 verdict must read pass where the suite is green, and reading the rules must leave the
+	 readback bytes alone."
+
+	self renderedColouredFTestingDepth: true do: [ :scene |
+		| before view verdicts |
+		before := scene target pixels copy.
+		view := scene inspectorExpectedVersusMeasured: SpPresenter new.
+		self assert: view items size equals: scene pixelRules size.
+		verdicts := view columns last evaluation.
+		self assert: (view items allSatisfy: [ :rule |
+				 (verdicts value: rule) = 'pass' ]).
+		self assert: scene target pixels equals: before ]
+]
+
+{ #category : 'tests - letter F' }
 PVGraphicsTest >> testTheColouredFOffscreenRenderKeepsEveryOneOfItsPixelRulesOnThisMachine [
 	"The render's own list of rules: a colour at each of the three front faces, cleared pixels
 	 in the two notches of the letter, and the near face's colour where the turn puts one face
@@ -2478,6 +2496,29 @@ PVGraphicsTest >> testTheSwapchainViewOpensOnASwapchainThatWasNeverCreated [
 ]
 
 { #category : 'tests - letter F' }
+PVGraphicsTest >> testTheTurnViewSaysWhereInTheRevolutionTheSceneStandsOnThisMachine [
+	"The window scene's own view, built through the presenter builder as the inspector builds
+	 it. The turn it reports is the one the next frame pushes, so a reader who draws a frame
+	 and opens the view again sees the degrees move; and the view reads slots only, so opening
+	 it draws nothing."
+
+	self colouredFWindowSceneDo: [ :scene |
+		| before rows |
+		scene renderFrame.
+		before := scene framesDrawn.
+		rows := (scene inspectorTurn: SpPresenter new) items collect: [ :each |
+			        each name -> each value ].
+		self assert: (rows includes:
+				 'frames drawn' -> scene framesDrawn printString).
+		self assert: (rows anySatisfy: [ :each |
+				 each key = 'turn in degrees' ]).
+		self assert: (rows anySatisfy: [ :each |
+				 each key = 'frames in a revolution' and: [
+					 each value = scene class exampleFrameCount printString ] ]).
+		self assert: scene framesDrawn equals: before ]
+]
+
+{ #category : 'tests - letter F' }
 PVGraphicsTest >> testTheTurningFDrawsIntoEverySwapchainImageOnThisMachine [
 	"The window path of the F, against a real window: drawing more frames than the swapchain
 	 has images must acquire every image at least once, which is what says the acquire, submit
@@ -2586,6 +2627,7 @@ PVGraphicsTest >> testWithoutTheDepthTestTheBackOfTheColumnCoversItsFront [
 	 paint the same picture both times."
 
 	| probe depthTested |
+	probe := nil.
 	depthTested := nil.
 	self renderedColouredFTestingDepth: true do: [ :scene |
 		probe := scene pixelCoordinateOfWorldPosition: scene overlapFrontPosition.

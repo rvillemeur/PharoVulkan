@@ -59,12 +59,14 @@ PVExamplesTest class >> inspectorExamples: aBuilder [
 PVExamplesTest class >> selectorsThatOpenAWindow [
 	"The sends that put a window on screen. renderTriangle builds an SDL2 window and drives the
 	 swapchain, and renderTriangleWith: is the lifecycle it shares with the examples that hand
-	 back one object of the chain; open and openInWindow are Spec''s own. Declared here because
-	 no predicate of the image answers ''does this open a window'', and read by the gate in both
-	 directions, so an example that opens one and is misnamed fails, and a name that promises one
-	 and opens none fails too."
+	 back one object of the chain; turnTheF and turnTheFWith: are the same pair for the letter
+	 F; open and openInWindow are Spec's own. Declared here because no predicate of the image
+	 answers 'does this open a window', and read by the gate in both directions, so an example
+	 that opens one and is misnamed fails, and a name that promises one and opens none fails
+	 too."
 
-	^ #( #renderTriangle #renderTriangleWith: #open #openInWindow #openModal )
+	^ #( #renderTriangle #renderTriangleWith: #turnTheF #turnTheFWith: #open
+	     #openInWindow #openModal )
 ]
 
 { #category : 'private - examples' }
@@ -248,7 +250,7 @@ PVExamplesTest >> testTheGateSeesTheViewsAndTheExamplesOfThisProject [
 	self assert: views >= 74.
 	self assert: self allExampleMethods size >= 129.
 	self assert: self exampleHolders size >= 21.
-	self assert: self windowExampleMethods size equals: 4.
+	self assert: self windowExampleMethods size equals: 5.
 	self assert: (self windowExampleMethods allSatisfy: [ :each |
 			 (self exampleHolders includes: each methodClass instanceSide)
 				 and: [ each hasPragmaNamed: #sampleInstance ] ]).

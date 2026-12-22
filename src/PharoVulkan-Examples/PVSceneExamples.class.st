@@ -55,6 +55,18 @@ PVSceneExamples class >> openRenderTriangle [
 ]
 
 { #category : 'examples' }
+PVSceneExamples class >> openTurningColouredF [
+	"One click: the solid letter F turning one full revolution in a window of its own, which is
+	 what makes the extruded sides and the depth test visible. The scene class keeps turnTheF
+	 so a reader can write the same lifecycle on a scene of their own, and this example sends
+	 it rather than holding a second copy. It opens a window and drives the GPU, so run it
+	 alone."
+
+	<sampleInstance>
+	^ PVWindowColouredFScene turnTheF
+]
+
+{ #category : 'examples' }
 PVSceneExamples class >> openWindowSurface [
 	"One click: the presentation surface of a real window, handed back once the window run has
 	 released it. destroy nils the handle, so the Surface tab then shows the destroyed state and
@@ -76,6 +88,25 @@ PVSceneExamples class >> openWindowSwapchain [
 
 	<sampleInstance>
 	^ PVHelloTriangleScene renderTriangleWith: [ :scene | scene swapchain ]
+]
+
+{ #category : 'examples' }
+PVSceneExamples class >> renderedColouredFOnThisMachine [
+	"One click: the solid letter F, a colour per face, drawn once into an image of its own on
+	 whatever device this machine offers, with every Vulkan object released before the scene is
+	 handed back. The pixels the GPU wrote stay in the instance, so the Expected versus
+	 measured tab works on the result."
+
+	<sampleInstance>
+	| context scene |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  scene := PVOffscreenColouredFScene
+		           on: context
+		           extent: PVOffscreenColouredFScene exampleExtent.
+	  scene renderOnce.
+	  scene destroy.
+	  scene ] ensure: [ context destroy ]
 ]
 
 { #category : 'examples' }

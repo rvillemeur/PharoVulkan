@@ -170,6 +170,35 @@ PVOffscreenColouredFScene >> initializeCtx: aVkContext extent: aPoint testingDep
 		renderPass: target renderPass
 ]
 
+{ #category : 'inspector' }
+PVOffscreenColouredFScene >> inspectorExpectedVersusMeasured: aBuilder [
+	"Every row reads the kept readback bytes through pixelAt:, and asks the same class-side
+	 predicate the matching test asserts with, so the verdict column cannot disagree with the
+	 suite. Nothing is submitted and no pixel is written, so opening the inspector cannot
+	 change what is inspected."
+
+	<inspectorPresentationOrder: 10 title: 'Expected versus measured'>
+	^ aBuilder newTable
+		  addColumn: (SpStringTableColumn
+				   title: 'Point'
+				   evaluated: [ :rule | rule first printString ]);
+		  addColumn: (SpStringTableColumn title: 'R G B A' evaluated: [ :rule |
+					   ((self pixelAt: rule first) collect: [ :channel |
+						    channel printString ]) inject: '' into: [ :acc :channel |
+							   acc isEmpty
+								   ifTrue: [ channel ]
+								   ifFalse: [ acc , ' ' , channel ] ] ]);
+		  addColumn: (SpStringTableColumn
+				   title: 'Rule'
+				   evaluated: [ :rule | rule second ]);
+		  addColumn: (SpStringTableColumn title: 'Verdict' evaluated: [ :rule |
+					   (rule third value: (self pixelAt: rule first))
+						   ifTrue: [ 'pass' ]
+						   ifFalse: [ 'fail' ] ]);
+		  items: self pixelRules;
+		  yourself
+]
+
 { #category : 'accessing' }
 PVOffscreenColouredFScene >> letterF [
 	^ letterF
