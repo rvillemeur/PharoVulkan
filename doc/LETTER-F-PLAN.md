@@ -273,6 +273,13 @@ vertex layout and the pass. Two examples on `VkPipelineExamples` build the range
 request. `VkRenderPass >> handleForAttachmentRun:` was split into four steps, one allocation and one
 free each, which took its cyclomatic complexity critique away.
 
+The device-coverage gate caught what unit 3 had left open: `PVLetterF` and `PVLetterFFace` were
+tagged Graphics and no test put them on a device. Rather than exempt them, the pipeline test now
+uploads the geometry — `PVLetterF >> vertexBytes` writes the float run four bytes a float, little
+endian, once, where every scene would otherwise have written it — into a real vertex buffer, and
+holds the buffer's size against the vertex count times the floats a vertex times four. That closed
+the gate honestly and gives the scenes of units 8 and 9 the run they upload.
+
 Status: done.
 
 ### Unit 7 — `PVVertexScene`

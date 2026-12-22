@@ -48,7 +48,8 @@ PVHelloTriangleScene class >> displayEnvironmentVariableNames [
 
 { #category : 'testing' }
 PVHelloTriangleScene class >> displayUnavailableReason [
-	^ self displayUnavailableReasonIn: Smalltalk os environment
+
+	^ self displayUnavailableReasonIn: OSPlatform current environment
 ]
 
 { #category : 'testing' }

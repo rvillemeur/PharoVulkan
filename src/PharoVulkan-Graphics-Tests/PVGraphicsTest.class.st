@@ -549,10 +549,12 @@ PVGraphicsTest >> testAPassWithADepthAttachmentIsAcceptedOnThisMachineAndSaysItH
 PVGraphicsTest >> testAPipelineForTheLetterFIsAcceptedOnThisMachineAndCarriesItsPushConstantRange [
 	"The whole tree the letter F is drawn through, on whatever device this machine offers: a
 	 pass with a depth attachment, the pair's two modules, a vertex layout of three floats and
-	 three, and a layout declaring the matrix the frame pushes. The driver rejects a pipeline
-	 whose shaders, vertex layout and pass disagree, so a handle here states that they agree."
+	 three, a layout declaring the matrix the frame pushes, and the geometry itself in a vertex
+	 buffer on the device. The driver rejects a pipeline whose shaders, vertex layout and pass
+	 disagree, so a handle here states that they agree, and a buffer the whole float run fits
+	 states that the device takes the geometry as the faces lay it out."
 
-	| context pass vertex fragment pipeline |
+	| context pass vertex fragment pipeline letterF buffer |
 	context := VkContext offscreenGraphicsContext.
 	[
 	pass := VkRenderPass
@@ -572,9 +574,21 @@ PVGraphicsTest >> testAPipelineForTheLetterFIsAcceptedOnThisMachineAndCarriesIts
 				            vertex.
 				            fragment }
 		            shaders: PVLetterFShaders.
+	letterF := PVLetterF new.
+	buffer := VkBuffer
+		          on: context device
+		          size: letterF vertexBytes size
+		          usage: VkBufferUsage vertexBufferBit.
 	[
+	buffer copyFromByteArray: letterF vertexBytes.
 	self deny: pipeline handle getHandle isNull.
-	self assert: pipeline layout hasPushConstantRange ] ensure: [
+	self assert: pipeline layout hasPushConstantRange.
+	self
+		assert: letterF vertexBytes size
+		equals:
+		letterF vertexCount * PVLetterF floatsPerVertex
+		* PVMat4 bytesPerElement ] ensure: [
+		buffer destroy.
 		pipeline destroy.
 		fragment destroy.
 		vertex destroy.
@@ -1811,6 +1825,23 @@ PVGraphicsTest >> testTheLetterFVertexShaderReadsTwoAttributesAndOnePushedMatrix
 	self
 		assert: validator entryPointInterfaceIds size
 		equals: 5
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testTheLetterFWritesItsVerticesAsFourByteFloats [
+	"What a vertex buffer is filled from: the float run the faces answer, each float in four
+	 bytes, in the order the run holds them. The first float of the first corner is read back
+	 to state that the order is kept and the width is four."
+
+	| letterF bytes |
+	letterF := PVLetterF new.
+	bytes := letterF vertexBytes.
+	self
+		assert: bytes size
+		equals: letterF vertexFloats size * PVMat4 bytesPerElement.
+	self
+		assert: (bytes floatAt: 1 bigEndian: false)
+		equals: letterF vertexFloats first
 ]
 
 { #category : 'tests - matrix' }

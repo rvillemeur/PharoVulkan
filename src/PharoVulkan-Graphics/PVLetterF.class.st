@@ -398,6 +398,23 @@ PVLetterF >> triangleCount [
 	^ self vertexCount / self class verticesPerTriangle
 ]
 
+{ #category : 'geometry' }
+PVLetterF >> vertexBytes [
+	"The float run as a vertex buffer is filled with it: four bytes a float, little endian,
+	 which is the order every Vulkan implementation this project runs on reads. The run is
+	 written once here rather than by each scene that uploads it."
+
+	| floats bytes |
+	floats := self vertexFloats.
+	bytes := ByteArray new: floats size * PVMat4 bytesPerElement.
+	floats doWithIndex: [ :each :index |
+		bytes
+			unsignedLongAt: index - 1 * PVMat4 bytesPerElement + 1
+			put: each asIEEE32BitWord
+			bigEndian: false ].
+	^ bytes
+]
+
 { #category : 'accessing' }
 PVLetterF >> vertexCount [
 	"How many vertices the draw call is given, counted from the faces themselves."
