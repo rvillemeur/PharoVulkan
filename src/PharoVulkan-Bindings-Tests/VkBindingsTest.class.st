@@ -70,6 +70,20 @@ VkBindingsTest >> spanWrittenByDevicePropertiesOf: aPhysicalDeviceHandle sentine
 	  written ] ensure: [ probe free ]
 ]
 
+{ #category : 'tests - depth' }
+VkBindingsTest >> testANewDepthStencilStateStampsItsStructureType [
+	"The one field fixed by the type, stamped on initialize as every other structure here
+	 stamps its own, so no caller writes the number."
+
+	| state |
+	state := VkPipelineDepthStencilStateCreateInfo new.
+	self assert: VkStructureType pipelineDepthStencilStateCreateInfo equals: 25.
+	self
+		assert: state sType
+		equals: VkStructureType pipelineDepthStencilStateCreateInfo.
+	self assert: state depthTestEnable equals: 0
+]
+
 { #category : 'tests - structures' }
 VkBindingsTest >> testAccessAndStageFlagsNameTheirOwnBits [
 	"The barrier's view shows four masks, so the two classes that hold the bits are the classes
@@ -5506,6 +5520,63 @@ VkBindingsTest >> testSynchronization2FeaturesLayoutMatchesTheCLayout [
 		self assert: a second + a third <= b second ]
 ]
 
+{ #category : 'tests - depth' }
+VkBindingsTest >> testTheDepthCompareOperationIsNamed [
+	"The one comparison this project's depth test makes: a fragment survives when it is nearer
+	 than what the depth buffer holds, with near at depth 0 and far at depth 1."
+
+	self assert: VkCompareOp less equals: 1.
+	self
+		assert: (VkCompareOp nameForValue: VkCompareOp less) asString
+		equals: 'less'.
+	self assert: (VkCompareOp nameForValue: -1) isNil
+]
+
+{ #category : 'tests - depth' }
+VkBindingsTest >> testTheDepthStencilAttachmentUsageIsNamedAndDecoded [
+	"A depth image asks for this usage, and the decoder must name the bit rather than
+	 surface it as raw hex."
+
+	self assert: VkImageUsage depthStencilAttachmentBit equals: 16r00000020.
+	self
+		assert: (VkImageUsage nameForFlags: VkImageUsage depthStencilAttachmentBit)
+		equals: 'DepthStencilAttachment'
+]
+
+{ #category : 'tests - depth' }
+VkBindingsTest >> testTheDepthStencilFormatFeatureIsNamedAndDecoded [
+	"The one feature bit a depth format is asked for before the scene picks it."
+
+	self assert: VkFormatFeature depthStencilAttachmentBit equals: 16r00000200.
+	self
+		assert:
+		(VkFormatFeature nameForFlags: VkFormatFeature depthStencilAttachmentBit)
+		equals: 'DepthStencilAttachment'
+]
+
+{ #category : 'tests - depth' }
+VkBindingsTest >> testTheDepthStencilStateLaysItsFieldsOutAsTheRegistrySays [
+	"The registry's field order, with the two embedded VkStencilOpState of twenty-eight bytes
+	 each: the structure runs to one hundred and four bytes, the comparison sits after the two
+	 enable flags and the two depth bounds are the last two floats."
+
+	self assert: VkStencilOpState byteSize equals: 28.
+	self assert: VkPipelineDepthStencilStateCreateInfo byteSize equals: 104.
+	self
+		assert: (self
+				 offsetOf: #depthCompareOp
+				 in: VkPipelineDepthStencilStateCreateInfo)
+		equals: 28.
+	self
+		assert: (self offsetOf: #front in: VkPipelineDepthStencilStateCreateInfo)
+		equals: 40.
+	self
+		assert: (self
+				 offsetOf: #maxDepthBounds
+				 in: VkPipelineDepthStencilStateCreateInfo)
+		equals: 100
+]
+
 { #category : 'tests - generator' }
 VkBindingsTest >> testTheParserDecodesAnEntityInsideAnAttributeValue [
 	"vk.xml writes a len attribute whose value is pAllocateInfo-&gt;descriptorSetCount, and an
@@ -5549,6 +5620,54 @@ VkBindingsTest >> testTheParserReadsTheCommandsOfARegistry [
 	self deny: command isNil description: 'the parser found no vkCmdCopyBufferToImage'.
 	self assert: command returnType equals: 'void'.
 	self assert: (command params collect: [ :each | each name ]) asArray equals: #( 'commandBuffer' 'srcBuffer' )
+]
+
+{ #category : 'tests - depth' }
+VkBindingsTest >> testThePushConstantAndFormatPropertyCommandsAreBound [
+	"Two commands the F scenes need: one pushes the matrix into the command buffer, the other
+	 asks a device what it can do with a format. Both are declared, and both name the Vulkan
+	 entry point they call."
+
+	| push query |
+	push := Vk class >> #cmdPushConstants:layout:stageFlags:offset:size:pValues:.
+	query := Vk class >> #getPhysicalDeviceFormatProperties:format:into:.
+	self
+		assert: (push literals anySatisfy: [ :each |
+				 each isArray and: [ each includes: #vkCmdPushConstants ] ]).
+	self
+		assert: (query literals anySatisfy: [ :each |
+				 each isArray and: [
+					 each includes: #vkGetPhysicalDeviceFormatProperties ] ])
+]
+
+{ #category : 'tests - depth' }
+VkBindingsTest >> testThePushConstantRangeAndTheFormatPropertiesAreThreeWordsEach [
+	"Both structures are three four-byte words with no pointer and no structure type, so each
+	 runs to twelve bytes and a new one reads as zeroed."
+
+	| range properties |
+	range := VkPushConstantRange new.
+	properties := VkFormatProperties new.
+	self assert: VkPushConstantRange byteSize equals: 12.
+	self assert: VkFormatProperties byteSize equals: 12.
+	self assert: (self offsetOf: #size in: VkPushConstantRange) equals: 8.
+	self
+		assert: (self offsetOf: #optimalTilingFeatures in: VkFormatProperties)
+		equals: 4.
+	self assert: range stageFlags equals: 0.
+	self assert: properties optimalTilingFeatures equals: 0
+]
+
+{ #category : 'tests - depth' }
+VkBindingsTest >> testTheTwoDepthFormatsAreNamed [
+	"The two depth formats this project chooses between. D32_SFLOAT is the one it prefers and
+	 D16_UNORM the one the specification guarantees as a depth-stencil attachment everywhere."
+
+	self assert: VkFormat d32Sfloat equals: 126.
+	self assert: VkFormat d16Unorm equals: 124.
+	self
+		assert: (VkFormat nameForValue: VkFormat d32Sfloat) asString
+		equals: 'd32Sfloat'
 ]
 
 { #category : 'tests - structures' }

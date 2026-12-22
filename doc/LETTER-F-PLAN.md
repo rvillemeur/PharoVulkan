@@ -1,0 +1,211 @@
+# The 3D letter F
+
+A plan for two examples that draw the letter F as a solid object, after the F of the
+WebGL fundamentals lesson on 3D orthographic projection
+(<https://webglfundamentals.org/webgl/lessons/webgl-3d-orthographic.html>). The first draws the F
+with a colour per face; the second, which is a later phase, draws it with a texture on its faces.
+
+The lesson is WebGL. This project is Vulkan, so the F is adapted rather than copied: Vulkan's clip
+space puts depth in 0 to 1 rather than −1 to 1, and its y axis already points down, so the y flip
+the lesson's projection matrix performs is not wanted here.
+
+The lesson's page prints only the flat eighteen-vertex F and the first of its face colours. The
+solid F of ninety-six vertices is described there but not listed, so this project computes it from
+the flat outline instead of transcribing a table.
+
+## What the triangle path already has, and what it lacks
+
+| Need | State before this plan |
+|---|---|
+| Depth test | Nothing. No `VkPipelineDepthStencilStateCreateInfo`, no depth attachment in `VkRenderPass`, no depth image in `VkFramebuffer` |
+| Matrix to the shader | `VkPipelineLayout` knows push-constant ranges; `Vk class` has no `vkCmdPushConstants` |
+| Three-dimensional vertex layout | `PVTriangleScene class >> floatsPerVertex` is 5: x, y, r, g, b |
+| Matrices in SPIR-V | `SpvMatrixType`, `opMatrixTimesVector` and `opVectorTimesMatrix` all exist |
+| Matrices in the DSL | `#mat4` is a known type and `*` with a `mat4` receiver maps to `OpMatrixTimesVector`; there is no push-constant pragma and the emitter has no push-constant branch |
+| Texture sampling in SPIR-V | Nothing. No `OpTypeImage`, `OpTypeSampledImage`, `OpSampledImage` or `OpImageSampleImplicitLod` |
+| Sampler bindings | Nothing. No `vkCreateSampler`, no `VkSamplerCreateInfo`, no `VkDescriptorImageInfo` |
+| Texture upload | `Vk class >> cmdCopyBufferToImage:…`, `VkImage >> transitionTo:in:` and `VkBufferImageCopy` all exist |
+| Descriptor sets | `VkDescriptorSetLayout` and `VkDescriptorPool` exist, in `PharoVulkan-Compute`, which `PharoVulkan-Graphics` may name |
+
+The coloured F is therefore a contained piece of work. The textured F needs new SPIR-V opcodes,
+new generated bindings and a descriptor path no graphics scene has used, so it is a second phase
+and is not built here.
+
+## Decisions
+
+These were settled before any code was written. They are the agreement; a change to one of them
+changes this document in the same commit.
+
+1. **The coloured F comes first, finished end to end**, and the textured F is a second phase built
+   on it. The first example is to be real three-dimensional drawing, not a painter's-algorithm
+   trick, so the second starts from a working depth path.
+2. **The depth path generalises the three shared classes in place.** `VkRenderPass` takes a
+   collection of attachments, `VkFramebuffer` a collection of views, and `VkGraphicsPipeline` a
+   depth-stencil state, a vertex input and a push-constant range. The triangle's existing
+   constructors stay as callers of the general path, so `PVGraphicsTest` and `VkImageTest` keep
+   guarding the old behaviour. No parallel class hierarchy, and no create-info plumbing copied into
+   a scene.
+3. **The matrix reaches the shader as a push constant.** It is where Vulkan puts a per-frame
+   matrix, and it lets the window scene turn the F without rewriting the vertex buffer. The
+   alternative, a uniform buffer through a descriptor set, is what the textured phase needs for its
+   combined image sampler, and it can be added then.
+4. **An abstract `PVVertexScene` is inserted above `PVTriangleScene`**, by Pharo's own
+   refactorings. The device plumbing — context, command pool, command buffer, shader modules,
+   pipeline, vertex buffer, lifecycle report — moves up; `vertexPositionAt:`, `vertexColourAt:` and
+   `centroidPosition` stay with the triangle. The F scenes become siblings of the triangle scenes
+   rather than subclasses of a class whose name says triangle.
+5. **Both scenes are built**, as the triangle has both: an offscreen scene whose pixels the suite
+   asserts, and a window scene a reader opens.
+6. **The geometry is an object, `PVLetterF`**, which computes the solid from the flat outline. Its
+   own tests state the vertex count, the bounds, the winding and the colours. A literal table of
+   ninety-six vertices could only be checked by looking at pixels.
+7. **The matrix is an object, `PVMat4`**, in the same new geometry tag, writing Vulkan's depth
+   range. PolyMath is a third-party package and `CLAUDE.md` forbids it; `Array2D` carries no
+   graphics convention.
+8. **The depth format is chosen, not assumed.** The scene asks
+   `vkGetPhysicalDeviceFormatProperties` for `VK_FORMAT_D32_SFLOAT` and falls back to
+   `VK_FORMAT_D16_UNORM`, which the specification guarantees as a depth-stencil attachment on every
+   device. The specification promises `D32_SFLOAT` only together with `X8_D24_UNORM_PACK32`, so
+   assuming it is wrong.
+9. **New bindings are generated from `vk.xml`**, one type at a time through
+   `VkBindingGenerator >> generateStruct:` and `generateEnum:`, never `generateAll`, with the class
+   comment written by hand as every neighbouring binding has one. The registry gives the field
+   order and widths; a hand-written `fieldsDesc` that is too short corrupts object memory without
+   raising anything.
+10. **The offscreen gate states the shape, the nearest face and a control.** Probes in the column,
+    the top rung and the middle rung are opaque and carry their own face's colour; probes in the
+    two notches of the F are cleared; at a probe where the rotated F puts a near face over a far
+    face, the pixel is the near face's colour. The same scene rendered with the depth test disabled
+    shows the far colour at that probe, so a passing test distinguishes the depth attachment from a
+    lucky draw order.
+11. **The window scene turns the F one full revolution** about the y axis across the three hundred
+    frames of `exampleFrameCount`, which is what makes the extruded sides and the depth test
+    visible.
+12. **The shaders are written in this project's own DSL**, not emitted by hand, which means the
+    compiler learns push constants: a `<pushConstant: #mat4 named: #mvp>` pragma, read beside
+    `<param:named:>` and `<output:named:location:>`, emitted as one `Block`-decorated struct in the
+    push-constant storage class with member 0 decorated `Offset 0`, `ColMajor` and `MatrixStride
+    16`. The pragma names the Vulkan mechanism, so a later uniform-buffer pragma is a different
+    word.
+13. **The F's DSL methods sit beside the triangle's**, on `PVKernelExamples`, and a
+    `PVLetterFShaders` class in tag Shaders names them, so both F scenes compile from one source
+    and the compiler tests can compile them as they compile the triangle's.
+14. **The front faces carry the lesson's colour**, `200, 70, 120`. The back faces carry a darker
+    variant and the ten side faces carry ten further colours, every triple a named class-side
+    constant, because `CLAUDE.md` forbids an inline value that carries meaning. The sixteen colours
+    are distinct, which is what lets a probe say which face it hit.
+15. **The scene examples join the triangle's** on `PVSceneExamples`, as `openTurningColouredF` and
+    `renderedColouredFOnThisMachine`. A new `PVGeometryExamples` holds the geometry and matrix
+    examples, since `PharoVulkan-Examples` groups by subject area.
+
+## Not in this phase
+
+The textured F; mouse interaction, which the lesson offers as sliders; perspective projection,
+which is the lesson after this one; index buffers, since ninety-six vertices draw without them; and
+a hand-emitted SPIR-V variant of the F shaders beside the DSL one.
+
+## The units
+
+Each unit is finished when its tests pass, its example exists, its inspector view exists and
+`run_critics` is clean on what it changed. A unit records below what closed it.
+
+### Unit 1 — the depth and push-constant bindings
+
+Generate `VkPipelineDepthStencilStateCreateInfo`, `VkCompareOp`, `VkPushConstantRange`,
+`VkFormatProperties` and `VkFormatFeature` from `vk.xml`. Add `vkCmdPushConstants` and
+`vkGetPhysicalDeviceFormatProperties` to `Vk class`. Add `VkFormat class >> d32Sfloat`,
+`VkFormat class >> d16Unorm` and `VkImageUsage class >> depthStencilAttachmentBit`.
+
+First failing test: `VkBindingsTest >> testTheTwoDepthFormatsAreNamed`, asserting that
+`VkFormat d32Sfloat` is 126 and `VkFormat d16Unorm` is 124.
+
+Done. Eight tests were added to `VkBindingsTest`, each seen red before the code that answers it:
+the two depth formats, the depth-stencil image usage and its decoding, `VkCompareOp less`, the
+field offsets of `VkPipelineDepthStencilStateCreateInfo` (28, 40 and 100, so the structure is 104
+bytes with the two embedded 28-byte `VkStencilOpState`), the structure type it stamps on a new
+instance, the twelve bytes each of `VkPushConstantRange` and `VkFormatProperties`, the
+`VkFormatFeature depthStencilAttachmentBit` and its decoding, and the two commands. The structures
+were declared by hand from the members read out of `vk.xml`, not generated: `VkBindingGenerator`
+answers `#pointer` for `depthCompareOp`, `front` and `back`, which would lay the depth bounds over
+the driver's stencil state, and it writes enums as `Object` subclasses holding every value rather
+than the trimmed `VkValueConstants` this package keeps. `VkBindingsTest` is 303 tests, all green,
+and `PVArchitectureTest` and `PVExamplesTest` stay green. Critics are clean on the new classes;
+the two that remain on `VkPipelineDepthStencilStateCreateInfo` are `ReExcessiveVariablesRule` over
+the offset class variables uFFI generates, which `VkPipelineRasterizationStateCreateInfo` already
+raises beside it.
+
+Status: done.
+
+### Unit 2 — `PVMat4`
+
+A four-by-four matrix in the new `PharoVulkan-Graphics-Geometry` tag: class-side
+`orthographicLeft:right:bottom:top:near:far:`, `rotationX:`, `rotationY:`, `rotationZ:`,
+`translationX:y:z:`, instance-side `*` and `writeInto:at:` for the sixty-four push-constant bytes.
+Its tests state the identity, that a product maps a known point where hand arithmetic says it does,
+and that the orthographic matrix puts the near plane at depth 0 and the far plane at depth 1.
+
+Status: not started.
+
+### Unit 3 — `PVLetterF`
+
+The solid: the three rectangles of the flat F — left column (0,0) to (30,150), top rung (30,0) to
+(100,30), middle rung (30,60) to (67,90) — extruded over z 0 to 30 into sixteen quads, ninety-six
+vertices, each wound counter-clockwise seen from outside, each quad one colour. Its tests state the
+vertex count, the bounds in each axis, that every quad faces outward and that no two faces share a
+colour.
+
+Status: not started.
+
+### Unit 4 — push constants in SPIR-V and in the DSL
+
+`SpvStorageClass class >> pushConstant`, `SpvDecoration class >> colMajor` and `matrixStride` in
+`PharoVulkan-SPIRV`. Then the `<pushConstant: #mat4 named: #mvp>` pragma, read by the pragma reader
+and emitted by `PVSPIRVEmitter`. The gate is a compile of a shader method that multiplies a
+position by the pushed matrix, checked by `PVSpirvValidator`.
+
+Status: not started.
+
+### Unit 5 — the F's shaders
+
+The vertex and fragment methods on `PVKernelExamples`, beside `glslTriVertex:color:`, and
+`PVLetterFShaders` in `PharoVulkan-Graphics` tag Shaders naming them.
+
+Status: not started.
+
+### Unit 6 — depth in the shared graphics classes
+
+`VkRenderPass` with a colour and a depth attachment, `VkFramebuffer` with two views,
+`VkGraphicsPipeline` with a depth-stencil state, a vertex input of position and colour in three
+dimensions, and a push-constant range. The triangle's constructors keep their signatures and call
+the general path. The depth format is chosen by `vkGetPhysicalDeviceFormatProperties` with the
+`d16Unorm` fallback.
+
+Status: not started.
+
+### Unit 7 — `PVVertexScene`
+
+Insert the abstract superclass above `PVTriangleScene` with Pharo's automated refactorings and move
+the device plumbing up.
+
+Status: not started.
+
+### Unit 8 — `PVOffscreenColouredFScene`
+
+The offscreen scene and the pixel rules of decision 10, including the control render with the depth
+test disabled.
+
+Status: not started.
+
+### Unit 9 — `PVWindowColouredFScene`
+
+The window scene, turning the F one full revolution across three hundred frames.
+
+Status: not started.
+
+### Unit 10 — examples, views and the counts
+
+`openTurningColouredF` and `renderedColouredFOnThisMachine` on `PVSceneExamples`, the new
+`PVGeometryExamples`, an inspector view with its context gate on each new class, `run_critics` on
+everything changed, the class and test counts in `CLAUDE.md`, and the F in `doc/architecture.md`.
+
+Status: not started.

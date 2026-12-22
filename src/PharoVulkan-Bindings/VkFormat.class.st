@@ -1,5 +1,5 @@
 "
-Named constants for VkFormat enum values covering the surface and vertex-attribute formats used in this project. Key methods: b8g8r8a8Unorm (swapchain color), r32g32Sfloat (vec2 position), r32g32b32Sfloat (vec3 color).
+Named constants for VkFormat enum values covering the surface, vertex-attribute and depth formats used in this project. Key methods: b8g8r8a8Unorm (swapchain color), r32g32Sfloat (vec2 position), r32g32b32Sfloat (vec3 position or colour), d32Sfloat and d16Unorm (the two depth formats a scene chooses between, the second guaranteed by the specification on every device).
 "
 Class {
 	#name : 'VkFormat',
@@ -17,6 +17,16 @@ VkFormat class >> b8g8r8a8Unorm [
 { #category : 'reflecting' }
 VkFormat class >> constantProtocol [
 	^ #constants
+]
+
+{ #category : 'constants' }
+VkFormat class >> d16Unorm [
+	^ 124
+]
+
+{ #category : 'constants' }
+VkFormat class >> d32Sfloat [
+	^ 126
 ]
 
 { #category : 'constants' }

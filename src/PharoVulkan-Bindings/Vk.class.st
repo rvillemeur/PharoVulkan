@@ -193,6 +193,21 @@ Vk class >> cmdPipelineBarrier2: cmdBuf pDependencyInfo: pDependencyInfo [
         void* pDependencyInfo ) )
 ]
 
+{ #category : 'commands - pipeline' }
+Vk class >> cmdPushConstants: cmdBuf layout: layout stageFlags: stageFlags offset: offset size: size pValues: pValues [
+	"Writes size bytes from pValues into the push-constant block of the stages named by
+	 stageFlags, at offset bytes from its start. The bytes are read while the command is
+	 recorded, so the caller may free them once this answers."
+
+	^ self ffiCall: #( void vkCmdPushConstants (
+		     VkCommandBuffer_H cmdBuf,
+		     VkPipelineLayout_H layout,
+		     uint32 stageFlags,
+		     uint32 offset,
+		     uint32 size,
+		     void* pValues ) )
+]
+
 { #category : 'ffi' }
 Vk class >> cmdSetScissor: cmdBuf firstScissor: first scissorCount: count pScissors: pScissors [
     ^ self ffiCall: #( void vkCmdSetScissor (
@@ -558,6 +573,18 @@ Vk class >> getPhysicalDeviceFeatures2: physDevice into: pFeatures2 [
 	^ self ffiCall: #( void vkGetPhysicalDeviceFeatures2 (
 			   VkPhysicalDevice_H physDevice,
 			   void* pFeatures2 ) )
+]
+
+{ #category : 'commands - physical device' }
+Vk class >> getPhysicalDeviceFormatProperties: physDevice format: format into: pFormatProperties [
+	"Answers, through the structure, what the device can do with one format: as a linearly
+	 tiled image, as an optimally tiled image and as a buffer. A scene asks this before it
+	 picks a depth format, since the specification guarantees only VK_FORMAT_D16_UNORM."
+
+	^ self ffiCall: #( void vkGetPhysicalDeviceFormatProperties (
+		     VkPhysicalDevice_H physDevice,
+		     int32 format,
+		     void* pFormatProperties ) )
 ]
 
 { #category : 'generated-api' }

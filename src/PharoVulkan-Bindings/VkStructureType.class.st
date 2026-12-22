@@ -170,6 +170,11 @@ VkStructureType class >> pipelineColorBlendStateCreateInfo [
     ^ 26
 ]
 
+{ #category : 'constants' }
+VkStructureType class >> pipelineDepthStencilStateCreateInfo [
+	^ 25
+]
+
 { #category : 'structure-types' }
 VkStructureType class >> pipelineDynamicStateCreateInfo [
     ^ 27

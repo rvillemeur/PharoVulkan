@@ -1,5 +1,5 @@
 "
-Named constants for VkImageUsageFlagBits, the ways an image may be used, declared for the uses this project actually asks for: transferSrcBit (VK_IMAGE_USAGE_TRANSFER_SRC_BIT = 1) and colorAttachmentBit (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT = 16).
+Named constants for VkImageUsageFlagBits, the ways an image may be used, declared for the uses this project actually asks for: transferSrcBit (VK_IMAGE_USAGE_TRANSFER_SRC_BIT = 1), colorAttachmentBit (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT = 16) and depthStencilAttachmentBit (VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT = 32).
 
 A VkFlagConstants subclass, so nameForFlags: decodes a usage word by reading namedBits; a bit no constant here names is surfaced as raw hex rather than dropped.
 "
@@ -16,6 +16,13 @@ VkImageUsage class >> colorAttachmentBit [
 	^ 16
 ]
 
+{ #category : 'constants' }
+VkImageUsage class >> depthStencilAttachmentBit [
+	"VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT — the image may be a depth-stencil attachment."
+
+	^ 16r00000020
+]
+
 { #category : 'decoding' }
 VkImageUsage class >> namedBits [
 	"Value -> name for every bit this class names, lowest bit first. The decoder reads
@@ -24,7 +31,8 @@ VkImageUsage class >> namedBits [
 	^ {
 		  (self transferSrcBit -> 'TransferSrc').
 		  (self transferDstBit -> 'TransferDst').
-		  (self colorAttachmentBit -> 'ColorAttachment') }
+		  (self colorAttachmentBit -> 'ColorAttachment').
+		  (self depthStencilAttachmentBit -> 'DepthStencilAttachment') }
 ]
 
 { #category : 'constants' }
