@@ -1,7 +1,7 @@
 "
 I draw the solid letter F in a window and turn it about the y axis, one revolution every `exampleFrameCount` frames, which is what makes the extruded sides and the depth test visible: a still picture of the F seen square on shows neither.
 I am a `PVWindowScene` drawing a `PVColouredFDrawing`. What I add is the one depth image every framebuffer shares, built by `buildDepthImageOfExtent:` and released by `destroyDepthImage`; one is enough because the fence lets only one frame be in flight at a time. `turn` asks `turnForFrame:ofCount:` where the frames drawn so far put the letter, and the drawing pushes the matrix of that turn, the same `PVLetterF class >> matrixForTurn:` the offscreen scene renders with, so the window shows the picture the suite asserts.
-`turnTheF` and `turnTheFWith:` are my names for `run` and `runWith:`. The one-click example is `PVSceneExamples class >> openTurningColouredF`.
+`turnTheF` is my name for `run`; `turnTheFWith:` is the bounded run. The one-click example is `PVSceneExamples class >> openTurningColouredF`.
 "
 Class {
 	#name : 'PVWindowColouredFScene',
@@ -38,9 +38,21 @@ PVWindowColouredFScene class >> turnTheF [
 
 { #category : 'running' }
 PVWindowColouredFScene class >> turnTheFWith: aBlock [
-	"The F's own name for runWith:: one revolution spread over exampleFrameCount frames."
-
-	^ self runWith: aBlock
+	"The bounded run of the F: one revolution spread over exampleFrameCount frames, fewer if
+	 the OS close button is pressed first, the block evaluated on the live scene before the
+	 teardown. The loop stays written here rather than shared, because a gate holds each
+	 bounded run to handing its own loop to the method that reads the watcher."	^ self
+		  openWindowTitled: self windowTitle
+		  extent: self exampleExtent
+		  during: [ :context :backendWindow :watcher |
+			  | scene |
+			  scene := self prepare: context backendWindow: backendWindow.
+			  [
+			  self
+				  renderFramesOf: scene
+				  atMost: self exampleFrameCount
+				  until: watcher.
+			  aBlock value: scene ] ensure: [ scene destroy ] ]
 ]
 
 { #category : 'constants' }

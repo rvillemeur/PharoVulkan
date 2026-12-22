@@ -1,7 +1,7 @@
 "
 The plumbing every scene presenting to a window shares: the surface, the swapchain, a framebuffer over each swapchain view, the semaphores and fence of the frame cycle, and the count of frames drawn. initializeCtx:backendWindow: builds them, renderFrame draws one frame of the drawing and presents it, destroyPresentation releases them in reverse order, and swapchainReport, shown by the Swapchain inspector tab, says what the driver gave.
 A scene whose drawing needs depth overrides buildDepthImageOfExtent:, depthImage and destroyDepthImage and holds the image in a slot of its own; the defaults build none, so a flat scene carries no slot it would never fill. turn answers how far round the drawing stands on the next frame, square on by default.
-On the class side, run opens a window and draws until the OS close button is pressed, answering the live scene at once; runWith: draws at most exampleFrameCount frames and evaluates a block on the live scene before the teardown. A subclass answers its drawingClass and its windowTitle.
+On the class side, run opens a window and draws until the OS close button is pressed, answering the live scene at once. The bounded runs stay on the concrete scenes, each handing its own loop to renderFramesOf:atMost:until:. A subclass answers its drawingClass and its windowTitle.
 "
 Class {
 	#name : 'PVWindowScene',
@@ -131,28 +131,6 @@ PVWindowScene class >> run [
 		  extent: self exampleExtent
 		  preparing: [ :context :backendWindow |
 		  self prepare: context backendWindow: backendWindow ]
-]
-
-{ #category : 'running' }
-PVWindowScene class >> runWith: aBlock [
-	"Open a window, draw exampleFrameCount frames, or fewer if the OS close button is pressed
-	 first, evaluate the block with the live scene before anything is released, and answer
-	 whatever it answered once the teardown has run. The window, the context and the driver are
-	 the superclass's to open and release; the scene is this method's, and its own ensure:
-	 releases it first."
-
-	^ self
-		  openWindowTitled: self windowTitle
-		  extent: self exampleExtent
-		  during: [ :context :backendWindow :watcher |
-			  | scene |
-			  scene := self prepare: context backendWindow: backendWindow.
-			  [
-			  self
-				  renderFramesOf: scene
-				  atMost: self exampleFrameCount
-				  until: watcher.
-			  aBlock value: scene ] ensure: [ scene destroy ] ]
 ]
 
 { #category : 'constants' }
