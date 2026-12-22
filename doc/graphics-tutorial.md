@@ -706,14 +706,22 @@ MyScene >> renderFrame [
 ]
 ```
 
-To add a uniform buffer or texture, you will need to:
-1. Add a `VkDescriptorSetLayout` with the appropriate bindings
-2. Create a `VkPipelineLayout` wrapping that layout
-3. Pass the layout to `VkGraphicsPipeline` (modify `initializeDevice:...`)
-4. Allocate a `VkDescriptorPool` + `VkDescriptorSet`
-5. Update the descriptor set with the buffer/image view
-6. Add `cb bindDescriptorSets: ... pipelineLayout: ...` to the render loop
-   (using bind point 0 = graphics, not 1 = compute)
+To sample a texture, follow the textured letter F, which does every step:
+1. Build the texels and their mip levels, as `PVCheckerTexture` does in Pharo.
+2. Upload them into a `VkImage` through a staging buffer, and fill the mip chain with blits on
+   the device (`PVTextureDescriptors >> uploadImageOn:`).
+3. Create a `VkSampler` for every level, a `VkDescriptorSetLayout` with
+   `addCombinedImageSamplerBinding:stageFlags:`, a `VkDescriptorPool` of type
+   `VkDescriptorType combinedImageSampler`, and a `VkDescriptorSet` updated with
+   `updateCombinedImageSampler:view:atBinding:`.
+4. Pass the layout to the pipeline with
+   `VkGraphicsPipeline class >> createDevice:renderPass:modules:shaders:setLayouts:`.
+5. Bind the set inside the render pass with `bindGraphicsDescriptorSets:pipelineLayout:`, after
+   the vertex buffer.
+
+A scene gets all of this by naming a drawing whose `descriptorsOn:` answers the descriptors:
+`PVVertexScene` passes their layouts to the pipeline, binds the set on every frame and releases it
+in `destroy`. `PVSceneExamples class >> openTurningTexturedF` shows the result.
 
 ---
 

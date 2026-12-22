@@ -146,3 +146,19 @@ The scene, the descriptor set holding the combined image sampler, and the gate o
 The window scene of decision 11, the examples of decision 12 with their inspector views, the
 tutorial and architecture documents, the counts in `CLAUDE.md`, and the design review of the
 feature.
+
+## Status
+
+All eight phases are done. Every non-device gate passes, and the device gates of Phase 7 and the
+window gate of Phase 8 pass on this machine when run forked, one class at a time.
+
+One regression surfaced on the device in Phase 7 and was fixed under the bug workflow: the Phase 5
+extraction of `PVSPIRVEmitter >> emitInputParam:at:location:` took a variable's id before
+interning its pointer type, so every vertex attribute stood before the type it names and
+`vkCreateGraphicsPipelines` refused both letter F pipelines with `VK_ERROR_UNKNOWN`.
+`PVCompilerTest >> testEveryVariableOfAShaderIsDeclaredAfterItsPointerType` now walks the words of
+the four letter F shader methods. It went unnoticed because `spirv-val` is absent from this
+machine, so every validity test of the suite skips.
+
+The design review of the feature is recorded but not executed; the user decides which of its
+points to take.

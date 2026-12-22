@@ -33,9 +33,9 @@ and they are in the `documentation` group alone.
 │  VkGraphicsPipeline          │  Layout  PVComputeKernel             │
 │  PVVertexScene and its       │  PVCooperativeMatrix                 │
 │  scenes: PVHelloTriangle-    │                                      │
-│  Scene, PVWindowColouredF-   │                                      │
-│  Scene, the offscreen pair   │                                      │
-│  PVLetterF  PVMat4           │                                      │
+│  Scene, the coloured and     │                                      │
+│  textured F scenes           │                                      │
+│  PVLetterF  PVMat4  VkSampler│                                      │
 │  SDL2 tag: SDL2Vulkan,       │                                      │
 │  PVVulkanDriver,             │                                      │
 │  OSSDL2VulkanBackendWindow   │                                      │
@@ -140,7 +140,7 @@ archDocEntryPoints` names the three classes a reader starts at. `PVCompilerArchi
 all of it to the image — one gate per kind of fault the reading can report, and one that builds
 every tab of every documentation object a reader can open.
 
-`PVSpirvBuilderMap` is the same altitude over `PharoVulkan-SPIRV`: forty-two classes in seven
+`PVSpirvBuilderMap` is the same altitude over `PharoVulkan-SPIRV`: forty-four classes in seven
 parts, in the order a module is made, with the twelve constant classes named as one part rather
 than left unmapped. `ManifestPharoVulkanSPIRV class >> archDocEntryPoints` names `SpvModule`,
 `SpvInstruction` and `SpvSerializer`, and `PVSpirvArchitectureTest` holds that package the way
@@ -238,6 +238,15 @@ the same SPIR-V words whether or not a recording is running.
 | `PVLetterFShaders` | The vertex and fragment halves the F is drawn with, compiled from Pharo to SPIR-V |
 | `PVOffscreenColouredFScene` | The F drawn once into an image of its own, where the depth test is proved against a control that disables it |
 | `PVWindowColouredFScene` | The F turning one full revolution in a window |
+| `VkImage` | A device image with its memory and view, its mip levels, the layout transitions and the blit that fills a mip chain |
+| `VkSampler` | Linear filtering across every level of a texture, clamped at the edges |
+| `PVCheckerTexture` | The checkerboard the textured F samples, built in Pharo: 256 texels square, 8 squares a side, a mip level per halving |
+| `PVDrawing` / `PVTexturedFDrawing` | What a scene draws: the shaders, the vertices and the descriptors; the textured drawing brings the checkerboard |
+| `PVTextureDescriptors` / `PVNoDescriptors` | The uploaded texture, its sampler and the one descriptor set it is bound through; the null object of a drawing that samples nothing |
+| `PVTexturedFShaders` | The vertex and fragment halves of the textured F, the fragment one sampling a combined image sampler |
+| `PVProjectedLetterF` / `PVFaceHit` | The F run backwards through the inverse of its matrix: which face, at which texture coordinate, a pixel of a render sees |
+| `PVOffscreenTexturedFScene` / `PVOffscreenSteepTexturedFScene` | The textured F drawn once, every pixel rule predicted through the inverse projection; and turned nearly edge on, where the mip chain averages the checkerboard |
+| `PVWindowTexturedFScene` | The textured F turning in a window until the OS close button |
 
 ### PharoVulkan-SPIRV
 
@@ -277,10 +286,11 @@ One class per subject — `VkContextExamples`, `VkPipelineExamples`, `PVCompiler
 the thing it is named after. An example rebuilds its object on every call, asserts nothing, and
 runs from one click in the browser; the inspector views and the tests read them, which is why most
 test packages depend on this one. Every `<sampleInstance>` of the project lives here, the ones that
-open a window included (`PVSceneExamples class >> openRenderTriangle`, `openGlslRenderTriangle` and
-`openTurningColouredF`); `renderTriangle` and `turnTheF` themselves stay on the scene classes,
-because `doc/glsl-api-tutorial.md` shows a user's own scene inheriting the first, and the second is
-the same lifecycle for the letter F. Both draw in a process of their own until the OS close button
+open a window included (`PVSceneExamples class >> openRenderTriangle`, `openGlslRenderTriangle`,
+`openTurningColouredF` and `openTurningTexturedF`); `renderTriangle`, `turnTheF` and
+`turnTheTexturedF` themselves stay on the scene classes,
+because `doc/glsl-api-tutorial.md` shows a user's own scene inheriting the first, and the other two
+are the same lifecycle for the letter F. All three draw in a process of their own until the OS close button
 is pressed and answer the live scene at once; `PVWindowCloseWatcher` is the window's event handler
 that turns the close into a request the frame loop reads between frames, so the window is never
 destroyed under a live surface.
