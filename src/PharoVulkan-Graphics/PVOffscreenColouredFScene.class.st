@@ -102,7 +102,7 @@ PVOffscreenColouredFScene >> overlapBackPosition [
 	column := PVLetterF columnRectangle.
 	^ {
 		  (column center x - self overlapSideways) asFloat.
-		  column center y asFloat.
+		  self overlapHeight asFloat.
 		  PVLetterF thickness asFloat }
 ]
 
@@ -116,8 +116,16 @@ PVOffscreenColouredFScene >> overlapFrontPosition [
 	column := PVLetterF columnRectangle.
 	^ {
 		  (column center x + self overlapSideways) asFloat.
-		  column center y asFloat.
+		  self overlapHeight asFloat.
 		  0.0 }
+]
+
+{ #category : 'geometry' }
+PVOffscreenColouredFScene >> overlapHeight [
+	"The height, in the letter's units, of the row of the column the overlap probe reads: its
+	 middle, where both faces carry one colour each."
+
+	^ PVLetterF columnRectangle center y
 ]
 
 { #category : 'geometry' }

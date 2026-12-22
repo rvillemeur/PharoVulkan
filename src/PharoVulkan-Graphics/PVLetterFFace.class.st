@@ -79,6 +79,12 @@ PVLetterFFace >> corners [
 	^ corners
 ]
 
+{ #category : 'private' }
+PVLetterFFace >> dot: aVector with: anotherVector [
+	^ (1 to: 3) inject: 0.0 into: [ :sum :axis |
+		  sum + ((aVector at: axis) * (anotherVector at: axis)) ]
+]
+
 { #category : 'geometry' }
 PVLetterFFace >> edgeFrom: aCornerIndex to: anotherCornerIndex [
 	"The vector between two corners, which the normal is built from."
@@ -105,6 +111,13 @@ PVLetterFFace >> faceRows [
 		  (PVFactRow name: 'Colour' value: colour printString).
 		  (PVFactRow name: 'Vertices' value: self vertexCount printString).
 		  (PVFactRow name: 'Floats' value: self vertexFloats size printString) }
+]
+
+{ #category : 'private' }
+PVLetterFFace >> fractionOf: anOffset along: anEdge [
+	"How far along anEdge the offset reaches, as a fraction of the edge's length."
+
+	^ (self dot: anOffset with: anEdge) / (self dot: anEdge with: anEdge)
 ]
 
 { #category : 'inspector' }
@@ -140,6 +153,19 @@ PVLetterFFace >> normal [
 	^ cross collect: [ :each | each / length ]
 ]
 
+{ #category : 'texture' }
+PVLetterFFace >> pointAtTextureCoordinates: aPoint [
+	"The point of the face the texture coordinate aPoint falls on. Every face is a rectangle,
+	 so the mapping is affine and the two edges from the first corner span it."
+
+	| u v |
+	u := self uEdge.
+	v := self vEdge.
+	^ (1 to: 3) collect: [ :axis |
+		  (corners first at: axis) + (aPoint x * (u at: axis))
+		  + (aPoint y * (v at: axis)) ]
+]
+
 { #category : 'printing' }
 PVLetterFFace >> printOn: aStream [
 	"The normal and the colour, which is what tells one face of the solid from another in a
@@ -163,6 +189,19 @@ PVLetterFFace >> setCorners: anArrayOfCorners colour: anArrayOfChannels [
 		          each / self class fullChannel ]
 ]
 
+{ #category : 'texture' }
+PVLetterFFace >> textureCoordinatesOf: aPoint [
+	"The texture coordinate of a point on the face's plane: how far along each edge it lies.
+	 The two edges of a rectangle are at right angles, so each coordinate is a projection
+	 onto its edge alone."
+
+	| offset |
+	offset := (1 to: 3) collect: [ :axis |
+		          (aPoint at: axis) - (corners first at: axis) ].
+	^ (self fractionOf: offset along: self uEdge)
+	  @ (self fractionOf: offset along: self vEdge)
+]
+
 { #category : 'geometry' }
 PVLetterFFace >> texturedVertexFloats [
 	"The floats one face contributes to the textured vertex buffer: six vertices, each a
@@ -180,6 +219,21 @@ PVLetterFFace >> triangleCorners [
 	"The six corners the two triangles are drawn from, both wound the way the face is."
 
 	^ self class triangleCornerIndices collect: [ :each | corners at: each ]
+]
+
+{ #category : 'texture' }
+PVLetterFFace >> uEdge [
+	"The edge the texture's u runs along: from the corner at (0, 0) to the corner at (1, 0),
+	 as cornerTextureCoordinates places them."
+
+	^ self edgeFrom: 1 to: 2
+]
+
+{ #category : 'texture' }
+PVLetterFFace >> vEdge [
+	"The edge the texture's v runs along: from the corner at (0, 0) to the corner at (0, 1)."
+
+	^ self edgeFrom: 1 to: 4
 ]
 
 { #category : 'accessing' }

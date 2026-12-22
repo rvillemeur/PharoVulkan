@@ -27,6 +27,15 @@ PVDrawingExamples class >> colouredF [
 	^ PVColouredFDrawing new
 ]
 
+{ #category : 'descriptors' }
+PVDrawingExamples class >> descriptorsOfTheColouredF [
+	"One click: what a drawing that samples nothing hands its scene: no set layout and nothing
+	 to bind."
+
+	<sampleInstance>
+	^ PVColouredFDrawing new descriptorsOn: nil
+]
+
 { #category : 'examples' }
 PVDrawingExamples class >> texturedF [
 	"One click: the solid letter F with a checkerboard on every face, which asks for depth,

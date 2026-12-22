@@ -143,6 +143,7 @@ PVOffscreenScene >> renderOnce [
 			c setViewport: target extent.
 			c setScissor: target extent.
 			c bindVertexBuffer: vertexBuffer.
+			descriptors recordBindInto: c layout: pipeline layout.
 			self drawing recordDrawInto: c layout: pipeline layout turn: self turn ]
 		on: ctx computeQueue
 		pool: commandPool

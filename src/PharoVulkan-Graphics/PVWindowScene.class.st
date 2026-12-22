@@ -335,6 +335,7 @@ PVWindowScene >> renderFrame [
 		c setViewport: extent.
 		c setScissor: extent.
 		c bindVertexBuffer: vertexBuffer.
+		descriptors recordBindInto: c layout: pipeline layout.
 		self drawing recordDrawInto: c layout: pipeline layout turn: self turn.
 		c endRenderPass ].
 	framesDrawn := framesDrawn + 1.

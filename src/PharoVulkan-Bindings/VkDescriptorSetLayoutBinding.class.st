@@ -16,6 +16,20 @@ Class {
 	#tag : 'Bindings'
 }
 
+{ #category : 'instance creation' }
+VkDescriptorSetLayoutBinding class >> combinedImageSamplerAt: aBindingIndex stages: stageFlags [
+	"A single texture read through its sampler, at a binding number, visible to the given
+	 stages: the shape the textured letter F's fragment half declares. The store lives in object
+	 memory, like the storage buffer binding's."
+
+	^ self new
+		  binding: aBindingIndex;
+		  descriptorType: VkDescriptorType combinedImageSampler;
+		  descriptorCount: self descriptorsPerBinding;
+		  stageFlags: stageFlags;
+		  yourself
+]
+
 { #category : 'constants' }
 VkDescriptorSetLayoutBinding class >> descriptorsPerBinding [
 	"Every binding this project declares names one buffer, not an array of them. An array

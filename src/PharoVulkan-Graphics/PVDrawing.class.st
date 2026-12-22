@@ -31,6 +31,13 @@ PVDrawing class >> vertexDataSize [
 	^ self subclassResponsibility
 ]
 
+{ #category : 'descriptors' }
+PVDrawing >> descriptorsOn: aVkContext [
+	"The descriptor sets the shaders of this drawing read. Most read none."
+
+	^ PVNoDescriptors new
+]
+
 { #category : 'reporting' }
 PVDrawing >> drawingReport [
 	"Name and value pairs for what this drawing draws, each read from the drawing itself so the

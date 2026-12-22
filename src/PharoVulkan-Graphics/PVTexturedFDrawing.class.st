@@ -21,6 +21,13 @@ PVTexturedFDrawing class >> vertexDataSize [
 	^ PVLetterF texturedVertexByteCount
 ]
 
+{ #category : 'descriptors' }
+PVTexturedFDrawing >> descriptorsOn: aVkContext [
+	"The checkerboard the fragment half samples, at the set and binding it declares."
+
+	^ PVTextureDescriptors on: aVkContext texture: PVCheckerTexture new
+]
+
 { #category : 'vertices' }
 PVTexturedFDrawing >> vertexBytes [
 	"The solid's faces as a position and a texture coordinate a vertex."

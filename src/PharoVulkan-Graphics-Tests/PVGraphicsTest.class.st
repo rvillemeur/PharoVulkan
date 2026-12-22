@@ -311,6 +311,32 @@ PVGraphicsTest >> pressCloseOnEveryWatchedWindow [
 				 yourself) ]
 ]
 
+{ #category : 'helpers - geometry' }
+PVGraphicsTest >> projectedTexturedF [
+	^ PVProjectedLetterF
+		  letter: PVLetterF new
+		  matrix: (PVLetterF matrixForTurn: Float pi / 6.0)
+		  extent: 512 @ 512
+]
+
+{ #category : 'helpers - drawing' }
+PVGraphicsTest >> rendered: aSceneClass on: aVkContext testingDepth: aBoolean do: aBlock [
+	"Draws one scene class once into an offscreen target of its example extent and passes the
+	 scene to the block; the scene is released afterwards even if the block raises. The caller
+	 builds and destroys the context, so the test that names the scene class is the one that
+	 reaches the device, which is what the coverage test reads."
+
+	| scene |
+	scene := nil.
+	[
+	scene := aSceneClass
+		         on: aVkContext
+		         extent: aSceneClass exampleExtent
+		         testingDepth: aBoolean.
+	scene renderOnce.
+	aBlock value: scene ] ensure: [ scene ifNotNil: [ scene destroy ] ]
+]
+
 { #category : 'running' }
 PVGraphicsTest >> renderedColouredFTestingDepth: aBoolean do: aBlock [
 	"Draws the coloured F once into an offscreen target and passes the scene to the block. The
@@ -468,6 +494,40 @@ PVGraphicsTest >> testADrawingRecordsItsDrawAndPushesAMatrixOnlyIfItsShadersTake
 					 (PVLetterF matrixForTurn: turn) pushConstantBytes.
 					 #layout }).
 				(#draw: -> PVLetterF new vertexCount) }
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testADrawingThatSamplesNothingBindsNoSetAndAsksForNoLayout [
+	| descriptors |
+	descriptors := PVColouredFDrawing new descriptorsOn: nil.
+	self assert: descriptors setLayouts isEmpty.
+	self assert: descriptors hasMipChain.
+	descriptors recordBindInto: nil layout: nil.
+	descriptors destroy
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testAFacePointAtSomeTextureCoordinatesIsReadBackAtThem [
+	"The texture coordinates of a face run along its first edge and along its last, as the
+	 corner table of its vertices says, so the corners land at the corners of the unit square
+	 and any point in between is read back where it was put."
+
+	| face point |
+	face := PVLetterF new sideFaces third.
+	self
+		assert: (face pointAtTextureCoordinates: 0 @ 0)
+		equals: face corners first.
+	self
+		assert: (face pointAtTextureCoordinates: 1 @ 1)
+		equals: face corners third.
+	face corners
+		with: PVLetterFFace cornerTextureCoordinates
+		do: [ :corner :uv |
+			self
+				assert: (face textureCoordinatesOf: corner)
+				equals: uv first @ uv second ].
+	point := face pointAtTextureCoordinates: 0.3 @ 0.7.
+	self assert: ((face textureCoordinatesOf: point) - (0.3 @ 0.7)) r < 1.0e-9
 ]
 
 { #category : 'tests - geometry' }
@@ -728,6 +788,40 @@ PVGraphicsTest >> testAPipelineForTheLetterFIsAcceptedOnThisMachineAndCarriesIts
 		pass destroy ] ] ensure: [ context destroy ]
 ]
 
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testAPixelInANotchOfTheLetterSeesNoFace [
+	| projected |
+	projected := self projectedTexturedF.
+	PVLetterF notchRectangles do: [ :notch |
+		| pixel |
+		pixel := projected pixelOf: {
+				         notch center x asFloat.
+				         notch center y asFloat.
+				         0.0 }.
+		self assert: (projected hitsAt: pixel) isEmpty.
+		self assert: (projected visibleHitAt: pixel testingDepth: true) isNil ]
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testAPixelOfTheLetterSeesTheFaceItWasProjectedFromAtThatTextureCoordinate [
+	"A point put on the front of the column lands on a pixel, and the pixel followed back
+	 through the inverse of the matrix finds that face again, at a texture coordinate no
+	 further from the point's than one pixel spans."
+
+	| projected face uv hit |
+	projected := self projectedTexturedF.
+	face := PVLetterF new frontFaces first.
+	uv := 5.5 / 8 @ (3.5 / 8).
+	hit := projected
+		       visibleHitAt:
+		       (projected pixelOf: (face pointAtTextureCoordinates: uv))
+		       testingDepth: true.
+	self assert: hit recordingIndex equals: 1.
+	self assert: hit face corners equals: face corners.
+	self assert: (hit textureCoordinates - uv) r < 0.02.
+	self assert: (hit depth between: 0.0 and: 1.0)
+]
+
 { #category : 'tests - scenes' }
 PVGraphicsTest >> testAPixelRuleSaysWhereItLooksWhatItExpectsAndWhetherAPixelHoldsIt [
 	"A rule is a sampled point, the sentence a reader is shown and the predicate both the suite
@@ -793,6 +887,13 @@ PVGraphicsTest >> testASceneNamesTheShaderPairItsPipelineIsBuiltFrom [
 		should: [ PVVertexScene shaders ]
 		raise: Error
 		description: 'The shared scene draws nothing of its own.'
+]
+
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testASingularMatrixHasNoInverse [
+	self
+		should: [ (PVMat4 elements: (Array new: PVMat4 elementCount withAll: 0.0)) inverse ]
+		raise: Error
 ]
 
 { #category : 'tests - offscreen' }
@@ -899,6 +1000,23 @@ PVGraphicsTest >> testAnOpenEndedWindowRunDrawsUntilTheOSClose [
 	self
 		assert: pressed framesDrawn equals: 3;
 		assert: early framesDrawn equals: 0
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testAtASteepTurnTheFrontColumnShowsTheMeanOfTheCheckerboardOnThisMachine [
+	"Only the small levels of the chain are uniform, so the mean shows only where the GPU built
+	 them; a device that cannot blit the format linearly is given one level and skips."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self rendered: PVOffscreenSteepTexturedFScene on: context testingDepth: true do: [ :scene |
+		scene hasMipChain ifFalse: [
+			^ self skip: 'This device cannot build the mip chain by linear blits' ].
+		scene pixelRules do: [ :rule |
+			self
+				assert: (rule holdsFor: (scene pixelAt: rule position))
+				description: rule description , ' at ' , rule position printString ] ] ] ensure: [ context destroy ]
 ]
 
 { #category : 'tests' }
@@ -2250,6 +2368,24 @@ PVGraphicsTest >> testTheImagesOfARealSwapchainAreBorrowedImagesOfItsFormatAndEx
 			self assert: image usage equals: VkSwapchain imageUsage ] ]
 ]
 
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testTheInverseOfTheLettersMatrixUndoesIt [
+	"The textured gate follows a pixel back into the letter through the inverse of the matrix
+	 the render pushed, so the inverse has to send every point the matrix moved back where it
+	 came from, and an inverse of the identity is the identity."
+
+	| matrix inverse point there back |
+	matrix := PVLetterF matrixForTurn: Float pi / 6.0.
+	inverse := matrix inverse.
+	point := #( 12.5 -40.0 7.25 ).
+	there := matrix transformX: point first y: point second z: point third.
+	back := inverse transformX: there first y: there second z: there third.
+	(1 to: 3) do: [ :axis |
+		self assert: ((back at: axis) - (point at: axis)) abs < 1.0e-9 ].
+	self assert: (back at: 4) equals: 1.0.
+	self assert: PVMat4 identity inverse elements equals: PVMat4 identity elements
+]
+
 { #category : 'tests - letter F shaders' }
 PVGraphicsTest >> testTheLetterFFragmentShaderPaintsTheFacesOwnColour [
 	"The fragment shader takes the one colour the vertex half handed on and writes it opaque:
@@ -2723,6 +2859,28 @@ PVGraphicsTest >> testTheSolidViewsShowEveryFaceAndTheCounts [
 		equals: f vertexCount printString
 ]
 
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testTheSteepTurnSqueezesTheFrontColumnIntoAStripTheTextureIsAveragedOver [
+	"The steep render's one probe reads the small levels only if the front of the column is so
+	 narrow that a pixel spans more texels than a level below firstUniformLevel holds."
+
+	| scene projected left right |
+	scene := PVOffscreenSteepTexturedFScene new.
+	projected := PVProjectedLetterF
+		             letter: scene letterF
+		             matrix: scene matrix
+		             extent: PVOffscreenSteepTexturedFScene exampleExtent.
+	left := projected pixelOf: #( 0.0 75.0 0.0 ).
+	right := projected pixelOf: { PVLetterF thickness asFloat. 75.0. 0.0 }.
+	self assert:
+		PVCheckerTexture extent x / (right x - left x max: 1)
+		>= (2 raisedTo: PVCheckerTexture firstUniformLevel).
+	self
+		assert: ((projected visibleHitAt: (projected pixelOf: scene meanProbePosition)
+				  testingDepth: true) recordingIndex)
+		equals: 1
+]
+
 { #category : 'tests - window' }
 PVGraphicsTest >> testTheSurfaceViewNamesWhatTheDriverOffersForThisWindowOnThisMachine [
 	"What only a real surface can exercise: the rows that query the driver. They must agree with
@@ -2885,6 +3043,56 @@ PVGraphicsTest >> testTheTextureViewsStateTheCheckerAndShowItReadFromTheTexture 
 ]
 
 { #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedDepthProbeSeesOppositeSquaresOnTheNearAndTheFarFace [
+	"The control is only worth reading if the two faces under the probe predict different
+	 colours: half a square below the middle of the column they do, where at the middle both
+	 sit on the edge between two rows."
+
+	| scene projected probe near far texture |
+	scene := PVOffscreenTexturedFScene new.
+	projected := PVProjectedLetterF
+		             letter: scene letterF
+		             matrix: scene matrix
+		             extent: PVOffscreenTexturedFScene exampleExtent.
+	probe := projected pixelOf: scene overlapFrontPosition.
+	near := projected visibleHitAt: probe testingDepth: true.
+	far := projected visibleHitAt: probe testingDepth: false.
+	texture := PVCheckerTexture new.
+	self assert: near recordingIndex equals: 1.
+	self assert: far recordingIndex equals: 4.
+	self
+		deny: (texture colourAtUV: near textureCoordinates)
+		equals: (texture colourAtUV: far textureCoordinates)
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedDrawingSamplesTheCheckerboardThroughOneSetOfOneLayoutOnThisMachine [
+	"The checkerboard reaches the device as an image of every level the device can build, a
+	 sampler over them, and a set of one combined image sampler at the binding the fragment half
+	 reads; destroy hands everything back."
+
+	| context descriptors |
+	context := VkContext offscreenGraphicsContext.
+	[
+	descriptors := PVTexturedFDrawing new descriptorsOn: context.
+	[
+	self assert: descriptors setLayouts size equals: 1.
+	self
+		assert: descriptors levelCount
+		equals: (VkImage
+				 levelsToSample: PVCheckerTexture extent
+				 format: PVCheckerTexture format
+				 on: context physicalDevice).
+	self
+		assert: descriptors hasMipChain
+		equals: descriptors levelCount = PVCheckerTexture levelCount ] ensure: [
+		descriptors destroy ].
+	self assert: (descriptors lifecycleReport allSatisfy: [ :each |
+			 each value = PVVertexScene releasedLabel ]) ] ensure: [
+		context destroy ]
+]
+
+{ #category : 'tests - textured F' }
 PVGraphicsTest >> testTheTexturedDrawingUploadsFiveFloatsAVertexAndDrawsWithTheTexturedPair [
 	| drawing |
 	drawing := PVTexturedFDrawing new.
@@ -2906,6 +3114,22 @@ PVGraphicsTest >> testTheTexturedDrawingUploadsFiveFloatsAVertexAndDrawsWithTheT
 ]
 
 { #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedFOffscreenRenderKeepsEveryOneOfItsPixelRulesOnThisMachine [
+	"The checkerboard reaches each front face the right way round, the notches stay clear, and
+	 the near face wins the depth probe."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self rendered: PVOffscreenTexturedFScene on: context testingDepth: true do: [ :scene |
+		self assert: scene pixelRules size equals: 9.
+		scene pixelRules do: [ :rule |
+			self
+				assert: (rule holdsFor: (scene pixelAt: rule position))
+				description: rule description , ' at ' , rule position printString ] ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - textured F' }
 PVGraphicsTest >> testTheTexturedPairReadsAPositionAndATextureCoordinateAndSamplesOneTexture [
 	| rows |
 	self assert: PVTexturedFShaders positionComponents equals: 3.
@@ -2922,6 +3146,26 @@ PVGraphicsTest >> testTheTexturedPairReadsAPositionAndATextureCoordinateAndSampl
 	self assert: (rows at: 'Vertex outputs') equals: '2'.
 	self assert: (rows at: 'Fragment inputs') equals: '1'.
 	self assert: (rows at: 'Sampled textures') equals: '1'
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testTheTexturedRulesNameBothColoursOnEveryFrontFaceTheDepthProbeAndTheNotches [
+	"Without a target, the rules are read through a projection of the example extent: two
+	 squares of each front face, one of each colour, the depth probe and the two notches. Every
+	 square probe stands well inside its square, so filtering cannot blend in a neighbour."
+
+	| rules |
+	rules := PVOffscreenTexturedFScene new
+		         predictedRulesOn: PVOffscreenTexturedFScene exampleExtent
+		         testingDepth: true.
+	self assert: rules size equals: 9.
+	self
+		assert: (rules count: [ :each | each description = 'cleared' ])
+		equals: 2.
+	self
+		assert: ((rules collect: [ :each | each description ]) count: [ :each |
+				 each includesSubstring: PVCheckerTexture lightColour printString ])
+		equals: 4
 ]
 
 { #category : 'tests - drawings' }
@@ -3126,6 +3370,24 @@ PVGraphicsTest >> testVertexShaderBuilds [
 		description: 'PVHelloTriangleScene buildVertexShader'
 ]
 
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testWithoutTheDepthTestAPixelShowsTheLastFaceRecordedOverIt [
+	"The turn sends the letter's depth towards its x axis, so behind the front of the column,
+	 four fifths of the way across, stands the back of the column, both faces are hit. The
+	 depth test keeps the nearer, the front, recorded first; without it the last face
+	 recorded over the pixel wins, which is the back."
+
+	| projected letter pixel hits |
+	projected := self projectedTexturedF.
+	letter := PVLetterF new.
+	pixel := projected pixelOf: (letter frontFaces first pointAtTextureCoordinates: 0.5 @ 0.8).
+	hits := projected hitsAt: pixel.
+	self assert: (hits collect: [ :each | each recordingIndex ]) asArray equals: #( 1 4 ).
+	self assert: (projected visibleHitAt: pixel testingDepth: true) recordingIndex equals: 1.
+	self assert: (projected visibleHitAt: pixel testingDepth: false) recordingIndex equals: 4.
+	self assert: hits first depth < hits last depth
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testWithoutTheDepthTestTheBackOfTheColumnCoversItsFront [
 	"The control the depth test is read against. At the one probe where the turn puts the
@@ -3151,6 +3413,26 @@ PVGraphicsTest >> testWithoutTheDepthTestTheBackOfTheColumnCoversItsFront [
 		self assert: (PVOffscreenColouredFScene
 				 isPixel: (scene pixelAt: probe)
 				 theColour: PVLetterF backColumnColour) ]
+]
+
+{ #category : 'tests - textured F' }
+PVGraphicsTest >> testWithoutTheDepthTestTheTexturedRenderShowsTheFarFaceAtTheDepthProbe [
+	"The control: the same probe, the far face's square instead of the near one's. The rules of
+	 this render drop a square probe the back faces cover close to an edge, but always keep the
+	 depth probe."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self rendered: PVOffscreenTexturedFScene on: context testingDepth: false do: [ :scene |
+		| probe |
+		probe := scene pixelCoordinateOfWorldPosition: scene overlapFrontPosition.
+		self assert:
+			(scene pixelRules anySatisfy: [ :rule | rule position = probe ]).
+		scene pixelRules do: [ :rule |
+			self
+				assert: (rule holdsFor: (scene pixelAt: rule position))
+				description: rule description , ' at ' , rule position printString ] ] ] ensure: [ context destroy ]
 ]
 
 { #category : 'private - helpers' }

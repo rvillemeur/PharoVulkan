@@ -126,6 +126,42 @@ PVSceneExamples class >> renderedColouredFOnThisMachine [
 	  scene ] ensure: [ context destroy ]
 ]
 
+{ #category : 'textured F' }
+PVSceneExamples class >> renderedSteepTexturedFOnThisMachine [
+	"One click: the textured letter F turned nearly edge on, so the front of its column shows
+	 the mean of the checkerboard where the GPU built the chain."
+
+	<sampleInstance>
+	| context scene |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  scene := PVOffscreenSteepTexturedFScene
+		           on: context
+		           extent: PVOffscreenSteepTexturedFScene exampleExtent.
+	  scene renderOnce.
+	  scene destroy.
+	  scene ] ensure: [ context destroy ]
+]
+
+{ #category : 'textured F' }
+PVSceneExamples class >> renderedTexturedFOnThisMachine [
+	"One click: the letter F with the checkerboard on every face, drawn once at 512 pixels
+	 square on whatever device this machine offers, every Vulkan object released before the
+	 scene is handed back. The Expected versus measured tab holds the pixels to the squares the
+	 geometry predicts."
+
+	<sampleInstance>
+	| context scene |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  scene := PVOffscreenTexturedFScene
+		           on: context
+		           extent: PVOffscreenTexturedFScene exampleExtent.
+	  scene renderOnce.
+	  scene destroy.
+	  scene ] ensure: [ context destroy ]
+]
+
 { #category : 'examples' }
 PVSceneExamples class >> renderedTriangleOnThisMachine [
 	"One click: the hello triangle drawn once on whatever device this machine offers, with

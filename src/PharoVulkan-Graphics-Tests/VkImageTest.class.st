@@ -583,6 +583,26 @@ VkImageTest >> testTheMipChainBlitsEachLevelIntoTheNextAndLeavesEveryLevelReadab
 		context destroy ]
 ]
 
+{ #category : 'tests - sampler' }
+VkImageTest >> testTheSamplerFiltersLinearlyAcrossEveryLevelItIsGivenAndClampsAtTheEdges [
+	"Linear in all three modes, as the plan decided, so a probe in the middle of a square reads
+	 that square and a probe at a steep angle reads the mean the small levels hold. Clamping
+	 keeps the far edge of a face from blending with its near edge, which repeating would do."
+
+	| info |
+	info := VkSampler createInfoForLevels: 9.
+	[
+	self assert: info sType equals: VkStructureType samplerCreateInfo.
+	self assert: info magFilter equals: VkFilter linear.
+	self assert: info minFilter equals: VkFilter linear.
+	self assert: info mipmapMode equals: VkSamplerMipmapMode linear.
+	{ info addressModeU. info addressModeV. info addressModeW } do: [ :each |
+		self assert: each equals: VkSamplerAddressMode clampToEdge ].
+	self assert: info minLod equals: 0.0.
+	self assert: info maxLod equals: 9.0.
+	self assert: info anisotropyEnable equals: 0 ] ensure: [ info getHandle free ]
+]
+
 { #category : 'tests - mip levels' }
 VkImageTest >> testTheStagesOfABarrierFollowTheLayoutOnEachSide [
 	"A barrier waits on what the old layout was for and holds back what the new one is for: a

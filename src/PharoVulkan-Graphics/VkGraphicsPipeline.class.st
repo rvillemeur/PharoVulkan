@@ -70,13 +70,28 @@ VkGraphicsPipeline class >> colourLocation [
 VkGraphicsPipeline class >> createDevice: aVkDevice renderPass: aRenderPass modules: someModules shaders: aShaderPair [
 	"A pipeline for one shader pair, drawing into one pass: the modules are given in stage
 	 order, vertex half first. The pair says how a vertex is laid out and how many bytes the
-	 vertex stage is pushed, and the pass says whether depth is tested."
+	 vertex stage is pushed, and the pass says whether depth is tested. Its shaders read no
+	 descriptor set."
+
+	^ self
+		  createDevice: aVkDevice
+		  renderPass: aRenderPass
+		  modules: someModules
+		  shaders: aShaderPair
+		  setLayouts: #(  )
+]
+
+{ #category : 'instance creation' }
+VkGraphicsPipeline class >> createDevice: aVkDevice renderPass: aRenderPass modules: someModules shaders: aShaderPair setLayouts: someSetLayouts [
+	"A pipeline whose shaders also read descriptor sets, laid out as someSetLayouts in set
+	 order: the textured letter F samples its checkerboard through one."
 
 	^ self new
 		  initializeDevice: aVkDevice
 		  renderPass: aRenderPass
 		  modules: someModules
 		  shaders: aShaderPair
+		  setLayouts: someSetLayouts
 ]
 
 { #category : 'instance creation' }
@@ -324,16 +339,16 @@ VkGraphicsPipeline class >> inputAssemblyState [
 ]
 
 { #category : 'instance creation' }
-VkGraphicsPipeline class >> layoutOn: aVkDevice forShaders: aShaderPair [
-	"The layout a pipeline for this pair is created against: no descriptor set, and a push
-	 constant range only where the pair reads one. The pipeline owns the layout and destroys
-	 it with itself."
+VkGraphicsPipeline class >> layoutOn: aVkDevice forShaders: aShaderPair setLayouts: someSetLayouts [
+	"The layout a pipeline for this pair is created against: the descriptor set layouts its
+	 shaders read, and a push constant range only where the pair reads one. The pipeline owns
+	 the layout and destroys it with itself; the set layouts belong to whoever made them."
 
 	aShaderPair pushConstantByteCount = 0 ifTrue: [
-		^ VkPipelineLayout on: aVkDevice setLayouts: #(  ) ].
+		^ VkPipelineLayout on: aVkDevice setLayouts: someSetLayouts ].
 	^ VkPipelineLayout
 		  on: aVkDevice
-		  setLayouts: #(  )
+		  setLayouts: someSetLayouts
 		  pushConstantRange: (VkPipelineLayout
 				   pushConstantRangeOfBytes: aShaderPair pushConstantByteCount
 				   stages: VkShaderStage vertexBit)
@@ -673,7 +688,7 @@ VkGraphicsPipeline >> handle [
 ]
 
 { #category : 'initialization' }
-VkGraphicsPipeline >> initializeDevice: aVkDevice renderPass: aRenderPass modules: someModules shaders: aShaderPair [
+VkGraphicsPipeline >> initializeDevice: aVkDevice renderPass: aRenderPass modules: someModules shaders: aShaderPair setLayouts: someSetLayouts [
 	"Every structure in the tree is declared: the two shader stages and the vertex input state,
 	 with the runs they point at, the depth state where the pass carries a depth attachment,
 	 and the request that names them along with the six states it builds itself. The stages,
@@ -686,7 +701,10 @@ VkGraphicsPipeline >> initializeDevice: aVkDevice renderPass: aRenderPass module
 
 	| stages vertInput request depthStencil |
 	device := aVkDevice.
-	layout := self class layoutOn: aVkDevice forShaders: aShaderPair.
+	layout := self class
+		          layoutOn: aVkDevice
+		          forShaders: aShaderPair
+		          setLayouts: someSetLayouts.
 	stages := self class
 		          shaderStagesForVertexModule: someModules first handle
 		          fragmentModule: someModules second handle.

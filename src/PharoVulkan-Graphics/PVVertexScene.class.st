@@ -14,7 +14,8 @@ Class {
 		'fragmentShaderModule',
 		'pipeline',
 		'vertexBuffer',
-		'drawing'
+		'drawing',
+		'descriptors'
 	],
 	#category : 'PharoVulkan-Graphics-Scenes',
 	#package : 'PharoVulkan-Graphics',
@@ -243,6 +244,9 @@ PVVertexScene >> destroy [
 	pipeline ifNotNil: [
 		pipeline destroy.
 		pipeline := nil ].
+	descriptors ifNotNil: [
+		descriptors destroy.
+		descriptors := nil ].
 	fragmentShaderModule ifNotNil: [
 		fragmentShaderModule destroy.
 		fragmentShaderModule := nil ].
@@ -277,11 +281,19 @@ PVVertexScene >> drawing [
 	^ drawing ifNil: [ drawing := self class drawingClass new ]
 ]
 
+{ #category : 'testing' }
+PVVertexScene >> hasMipChain [
+	"Whether the drawing samples every level its texture has; true for one that samples none."
+
+	^ descriptors hasMipChain
+]
+
 { #category : 'initialization' }
 PVVertexScene >> initializeCtx: aVkContext renderPass: aRenderPass [
 	"The half of initialisation that does not care where the picture ends up: the command pool
-	 and buffer, the two shader modules, the pipeline and the vertex buffer. The caller has
-	 already built the render pass, because a window needs the swapchain's format and an
+	 and buffer, the two shader modules, the descriptor sets the drawing reads, the pipeline
+	 and the vertex buffer. The sets come before the pipeline, whose layout names theirs. The
+	 caller has already built the render pass, because a window needs the swapchain's format and an
 	 offscreen target needs the copy-out layout. No extent is needed: the viewport and the
 	 scissor are dynamic, so they are set while recording."
 
@@ -297,13 +309,15 @@ PVVertexScene >> initializeCtx: aVkContext renderPass: aRenderPass [
 	fragmentShaderModule := VkShaderModule
 		                        fromBytes: self buildFragmentShader
 		                        device: ctx device.
+	descriptors := self drawing descriptorsOn: ctx.
 	pipeline := VkGraphicsPipeline
 		            createDevice: ctx device
 		            renderPass: renderPass
 		            modules: {
 				            vertexShaderModule.
 				            fragmentShaderModule }
-		            shaders: self class shaders.
+		            shaders: self class shaders
+		            setLayouts: descriptors setLayouts.
 	vertexBuffer := VkBuffer
 		                on: ctx device
 		                size: self class vertexDataSize

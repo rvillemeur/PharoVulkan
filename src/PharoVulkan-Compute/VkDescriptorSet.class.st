@@ -98,6 +98,37 @@ VkDescriptorSet >> updateBinding: aBindingIndex fromBufferInfo: aBufferInfo [
 ]
 
 { #category : 'updating' }
+VkDescriptorSet >> updateCombinedImageSampler: aSampler view: anImageView atBinding: aBindingIndex [
+	"Point the descriptor at the given binding of this set at a sampler reading an image view,
+	 which the shader reads in shaderReadOnly, where a finished mip chain leaves its image. The
+	 image info is outside object memory because the write holds a pointer to it, and is freed
+	 once the driver has read both."
+
+	| info write |
+	info := VkDescriptorImageInfo externalInstance
+		        sampler: aSampler handle;
+		        imageView: anImageView;
+		        imageLayout: VkImageLayout shaderReadOnlyOptimal;
+		        yourself.
+	write := VkWriteDescriptorSet externalInstance
+		         dstSet: handle;
+		         dstBinding: aBindingIndex;
+		         descriptorCount: self class descriptorsPerWrite;
+		         descriptorType: VkDescriptorType combinedImageSampler;
+		         pImageInfo: info;
+		         yourself.
+	^ [
+	  Vk
+		  updateDescriptorSets: device handle
+		  descriptorWriteCount: self class writesPerUpdate
+		  pDescriptorWrites: write getHandle
+		  descriptorCopyCount: self class copiesPerUpdate
+		  pDescriptorCopies: ExternalAddress null ] ensure: [
+		  write getHandle free.
+		  info getHandle free ]
+]
+
+{ #category : 'updating' }
 VkDescriptorSet >> updateStorageBuffer: aBuffer atBinding: aBindingIndex [
 	"Point the descriptor at the given binding of this set at the whole of the given buffer.
 	 The buffer info outlives the write that points at it and is freed here, after the driver

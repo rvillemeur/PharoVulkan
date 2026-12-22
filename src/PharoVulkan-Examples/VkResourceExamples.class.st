@@ -67,6 +67,21 @@ VkResourceExamples class >> bufferFromTheComputePoolOnThisMachine [
 		  context destroy ]
 ]
 
+{ #category : 'textures' }
+VkResourceExamples class >> checkerDescriptorsOnThisMachine [
+	"One click: the checkerboard uploaded, its chain blitted on the GPU, a sampler and a set
+	 bound to it, then every one of them released, so the Lifecycle tab shows each slot
+	 released. Inspect it before the destroy to see them held."
+
+	<sampleInstance>
+	| context descriptors |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  descriptors := PVTexturedFDrawing new descriptorsOn: context.
+	  descriptors destroy.
+	  descriptors ] ensure: [ context destroy ]
+]
+
 { #category : 'examples' }
 VkResourceExamples class >> colorAttachmentOnThisMachine [
 	"One click: the colour attachment an offscreen render would draw into on whatever device
@@ -170,6 +185,21 @@ VkResourceExamples class >> poolForTheComputeQueueOnThisMachine [
 	  pool := context device createCommandPool: context computeQueueFamily.
 	  pool destroy.
 	  pool ] ensure: [ context destroy ]
+]
+
+{ #category : 'textures' }
+VkResourceExamples class >> samplerOnThisMachine [
+	"One click: the sampler the textured letter F reads its checkerboard through, created over
+	 every level of the texture on whatever device this machine offers and released before it
+	 is handed back. The Sampler tab reads its modes from the request it was built with."
+
+	<sampleInstance>
+	| context sampler |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  sampler := VkSampler on: context device levels: PVCheckerTexture levelCount.
+	  sampler destroy.
+	  sampler ] ensure: [ context destroy ]
 ]
 
 { #category : 'examples' }

@@ -25,6 +25,17 @@ VkDescriptorExamples class >> allocationForOneSetOfThreeBindings [
 		  yourself
 ]
 
+{ #category : 'textures' }
+VkDescriptorExamples class >> combinedImageSamplerOfTheTexturedF [
+	"One click: the binding the textured letter F's set layout declares, one combined image
+	 sampler at the binding its fragment half reads, visible to that stage alone."
+
+	<sampleInstance>
+	^ VkDescriptorSetLayoutBinding
+		  combinedImageSamplerAt: PVTexturedFShaders checkerBinding
+		  stages: VkShaderStage fragmentBit
+]
+
 { #category : 'examples' }
 VkDescriptorExamples class >> layoutRequestForTwoStorageBuffers [
 	"One click: the request VkDescriptorSetLayout builds for a two-buffer compute kernel. No

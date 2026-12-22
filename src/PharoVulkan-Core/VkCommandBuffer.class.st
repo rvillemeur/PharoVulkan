@@ -527,22 +527,46 @@ VkCommandBuffer >> bindComputePipeline: aPipeline [
     Vk cmdBindPipeline: handle pipelineBindPoint: 1 pipeline: aPipeline handle
 ]
 
-{ #category : 'recording' }
+{ #category : 'binding' }
 VkCommandBuffer >> bindDescriptorSets: setsArray pipelineLayout: aLayout [
-    "VK_PIPELINE_BIND_POINT_COMPUTE = 1"
-    | setsBuf |
-    setsBuf := ExternalAddress allocate: setsArray size * 8.
-    [ setsArray doWithIndex: [ :set :i |
-        setsBuf pointerAt: (i - 1) * 8 + 1 put: set handle getHandle ].
-      Vk cmdBindDescriptorSets: handle
-          pipelineBindPoint: 1
-          layout: aLayout handle
-          firstSet: 0
-          descriptorSetCount: setsArray size
-          pDescriptorSets: setsBuf
-          dynamicOffsetCount: 0
-          pDynamicOffsets: ExternalAddress null
-    ] ensure: [ setsBuf free ]
+	"The compute kernels' binding, which is where the sets were first bound and why this
+	 selector names no bind point."
+
+	self
+		bindDescriptorSets: setsArray
+		pipelineLayout: aLayout
+		at: VkPipelineBindPoint compute
+]
+
+{ #category : 'binding' }
+VkCommandBuffer >> bindDescriptorSets: setsArray pipelineLayout: aLayout at: aBindPoint [
+	"The set handles are laid out in a run outside object memory, which the driver reads during
+	 this call, so the run is freed as soon as the call returns."
+
+	| setsBuf |
+	setsBuf := ExternalAddress allocate: setsArray size * VkContext pointerSize.
+	[
+	setsArray doWithIndex: [ :set :i |
+		setsBuf
+			pointerAt: i - 1 * VkContext pointerSize + 1
+			put: set handle getHandle ].
+	Vk
+		cmdBindDescriptorSets: handle
+		pipelineBindPoint: aBindPoint
+		layout: aLayout handle
+		firstSet: 0
+		descriptorSetCount: setsArray size
+		pDescriptorSets: setsBuf
+		dynamicOffsetCount: 0
+		pDynamicOffsets: ExternalAddress null ] ensure: [ setsBuf free ]
+]
+
+{ #category : 'binding' }
+VkCommandBuffer >> bindGraphicsDescriptorSets: setsArray pipelineLayout: aLayout [
+	self
+		bindDescriptorSets: setsArray
+		pipelineLayout: aLayout
+		at: VkPipelineBindPoint graphics
 ]
 
 { #category : 'binding' }

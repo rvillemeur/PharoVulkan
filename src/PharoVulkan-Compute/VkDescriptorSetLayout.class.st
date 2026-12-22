@@ -19,6 +19,13 @@ VkDescriptorSetLayout class >> on: aDevice [
     ^ self new initializeOn: aDevice
 ]
 
+{ #category : 'building' }
+VkDescriptorSetLayout >> addCombinedImageSamplerBinding: aBindingIndex stageFlags: stageFlags [
+	bindings add: (VkDescriptorSetLayoutBinding
+			 combinedImageSamplerAt: aBindingIndex
+			 stages: stageFlags)
+]
+
 { #category : 'configuring' }
 VkDescriptorSetLayout >> addStorageBufferBinding: aBindingIndex stageFlags: stageFlags [
 	bindings add:

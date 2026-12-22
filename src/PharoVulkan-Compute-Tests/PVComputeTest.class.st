@@ -371,6 +371,21 @@ PVComputeTest >> tearDown [
 	super tearDown
 ]
 
+{ #category : 'tests - descriptors' }
+PVComputeTest >> testAPoolAsksForTheDescriptorTypeItIsGivenAndForStorageBuffersOtherwise [
+	| pool |
+	pool := VkDescriptorPool new.
+	self assert: pool descriptorType equals: VkDescriptorType storageBuffer.
+	pool descriptorType: VkDescriptorType combinedImageSampler.
+	self
+		assert: pool descriptorType
+		equals: VkDescriptorType combinedImageSampler.
+	self
+		assert: (pool poolReport detect: [ :each |
+				 each name = VkDescriptorPool descriptorTypeRowName ]) value
+		equals: 'combinedImageSampler'
+]
+
 { #category : 'tests' }
 PVComputeTest >> testBenchmarkOfEachElementTypeDispatchesTheKernelOfThatWidth [
 	"A benchmark names the precision it measures, and takes the kernel and the workgroup from

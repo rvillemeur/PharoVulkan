@@ -9,7 +9,8 @@ Class {
 		'device',
 		'maxSets',
 		'descriptorCount',
-		'setsAllocated'
+		'setsAllocated',
+		'descriptorType'
 	],
 	#category : 'PharoVulkan-Compute-Descriptors',
 	#package : 'PharoVulkan-Compute',
@@ -26,17 +27,6 @@ VkDescriptorPool class >> descriptorType [
 	"Every descriptor in this pool is a storage buffer. The view asks this same method, so
 	 the Pool tab cannot name a type the create info does not request."
 	^ VkDescriptorType storageBuffer
-]
-
-{ #category : 'labels' }
-VkDescriptorPool class >> descriptorTypeName [
-	"Found by asking VkDescriptorType which of its own constants answers the value the create
-	 info writes, so the name follows the request rather than restating it."
-	^ (VkDescriptorType class selectors
-		   detect: [ :each |
-			   (VkDescriptorType class >> each) numArgs = 0 and: [
-				   (VkDescriptorType perform: each) = self descriptorType ] ]
-		   ifNone: [ ^ self descriptorType printString ]) asString
 ]
 
 { #category : 'labels' }
@@ -83,6 +73,19 @@ VkDescriptorPool class >> on: aDevice maxSets: aMaxSetCount descriptorCount: aDe
 	| pool |
 	pool := self new.
 	pool device: aDevice.
+	pool create: aMaxSetCount descriptorCount: aDescriptorCount.
+	^ pool
+]
+
+{ #category : 'instance creation' }
+VkDescriptorPool class >> on: aDevice maxSets: aMaxSetCount descriptorCount: aDescriptorCount type: aDescriptorType [
+	"A pool of descriptors of another type than the storage buffers the compute kernels bind:
+	 the textured letter F asks for a combined image sampler."
+
+	| pool |
+	pool := self new.
+	pool device: aDevice.
+	pool descriptorType: aDescriptorType.
 	pool create: aMaxSetCount descriptorCount: aDescriptorCount.
 	^ pool
 ]
@@ -138,6 +141,31 @@ VkDescriptorPool >> create: aMaxSetCount descriptorCount: aDescriptorCount [
 { #category : 'accessing' }
 VkDescriptorPool >> descriptorCount [
 	^ descriptorCount
+]
+
+{ #category : 'accessing' }
+VkDescriptorPool >> descriptorType [
+	"The type every descriptor of this pool holds: the one it was built for, or the storage
+	 buffer every compute kernel binds, which is what a pool built without one asks for."
+
+	^ descriptorType ifNil: [ self class descriptorType ]
+]
+
+{ #category : 'accessing' }
+VkDescriptorPool >> descriptorType: aDescriptorType [
+	descriptorType := aDescriptorType
+]
+
+{ #category : 'reporting' }
+VkDescriptorPool >> descriptorTypeName [
+	"Found by asking VkDescriptorType which of its own constants answers the value the create
+	 info writes, so the name follows the request rather than restating it."
+
+	^ (VkDescriptorType class selectors
+		   detect: [ :each |
+			   (VkDescriptorType class >> each) numArgs = 0 and: [
+				   (VkDescriptorType perform: each) = self descriptorType ] ]
+		   ifNone: [ ^ self descriptorType printString ]) asString
 ]
 
 { #category : 'lifecycle' }
@@ -257,7 +285,7 @@ VkDescriptorPool >> poolReport [
 			   value: self setsAllocated).
 		  (PVFactRow
 			   name: self class descriptorTypeRowName
-			   value: self class descriptorTypeName) }
+			   value: self descriptorTypeName) }
 ]
 
 { #category : 'private' }
@@ -268,7 +296,7 @@ VkDescriptorPool >> poolSizeOutsideObjectMemory [
 	 that pointer being written and the driver reading it. The caller frees it."
 
 	^ VkDescriptorPoolSize externalInstance
-		  type: self class descriptorType;
+		  type: self descriptorType;
 		  descriptorCount: descriptorCount;
 		  yourself
 ]

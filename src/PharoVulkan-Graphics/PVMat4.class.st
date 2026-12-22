@@ -114,6 +114,14 @@ PVMat4 class >> rotationZ: radians [
 			0.0. 0.0. 0.0. 1.0 }
 ]
 
+{ #category : 'constants' }
+PVMat4 class >> singularPivot [
+	"A pivot this close to zero after partial pivoting means the rows are dependent: the
+	 matrix flattens space onto a plane and no point can be sent back."
+
+	^ 1.0e-12
+]
+
 { #category : 'instance creation' }
 PVMat4 class >> translationX: x y: y z: z [
 	^ self elements: { 1.0. 0.0. 0.0. 0.0.
@@ -147,11 +155,46 @@ PVMat4 >> atRow: aRow column: aColumn [
 	^ elements at: aColumn - 1 * 4 + aRow
 ]
 
+{ #category : 'private' }
+PVMat4 >> augmentedRows [
+	"Each row of this matrix followed by the same row of the identity."
+
+	^ (1 to: 4) collect: [ :row |
+		  ((1 to: 4) collect: [ :column | self atRow: row column: column ])
+		  , ((1 to: 4) collect: [ :column |
+				   row = column
+					   ifTrue: [ 1.0 ]
+					   ifFalse: [ 0.0 ] ]) ]
+]
+
 { #category : 'accessing' }
 PVMat4 >> elements [
 	"The sixteen floats, column by column."
 
 	^ elements
+]
+
+{ #category : 'private' }
+PVMat4 >> eliminateColumn: pivotColumn in: rows [
+	"Bring the largest remaining entry of the column up as the pivot, scale its row to a one
+	 there, and clear the column from every other row."
+
+	| pivotRow pivot |
+	pivotRow := (pivotColumn to: 4) detectMax: [ :row |
+		            ((rows at: row) at: pivotColumn) abs ].
+	rows swap: pivotColumn with: pivotRow.
+	pivot := (rows at: pivotColumn) at: pivotColumn.
+	pivot abs < self class singularPivot ifTrue: [
+		^ self error: 'A singular matrix has no inverse' ].
+	rows at: pivotColumn put: ((rows at: pivotColumn) collect: [ :each | each / pivot ]).
+	1 to: 4 do: [ :row |
+		row = pivotColumn ifFalse: [
+			| factor |
+			factor := (rows at: row) at: pivotColumn.
+			rows
+				at: row
+				put: ((rows at: row) with: (rows at: pivotColumn) collect: [ :each :pivotEach |
+						 each - (factor * pivotEach) ]) ] ]
 ]
 
 { #category : 'inspector' }
@@ -165,6 +208,19 @@ PVMat4 >> inspectorMatrix: aBuilder [
 		  nameColumn: 'Fact'
 		  valueColumn: 'Value'
 		  in: aBuilder
+]
+
+{ #category : 'arithmetic' }
+PVMat4 >> inverse [
+	"The matrix that undoes this one, by Gauss-Jordan elimination with partial pivoting on the
+	 rows of the matrix beside the identity. Only the textured gate asks for it, to follow a
+	 pixel back into the letter, so plain elimination over sixteen floats is enough."
+
+	| rows |
+	rows := self augmentedRows.
+	1 to: 4 do: [ :pivotColumn | self eliminateColumn: pivotColumn in: rows ].
+	^ self class elements: ((1 to: 4) inject: #(  ) into: [ :all :column |
+			   all , ((1 to: 4) collect: [ :row | (rows at: row) at: column + 4 ]) ])
 ]
 
 { #category : 'reporting' }

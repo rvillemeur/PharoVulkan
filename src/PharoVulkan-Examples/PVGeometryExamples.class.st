@@ -20,6 +20,20 @@ PVGeometryExamples class >> exampleDepthRange [
 	^ 200.0
 ]
 
+{ #category : 'textured F' }
+PVGeometryExamples class >> faceHitAtTheDepthProbe [
+	"One click: the face the textured gate's depth probe sees with depth tested, the front of
+	 the column, with its depth and the texture coordinate the pixel falls on in the Hit tab."
+
+	<sampleInstance>
+	| projected |
+	projected := self projectedLetterFTurnedASixth.
+	^ projected
+		  visibleHitAt:
+		  (projected pixelOf: PVOffscreenTexturedFScene new overlapFrontPosition)
+		  testingDepth: true
+]
+
 { #category : 'examples' }
 PVGeometryExamples class >> frontFaceOfTheColumn [
 	"One click: the face carrying the colour the lesson gives the F's first face, the front of
@@ -57,6 +71,19 @@ PVGeometryExamples class >> orthographicProjectionOfAnExampleExtent [
 		  top: 0.0
 		  near: self exampleDepthRange negated
 		  far: self exampleDepthRange
+]
+
+{ #category : 'textured F' }
+PVGeometryExamples class >> projectedLetterFTurnedASixth [
+	"One click: the letter F as the textured gate's render sees it, a sixth of a turn round at
+	 512 pixels square. The Projection tab names the face each front face's middle pixel sees,
+	 with depth tested and without, read back through the inverse of the matrix."
+
+	<sampleInstance>
+	^ PVProjectedLetterF
+		  letter: PVLetterF new
+		  matrix: (PVLetterF matrixForTurn: PVOffscreenTexturedFScene exampleTurn)
+		  extent: PVOffscreenTexturedFScene exampleExtent
 ]
 
 { #category : 'examples' }

@@ -70,6 +70,22 @@ VkBindingsTest >> spanWrittenByDevicePropertiesOf: aPhysicalDeviceHandle sentine
 	  written ] ensure: [ probe free ]
 ]
 
+{ #category : 'tests - descriptors' }
+VkBindingsTest >> testACombinedImageSamplerBindingIsOneSampledTextureVisibleToTheStagesGiven [
+	| binding |
+	binding := VkDescriptorSetLayoutBinding
+		           combinedImageSamplerAt: 3
+		           stages: VkShaderStage fragmentBit.
+	self assert: binding binding equals: 3.
+	self
+		assert: binding descriptorType
+		equals: VkDescriptorType combinedImageSampler.
+	self
+		assert: binding descriptorCount
+		equals: VkDescriptorSetLayoutBinding descriptorsPerBinding.
+	self assert: binding stageFlags equals: VkShaderStage fragmentBit
+]
+
 { #category : 'tests - depth' }
 VkBindingsTest >> testANewDepthStencilStateStampsItsStructureType [
 	"The one field fixed by the type, stamped on initialize as every other structure here
@@ -5761,13 +5777,15 @@ VkBindingsTest >> testThePushConstantRangeAndTheFormatPropertiesAreThreeWordsEac
 
 { #category : 'tests - sampling' }
 VkBindingsTest >> testTheSamplerAndBlitCommandsAreBound [
-	"The three entry points a sampled, mipmapped texture needs, each a uFFI call on Vk."
+	"The three entry points a sampled, mipmapped texture needs, each a uFFI call on Vk. The source
+	 is read rather than the compiled method, because uFFI replaces the method with its stub on
+	 the first call, and the stub no longer sends ffiCall:."
 
 	#( #createSampler:createInfo:allocator:pSampler: #destroySampler:sampler:allocator:
 	   #cmdBlitImage:srcImage:srcImageLayout:dstImage:dstImageLayout:regionCount:pRegions:filter: )
 		do: [ :each |
 			self assert: (Vk class includesSelector: each).
-			self assert: ((Vk class >> each) sendsSelector: #ffiCall:) ]
+			self assert: ((Vk class >> each) sourceCode includesSubstring: 'ffiCall:') ]
 ]
 
 { #category : 'tests - sampling' }
