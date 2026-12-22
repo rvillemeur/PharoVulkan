@@ -851,6 +851,35 @@ PVGraphicsTest >> testBothPassVariantsAreBuiltFromTheSameBuildersOnThisMachine [
 		ensure: [ context destroy ]
 ]
 
+{ #category : 'tests' }
+PVGraphicsTest >> testCloseWatcherLetsEveryOtherEventRunItsDefaultAction [
+	"Only the close is the frame loop's to handle. A resize, an expose or a key press must still
+	 reach the default OSWindow does for it, so the watcher cannot suppress events wholesale."
+
+	| window watcher |
+	window := PVRecordingWindowStub new.
+	watcher := PVWindowCloseWatcher new.
+	watcher handleEvent: (OSWindowResizeEvent new window: window; yourself).
+	self assert: window rendererAskCount equals: 1.
+	self deny: watcher isCloseRequested
+]
+
+{ #category : 'tests' }
+PVGraphicsTest >> testCloseWatcherRecordsACloseRequestAndLeavesTheWindowStanding [
+	"The OS close button reaches Pharo as an OSWindowCloseEvent whose default action destroys
+	 the window. Under a live Vulkan surface that destroy pulls the SDL window out from under the
+	 swapchain, so the watcher must record the request for the frame loop and stop the default."
+
+	| window watcher event |
+	window := PVRecordingWindowStub new.
+	watcher := PVWindowCloseWatcher new.
+	event := OSWindowCloseEvent new window: window; yourself.
+	self deny: watcher isCloseRequested.
+	watcher handleEvent: event.
+	self assert: watcher isCloseRequested.
+	self assert: window destroyCount equals: 0
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testDestroyingEitherFSceneLeavesNothingLiveButWhatItDoesNotOwn [
 	"Both scenes of the F are reached from ensure: blocks, so destroy has to clear every slot
