@@ -17,6 +17,20 @@ Class {
 	#tag : 'Vulkan'
 }
 
+{ #category : 'parsing' }
+VkXmlParser >> commandFrom: cmdEl [
+	"The command a <command> element declares, or nil when it declares none: an alias carries
+	 no <proto>."
+
+	| desc |
+	desc := VkCommandDescriptor new.
+	cmdEl children detect: [ :c | c tag = 'proto' ] ifFound: [ :proto |
+		proto children detect: [ :c | c tag = 'type' ] ifFound: [ :type | desc returnType: type text asString ].
+		proto children detect: [ :c | c tag = 'name' ] ifFound: [ :name | desc name: name text asString ].
+		desc params: (self parseParamsFrom: cmdEl) ].
+	^ desc name ifNotNil: [ desc ]
+]
+
 { #category : 'accessing' }
 VkXmlParser >> commands [ ^ commands
 ]
@@ -36,21 +50,27 @@ VkXmlParser >> enums [    ^ enums
 ]
 
 { #category : 'parsing' }
+VkXmlParser >> isForVulkan: element [
+	"vk.xml also describes Vulkan SC. An element marked with an api list that does not name
+	 vulkan belongs to that other API; the list is split, because vulkansc contains vulkan."
+
+	^ (element at: 'api') isNil or: [ ((element at: 'api') substrings: ',') includes: 'vulkan' ]
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> nameOfType: node [
+	"A type is named by its name attribute or, for most of them, by a child <name> element."
+
+	^ (node at: 'name') ifNil: [ (node firstChildNamed: 'name') ifNotNil: [ :element | element text trimBoth ] ]
+]
+
+{ #category : 'parsing' }
 VkXmlParser >> parseCommands [
 	| cmdsEl |
 	cmdsEl := xml children detect: [ :c | c tag = 'commands' ] ifNone: [ ^ self ].
 	cmdsEl children do: [ :cmdEl |
-		| desc nameEl typeEl |
-		cmdEl tag = 'command' ifTrue: [
-			desc := VkCommandDescriptor new.
-			nameEl := cmdEl children detect: [ :c | c tag = 'proto' ] ifNone: [ nil ].
-			nameEl ifNotNil: [
-				typeEl := nameEl children detect: [ :c | c tag = 'type' ] ifNone: [ nil ].
-				typeEl ifNotNil: [ desc returnType: typeEl text asString ].
-				nameEl children detect: [ :c | c tag = 'name' ] ifFound: [ :n |
-					desc name: n text asString ].
-				desc params: (self parseParamsFrom: cmdEl) ].
-			desc name ifNotNil: [ commands at: desc name put: desc ] ] ]
+		(cmdEl tag = 'command' and: [ self isForVulkan: cmdEl ]) ifTrue: [
+			(self commandFrom: cmdEl) ifNotNil: [ :desc | commands at: desc name put: desc ] ] ]
 ]
 
 { #category : 'parsing' }
@@ -89,7 +109,7 @@ VkXmlParser >> parseMembersFrom: typeEl [
     | members |
     members := OrderedCollection new.
     typeEl children do: [ :mNode |
-        mNode tag = 'member' ifTrue: [
+        (mNode tag = 'member' and: [ self isForVulkan: mNode ]) ifTrue: [
             | desc raw |
             desc := VkMemberDescriptor new.
             mNode children detect: [ :c | c tag = 'name' ] ifFound: [ :n |
@@ -107,7 +127,7 @@ VkXmlParser >> parseParamsFrom: cmdEl [
     | params |
     params := OrderedCollection new.
     cmdEl children do: [ :pNode |
-        pNode tag = 'param' ifTrue: [
+        (pNode tag = 'param' and: [ self isForVulkan: pNode ]) ifTrue: [
             | desc raw |
             desc := VkMemberDescriptor new.
             pNode children detect: [ :c | c tag = 'name' ] ifFound: [ :n |
@@ -125,26 +145,16 @@ VkXmlParser >> parseTypes [
 	"Iterate <types> nodes and build VkTypeDescriptor objects."
 
 	(xml childrenNamed: 'types') do: [ :typesNode |
-			(typesNode childrenNamed: 'type') do: [ :node |
-					| desc name cat |
-					name := node at: 'name'.
-					name isNil ifTrue: [ "name may be a child <name> element"
-							| nameEl |
-							nameEl := node firstChildNamed: 'name'.
-							name := nameEl isNil
-								        ifTrue: [ nil ]
-								        ifFalse: [ nameEl text trimBoth ] ].
-					name isNil ifFalse: [
-							cat := node at: 'category'.
-							desc := VkTypeDescriptor new.
-							desc name: name.
-							desc category: (cat isNil
-									 ifTrue: [ #basetype ]
-									 ifFalse: [ cat asSymbol ]).
-							desc requires: (node at: 'requires').
-							desc alias: (node at: 'alias').
-							desc members: (self parseMembersFrom: node).
-							types at: name put: desc ] ] ]
+		((typesNode childrenNamed: 'type') select: [ :each | self isForVulkan: each ]) do: [ :node |
+			(self nameOfType: node) ifNotNil: [ :name |
+				| desc |
+				desc := VkTypeDescriptor new.
+				desc name: name.
+				desc category: ((node at: 'category') ifNil: [ #basetype ] ifNotNil: [ :category | category asSymbol ]).
+				desc requires: (node at: 'requires').
+				desc alias: (node at: 'alias').
+				desc members: (self parseMembersFrom: node).
+				types at: name put: desc ] ] ]
 ]
 
 { #category : 'accessing' }

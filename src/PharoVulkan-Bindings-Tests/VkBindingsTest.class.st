@@ -5743,6 +5743,23 @@ VkBindingsTest >> testTheParserDecodesAnEntityInsideText [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserKeepsOnlyWhatTheVulkanApiDeclares [
+	"vk.xml also describes Vulkan SC, marking the members, parameters, commands and types that
+	 differ with api=""vulkansc"". Read beside their Vulkan twin they doubled a member or a
+	 parameter, and the one read last replaced a Vulkan command or type of the same name."
+
+	| parser |
+	parser := self parserOfRegistry: '<registry><types><type category="struct" name="VkPipelineShaderStageCreateInfo"><member><type>VkStructureType</type> <name>sType</name></member><member api="vulkan">const <type>char</type>* <name>pName</name></member><member api="vulkansc">const <type>char</type>* <name>pName</name></member></type><type api="vulkan,vulkanbase" category="define" name="VK_HEADER_VERSION"/><type api="vulkansc" category="basetype" name="VK_HEADER_VERSION"/></types><commands><command api="vulkan,vulkanbase"><proto><type>VkResult</type><name>vkCreateSwapchainKHR</name></proto><param><type>VkDevice</type> <name>device</name></param><param api="vulkan">const <type>VkSwapchainCreateInfoKHR</type>* <name>pCreateInfo</name></param><param api="vulkansc">const <type>VkSwapchainCreateInfoKHR</type>* <name>pCreateInfo</name></param></command><command api="vulkansc"><proto><type>VkResult</type><name>vkCreateSwapchainKHR</name></proto><param><type>VkDevice</type> <name>device</name></param></command></commands></registry>'.
+	self
+		assert: (((parser types at: 'VkPipelineShaderStageCreateInfo') members collect: [ :each | each name ]) asArray)
+		equals: #( 'sType' 'pName' ).
+	self assert: (parser types at: 'VK_HEADER_VERSION') category equals: #define.
+	self
+		assert: (((parser commands at: 'vkCreateSwapchainKHR') params collect: [ :each | each name ]) asArray)
+		equals: #( 'device' 'pCreateInfo' )
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserReadsABitmaskBitAsItsValue [
 	"vk.xml declares a bitmask bit by its position, not its value. A generator or a gate that
 	 reads bit 3 as the value 3 names the wrong bit: it was how a usage constant came to carry
