@@ -180,6 +180,24 @@ PVGraphicsTest class >> testPackageNames [
 			   each name endsWith: self testPackageNameSuffix ] ]) collect: [ :each | each name ]
 ]
 
+{ #category : 'helpers - matrix' }
+PVGraphicsTest >> assertMatrix: aMatrix maps: aPoint to: expectedPoint [
+	"A rotation answers irrational floats, so the three coordinates are compared within a
+	 tolerance rather than by equality, and the homogeneous coordinate must stay one."
+
+	| mapped |
+	mapped := aMatrix
+		          transformX: (aPoint at: 1)
+		          y: (aPoint at: 2)
+		          z: (aPoint at: 3).
+	1 to: 3 do: [ :each |
+		self
+			assert: (mapped at: each)
+			closeTo: (expectedPoint at: each)
+			precision: self matrixPrecision ].
+	self assert: (mapped at: 4) equals: 1.0
+]
+
 { #category : 'private' }
 PVGraphicsTest >> assertValidSpirv: bytes description: aDescription [
 	"A magic-number check only proves the first four bytes. Ask spirv-val for the verdict
@@ -192,6 +210,14 @@ PVGraphicsTest >> assertValidSpirv: bytes description: aDescription [
 	self
 		assert: validator isValid
 		description: aDescription , ' produced invalid SPIR-V: ' , validator validationOutput
+]
+
+{ #category : 'helpers - matrix' }
+PVGraphicsTest >> matrixPrecision [
+	"Double-precision sines of a quarter turn are exact to far more than this; the tolerance is
+	 here so a product of three matrices does not fail on its last bit."
+
+	^ 1.0e-9
 ]
 
 { #category : 'private' }
@@ -310,6 +336,70 @@ PVGraphicsTest >> testAFloatIsWrittenIntoTheVertexDataAsFourLittleEndianBytes [
 			 PVTriangleScene vertexDataSize)
 ]
 
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testAMatrixRefusesAnythingButSixteenElements [
+	"A short element array would be read past its end by atRow:column: and would write fewer
+	 than sixty-four push-constant bytes, so it is refused where it is given."
+
+	self should: [ PVMat4 elements: #( 1.0 0.0 0.0 ) ] raise: Error.
+	self
+		should: [ PVMat4 elements: (Array new: 17 withAll: 0.0) ]
+		raise: Error
+]
+
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testAMatrixWritesSixtyFourLittleEndianBytes [
+	"What vkCmdPushConstants reads: sixteen 32-bit floats, column by column, little-endian.
+	 1.0 is 16r3F800000, so the fourth byte of the first element says both the width and the
+	 byte order."
+
+	| bytes |
+	bytes := ByteArray new: 64.
+	PVMat4 identity writeInto: bytes at: 1.
+	self assert: (bytes first: 4) equals: #[ 0 0 16r80 16r3F ].
+	self assert: (bytes last: 4) equals: #[ 0 0 16r80 16r3F ].
+	self assert: (bytes copyFrom: 5 to: 8) equals: #[ 0 0 0 0 ].
+	self
+		assert: (PVMat4 identity pushConstantByteCount)
+		equals: bytes size
+]
+
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testAProductAppliesItsRightHandFirst [
+	"The order is the one the shader reads: in a * b, b maps the point first. A quarter turn
+	 about z sends (1,0,0) to (0,1,0), and the translation then moves it, so the product of the
+	 translation and the rotation answers the moved, turned point — while the other order turns
+	 the moved point and answers something else."
+
+	| turn move |
+	turn := PVMat4 rotationZ: Float pi / 2.0.
+	move := PVMat4 translationX: 10.0 y: 0.0 z: 0.0.
+	self assertMatrix: move * turn maps: #( 1.0 0.0 0.0 ) to: #( 10.0 1.0 0.0 ).
+	self assertMatrix: turn * move maps: #( 1.0 0.0 0.0 ) to: #( 0.0 11.0 0.0 )
+]
+
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testAQuarterTurnAboutEachAxisSendsAnAxisToTheNextOne [
+	"A quarter turn is the one angle whose answer is exact, so each rotation is stated by where
+	 it sends a unit vector. The turns are right-handed: about x, y goes to z; about y, z goes
+	 to x; about z, x goes to y."
+
+	| quarter |
+	quarter := Float pi / 2.0.
+	self
+		assertMatrix: (PVMat4 rotationX: quarter)
+		maps: #( 0.0 1.0 0.0 )
+		to: #( 0.0 0.0 1.0 ).
+	self
+		assertMatrix: (PVMat4 rotationY: quarter)
+		maps: #( 0.0 0.0 1.0 )
+		to: #( 1.0 0.0 0.0 ).
+	self
+		assertMatrix: (PVMat4 rotationZ: quarter)
+		maps: #( 1.0 0.0 0.0 )
+		to: #( 0.0 1.0 0.0 )
+]
+
 { #category : 'tests - offscreen' }
 PVGraphicsTest >> testASwatchCarriesTheColourOfThePixelItWasReadFromOnTheRangeItNames [
 	"The channels a readback answers are bytes, and the swatch says so by naming the range the
@@ -327,6 +417,21 @@ PVGraphicsTest >> testASwatchCarriesTheColourOfThePixelItWasReadFromOnTheRangeIt
 	self deny:
 		((PVOffscreenTarget >> #swatchFor:) literals includes:
 			 PVOffscreenTarget channelMaximum)
+]
+
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testATranslationMovesAPointAndSitsInTheFourthColumn [
+	"The translation is the one matrix whose storage order is easy to get wrong: column-major
+	 puts tx, ty and tz in the last four floats, not every fourth float."
+
+	| translation |
+	translation := PVMat4 translationX: 10.0 y: 20.0 z: 30.0.
+	self
+		assert: (translation transformX: 1.0 y: 2.0 z: 3.0)
+		equals: #( 11.0 22.0 33.0 1.0 ).
+	self
+		assert: (translation elements copyFrom: 13 to: 16)
+		equals: #( 10.0 20.0 30.0 1.0 )
 ]
 
 { #category : 'tests' }
@@ -1314,6 +1419,15 @@ PVGraphicsTest >> testTheCoveragePopulationsAreNotEmpty [
 	self deny: self class projectClasses isEmpty
 ]
 
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testTheIdentityMatrixLeavesAPointWhereItIs [
+	"The identity is the matrix every other one is built from, so it is the first fact."
+
+	| mapped |
+	mapped := PVMat4 identity transformX: 3.0 y: -4.0 z: 5.0.
+	self assert: mapped equals: #( 3.0 -4.0 5.0 1.0 )
+]
+
 { #category : 'tests - swapchain' }
 PVGraphicsTest >> testTheImagesOfARealSwapchainAreBorrowedImagesOfItsFormatAndExtent [
 	"What a swapchain hands out: images, not bare handles. Whatever draws into one has to
@@ -1332,6 +1446,65 @@ PVGraphicsTest >> testTheImagesOfARealSwapchainAreBorrowedImagesOfItsFormatAndEx
 			self assert: image format equals: swapchain format.
 			self assert: image extent equals: swapchain extent.
 			self assert: image usage equals: VkSwapchain imageUsage ] ]
+]
+
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testTheMatrixViewShowsTheFourRowsAndThePushConstantSize [
+	"The view builds through the presenter builder Pharo hands it, so it is built here the way
+	 the inspector builds it. A column block runs once per drawn row, so each one is sent a row
+	 by hand."
+
+	| matrix presenter names values |
+	matrix := PVMat4 translationX: 10.0 y: 20.0 z: 30.0.
+	presenter := (StInspectionContext new
+		              inspectedObject: matrix;
+		              methodSelector: #inspectorMatrix:;
+		              yourself) basicNewInspectionPresenter:
+			             (SpPresenterBuilder newApplication: SpApplication new).
+	names := presenter columns first evaluation.
+	values := presenter columns second evaluation.
+	self
+		assert: (presenter items collect: [ :each | names value: each ]) asArray
+		equals: #( 'Row 1' 'Row 2' 'Row 3' 'Row 4' 'Origin maps to'
+			   'Unit x maps to' 'Unit y maps to' 'Unit z maps to'
+			   'Push-constant bytes' ).
+	self
+		assert: (values value: (presenter items detect: [ :each |
+					  (names value: each) = 'Push-constant bytes' ]))
+		equals: matrix pushConstantByteCount printString.
+	self
+		assert: (values value: (presenter items detect: [ :each |
+					  (names value: each) = 'Origin maps to' ]))
+		equals: (matrix transformX: 0.0 y: 0.0 z: 0.0) printString
+]
+
+{ #category : 'tests - matrix' }
+PVGraphicsTest >> testTheOrthographicMatrixPutsTheNearPlaneAtZeroAndTheFarPlaneAtOne [
+	"Vulkan's clip space holds depth in 0 to 1, where the lesson's WebGL one holds it in -1 to
+	 1, so this is the one place the lesson's matrix is not copied. The eight corners of the
+	 box map to the corners of the clip cube, and y is not flipped, since Vulkan's y already
+	 points down."
+
+	| projection |
+	projection := PVMat4
+		              orthographicLeft: 0.0
+		              right: 400.0
+		              bottom: 300.0
+		              top: 0.0
+		              near: -200.0
+		              far: 200.0.
+	self
+		assertMatrix: projection
+		maps: #( 0.0 0.0 -200.0 )
+		to: #( -1.0 -1.0 0.0 ).
+	self
+		assertMatrix: projection
+		maps: #( 400.0 300.0 200.0 )
+		to: #( 1.0 1.0 1.0 ).
+	self
+		assertMatrix: projection
+		maps: #( 200.0 150.0 0.0 )
+		to: #( 0.0 0.0 0.5 )
 ]
 
 { #category : 'tests - views' }

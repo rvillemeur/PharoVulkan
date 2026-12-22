@@ -1,0 +1,236 @@
+"
+PVMat4 is a four-by-four matrix of floats, stored column by column, which is the order SPIR-V's ColMajor decoration and a Vulkan push constant expect. Key methods: the class-side identity, translationX:y:z:, rotationX:, rotationY:, rotationZ: and orthographicLeft:right:bottom:top:near:far:, the instance-side * whose right-hand operand maps a point first, transformX:y:z:, which answers the four homogeneous coordinates a vertex shader would compute, and writeInto:at:, which writes the sixty-four bytes vkCmdPushConstants reads.
+
+The projection writes Vulkan's clip space, not WebGL's: depth spans 0 to 1 rather than -1 to 1, and no y flip is applied, because Vulkan's y already points down the screen. The rotations are right-handed, each sending one axis towards the next. Sixteen elements are required, since a shorter array would be read past its end and would write fewer than sixty-four bytes without raising anything.
+"
+Class {
+	#name : 'PVMat4',
+	#superclass : 'Object',
+	#instVars : [
+		'elements'
+	],
+	#category : 'PharoVulkan-Graphics-Geometry',
+	#package : 'PharoVulkan-Graphics',
+	#tag : 'Geometry'
+}
+
+{ #category : 'constants' }
+PVMat4 class >> elementCount [
+	"Four columns of four, so sixteen floats and sixty-four push-constant bytes."
+
+	^ 16
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> elements: anArray [
+	"anArray holds the sixteen elements column by column, which is the order SPIR-V's ColMajor
+	 decoration and Vulkan's push constants expect."
+
+	^ self new setElements: anArray
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> identity [
+	^ self elements: #( 1.0 0.0 0.0 0.0
+		    0.0 1.0 0.0 0.0
+		    0.0 0.0 1.0 0.0
+		    0.0 0.0 0.0 1.0 )
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> orthographicLeft: left right: right bottom: bottom top: top near: near far: far [
+	"The box in world units that fills Vulkan's clip space: x and y span -1 to 1 and z spans 0
+	 to 1, which is where Vulkan puts depth and where the WebGL lesson this F comes from puts
+	 -1 to 1 instead. Vulkan's y already points down the screen, so the -1 edge of the cube is
+	 at top, not at bottom, and no flip is applied on top of that."
+
+	| width height depth |
+	width := right - left.
+	height := bottom - top.
+	depth := far - near.
+	^ self elements: { 2.0 / width. 0.0. 0.0. 0.0.
+			0.0. 2.0 / height. 0.0. 0.0.
+			0.0. 0.0. 1.0 / depth. 0.0.
+			(right + left) / width * -1.0.
+			(bottom + top) / height * -1.0.
+			near / depth * -1.0.
+			1.0 }
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> rotationX: radians [
+	"A right-handed turn about x: it sends y towards z."
+
+	| c s |
+	c := radians cos.
+	s := radians sin.
+	^ self elements: { 1.0. 0.0. 0.0. 0.0.
+			0.0. c. s. 0.0.
+			0.0. s negated. c. 0.0.
+			0.0. 0.0. 0.0. 1.0 }
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> rotationY: radians [
+	"A right-handed turn about y: it sends z towards x. This is the turn the window scene
+	 applies to the F."
+
+	| c s |
+	c := radians cos.
+	s := radians sin.
+	^ self elements: { c. 0.0. s negated. 0.0.
+			0.0. 1.0. 0.0. 0.0.
+			s. 0.0. c. 0.0.
+			0.0. 0.0. 0.0. 1.0 }
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> rotationZ: radians [
+	"A right-handed turn about z: it sends x towards y."
+
+	| c s |
+	c := radians cos.
+	s := radians sin.
+	^ self elements: { c. s. 0.0. 0.0.
+			s negated. c. 0.0. 0.0.
+			0.0. 0.0. 1.0. 0.0.
+			0.0. 0.0. 0.0. 1.0 }
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> translationX: x y: y z: z [
+	^ self elements: { 1.0. 0.0. 0.0. 0.0.
+			0.0. 1.0. 0.0. 0.0.
+			0.0. 0.0. 1.0. 0.0.
+			x asFloat. y asFloat. z asFloat. 1.0 }
+]
+
+{ #category : 'arithmetic' }
+PVMat4 >> * aMatrix [
+	"The matrix product, in the order the shader reads: in a * b, b maps the point first."
+
+	| product |
+	product := Array new: self class elementCount.
+	1 to: 4 do: [ :column |
+		1 to: 4 do: [ :row |
+			product
+				at: column - 1 * 4 + row
+				put: ((1 to: 4) inject: 0.0 into: [ :sum :each |
+							 sum
+							 + ((self atRow: row column: each)
+								  * (aMatrix atRow: each column: column)) ]) ] ].
+	^ self class elements: product
+]
+
+{ #category : 'accessing' }
+PVMat4 >> atRow: aRow column: aColumn [
+	"Row and column both count from one. The elements are stored column by column, so a column
+	 is four contiguous floats."
+
+	^ elements at: aColumn - 1 * 4 + aRow
+]
+
+{ #category : 'accessing' }
+PVMat4 >> elements [
+	"The sixteen floats, column by column."
+
+	^ elements
+]
+
+{ #category : 'inspector' }
+PVMat4 >> inspectorMatrix: aBuilder [
+	"The matrix as rows, with where it sends the origin and the three unit points. Only reads,
+	 and the rows come from matrixRows, which asks the matrix's own methods."
+
+	<inspectorPresentationOrder: 10 title: 'Matrix'>
+	^ PVFactRow
+		  tableOf: self matrixRows
+		  nameColumn: 'Fact'
+		  valueColumn: 'Value'
+		  in: aBuilder
+]
+
+{ #category : 'reporting' }
+PVMat4 >> matrixRows [
+	"What a reader can ask of a matrix: its four rows as the arithmetic writes them, where it
+	 sends the origin and the three unit points, and how many push-constant bytes it writes.
+	 The derived rows ask the real methods rather than restating them, so a change to the
+	 storage order shows here."
+
+	| rows |
+	rows := (1 to: 4) collect: [ :row |
+		        PVFactRow
+			        name: 'Row ' , row printString
+			        value: ((1 to: 4) collect: [ :column |
+					         self atRow: row column: column ]) printString ].
+	^ rows , {
+		  (PVFactRow
+			   name: 'Origin maps to'
+			   value: (self transformX: 0.0 y: 0.0 z: 0.0) printString).
+		  (PVFactRow
+			   name: 'Unit x maps to'
+			   value: (self transformX: 1.0 y: 0.0 z: 0.0) printString).
+		  (PVFactRow
+			   name: 'Unit y maps to'
+			   value: (self transformX: 0.0 y: 1.0 z: 0.0) printString).
+		  (PVFactRow
+			   name: 'Unit z maps to'
+			   value: (self transformX: 0.0 y: 0.0 z: 1.0) printString).
+		  (PVFactRow
+			   name: 'Push-constant bytes'
+			   value: self pushConstantByteCount printString) }
+]
+
+{ #category : 'printing' }
+PVMat4 >> printOn: aStream [
+	"The four rows, so a printed matrix reads as the arithmetic rather than as a flat run of
+	 sixteen floats in a column order nobody reads that way."
+
+	aStream nextPutAll: self class name.
+	1 to: 4 do: [ :row |
+		aStream nextPutAll: ' ('.
+		1 to: 4 do: [ :column |
+			column = 1 ifFalse: [ aStream space ].
+			(self atRow: row column: column) printOn: aStream ].
+		aStream nextPut: $) ]
+]
+
+{ #category : 'writing' }
+PVMat4 >> pushConstantByteCount [
+	"Sixteen 32-bit floats, which is the size of the one push-constant range the F scenes
+	 declare."
+
+	^ self class elementCount * 4
+]
+
+{ #category : 'initialization' }
+PVMat4 >> setElements: anArray [
+	anArray size = self class elementCount ifFalse: [
+		^ self error: 'A four-by-four matrix holds sixteen elements' ].
+	elements := anArray collect: [ :each | each asFloat ]
+]
+
+{ #category : 'transforming' }
+PVMat4 >> transformX: x y: y z: z [
+	"Answers the four homogeneous coordinates this matrix maps the point to, which is what the
+	 vertex shader computes for one vertex."
+
+	| point |
+	point := Array with: x asFloat with: y asFloat with: z asFloat with: 1.0.
+	^ (1 to: 4) collect: [ :row |
+		  ((1 to: 4) inject: 0.0 into: [ :sum :column |
+			   sum + ((self atRow: row column: column) * (point at: column)) ]) ]
+]
+
+{ #category : 'writing' }
+PVMat4 >> writeInto: aByteArray at: offset [
+	"The sixty-four bytes vkCmdPushConstants reads: sixteen IEEE 32-bit floats, column by
+	 column, little-endian. ByteArray writes the word itself, so the byte order is named rather
+	 than spelled out as masks and shifts."
+
+	elements doWithIndex: [ :each :index |
+		aByteArray
+			unsignedLongAt: offset + (index - 1 * 4)
+			put: each asIEEE32BitWord
+			bigEndian: false ]
+]

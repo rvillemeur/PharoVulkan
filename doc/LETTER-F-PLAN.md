@@ -144,7 +144,23 @@ A four-by-four matrix in the new `PharoVulkan-Graphics-Geometry` tag: class-side
 Its tests state the identity, that a product maps a known point where hand arithmetic says it does,
 and that the orthographic matrix puts the near plane at depth 0 and the far plane at depth 1.
 
-Status: not started.
+Done. `PVMat4` holds its sixteen floats column by column, which is the order SPIR-V's `ColMajor`
+and a push constant read them in, and `atRow:column:` is the one place that order is written down.
+Seven tests were added to `PVGraphicsTest`: the identity, the translation both as a mapping and as
+the last four floats, a quarter turn about each axis stated by the axis it sends another to, the
+product in the order the shader reads it (`a * b` maps the point through `b` first), the
+orthographic box mapping its corners to the clip cube with depth 0 to 1 and no y flip, the
+sixty-four little-endian push-constant bytes, and the refusal of anything but sixteen elements.
+The matrix also carries `transformX:y:z:`, which answers the four homogeneous coordinates a vertex
+shader would compute, `printOn:` which prints four rows rather than one flat run, `matrixRows` and
+the `Matrix` inspector view over them, held by a test that builds the view through the presenter
+builder. `PVGeometryExamples`, tag Graphics of `PharoVulkan-Examples`, holds three examples: the
+projection of the example extent, the quarter turn, and the product a frame would push. Critics are
+clean but for `ReExcessiveArgumentsRule` on `orthographicLeft:right:bottom:top:near:far:`, which is
+the signature the box is named by everywhere; wrapping six numbers in a box object would add a class
+to save nothing. `PVArchitectureTest` and `PVExamplesTest` stay green.
+
+Status: done.
 
 ### Unit 3 — `PVLetterF`
 
