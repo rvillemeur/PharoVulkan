@@ -48,33 +48,18 @@ VkXmlParser >> parseEnums [
 	"Iterate top-level <enums> nodes and build VkEnumDescriptor objects."
 
 	(xml childrenNamed: 'enums') do: [ :enumsNode |
-			| desc name enumType |
-			name := enumsNode at: 'name'.
-			name ifNotNil: [
-					enumType := enumsNode at: 'type'.
-					desc := VkEnumDescriptor new.
-					desc name: name.
-					desc type:
-						(enumType ifNil: [ #enum ] ifNotNil: [ enumType asSymbol ]).
-					desc values: Dictionary new.
-					(enumsNode childrenNamed: 'enum') do: [ :eNode |
-							| valName valStr val |
-							valName := eNode at: 'name'.
-							valStr := eNode at: 'value'.
-							valStr ifNil: [ valStr := eNode at: 'bitpos' ].
-							valStr ifNotNil: [
-									val := [
-										       valStr ifNil: [ 0 ] ifNotNil: [
-												       (valStr beginsWith: '0x')
-													       ifTrue: [
-													       Integer
-														       readFrom: (valStr copyFrom: 3 to: valStr size)
-														       radix: 16 ]
-													       ifFalse: [ valStr asInteger ] ] ]
-										       on: Error
-										       do: [ :e | 0 ].
-									valName ifNotNil: [ desc values at: valName put: val ] ] ].
-					enums at: name put: desc ] ]
+		(enumsNode at: 'name') ifNotNil: [ :name |
+			| desc |
+			desc := VkEnumDescriptor new.
+			desc name: name.
+			desc type: ((enumsNode at: 'type') ifNil: [ #enum ] ifNotNil: [ :type | type asSymbol ]).
+			desc values: Dictionary new.
+			(enumsNode childrenNamed: 'enum') do: [ :entry |
+				| entryName value |
+				entryName := entry at: 'name'.
+				value := self valueOfEntry: entry.
+				(entryName notNil and: [ value notNil ]) ifTrue: [ desc values at: entryName put: value ] ].
+			enums at: name put: desc ] ]
 ]
 
 { #category : 'parsing' }
@@ -154,4 +139,18 @@ VkXmlParser >> parseTypes [
 
 { #category : 'accessing' }
 VkXmlParser >> types [    ^ types
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> valueOfEntry: entry [
+	"A bitmask bit is declared by its position, so its value is the bit that position names."
+
+	(entry at: 'bitpos') ifNotNil: [ :position | ^ 1 bitShift: position asInteger ].
+	^ (entry at: 'value') ifNotNil: [ :text |
+		  [
+		  (text beginsWith: '0x')
+			  ifTrue: [ Integer readFrom: (text allButFirst: 2) radix: 16 ]
+			  ifFalse: [ text asInteger ] ]
+			  on: Error
+			  do: [ :e | 0 ] ]
 ]

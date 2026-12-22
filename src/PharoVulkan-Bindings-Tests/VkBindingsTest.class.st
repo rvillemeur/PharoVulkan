@@ -5731,6 +5731,23 @@ VkBindingsTest >> testTheParserDecodesAnEntityInsideText [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsABitmaskBitAsItsValue [
+	"vk.xml declares a bitmask bit by its position, not its value. A generator or a gate that
+	 reads bit 3 as the value 3 names the wrong bit: it was how a usage constant came to carry
+	 the storage bit for months without a test noticing."
+
+	| file parser |
+	file := FileSystem memory root / 'vk.xml'.
+	file writeStreamDo: [ :stream |
+		stream nextPutAll: '<registry><enums name="VkImageUsageFlagBits" type="bitmask"><enum bitpos="3" name="VK_IMAGE_USAGE_STORAGE_BIT"/></enums></registry>' ].
+	parser := VkXmlParser new.
+	parser parseFile: file.
+	self
+		assert: ((parser enums at: 'VkImageUsageFlagBits') values at: 'VK_IMAGE_USAGE_STORAGE_BIT')
+		equals: 8
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserReadsTheCommandsOfARegistry [
 	"vk.xml is read for its commands as well as its types, and a command the registry declares
 	 has to reach the parser's command table under its own name, with its parameters in order.
