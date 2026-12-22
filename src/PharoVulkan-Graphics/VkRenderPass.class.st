@@ -88,7 +88,8 @@ VkRenderPass class >> colorAttachmentsPerSubpass [
 { #category : 'instance creation' }
 VkRenderPass class >> createColorAndDepthPassDevice: aVkDevice format: colorFormat depthFormat: aDepthFormat [
 	"The window variant of a pass that tests depth: the colour attachment ends up ready to
-	 present, and the depth attachment is cleared on load and discarded on store."
+	 present, and the depth attachment is cleared on load and discarded on store. A nil depth format leaves the depth attachment
+	 out, which is how a flat window scene asks for its pass."
 
 	^ self new
 		  initializeDevice: aVkDevice

@@ -277,10 +277,7 @@ PVWindowScene >> initializeCtx: aVkContext backendWindow: aBackendWindow [
 	depth := self buildDepthImageOfExtent: extent.
 	self
 		initializeCtx: ctx
-		renderPass: (VkRenderPass
-				 createColorAndDepthPassDevice: ctx device
-				 format: swapchain format
-				 depthFormat: (depth ifNotNil: [ depth format ])).
+		renderPass: (self renderPassOver: swapchain depth: depth).
 	framebuffers := swapchain imageViews collect: [ :view |
 		                VkFramebuffer
 			                on: ctx device
@@ -349,6 +346,18 @@ PVWindowScene >> renderFrame [
 		queue: ctx computeQueue
 		waitSemaphore: renderFinished handle.
 	^ imageIndex
+]
+
+{ #category : 'initialization' }
+PVWindowScene >> renderPassOver: aSwapchain depth: aDepthImageOrNil [
+	"The pass every frame of this window is drawn in. A flat scene has no depth image, and a nil
+	 depth format asks VkRenderPass for the colour attachment alone, so one constructor serves
+	 both kinds of scene."
+
+	^ VkRenderPass
+		  createColorAndDepthPassDevice: ctx device
+		  format: aSwapchain format
+		  depthFormat: (aDepthImageOrNil ifNotNil: [ :depth | depth format ])
 ]
 
 { #category : 'accessing' }
