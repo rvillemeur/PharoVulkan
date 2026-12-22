@@ -2604,9 +2604,10 @@ PVGraphicsTest >> testThePipelineReadsTheVertexLayoutAndThePushedBytesFromTheSha
 	 carries a three-float position and pushes a matrix into the vertex stage. Both facts
 	 belong to the shader pair that declares them, and the pipeline reads them from there
 	 rather than holding one vertex layout for the whole project. The colour follows the
-	 position in both, so its offset and the stride move with the position's width."
+	 position in both, so its offset and the stride move with the position's width. The textured
+	 pair puts a two-float texture coordinate where the others put the colour."
 
-	| triangle letterF |
+	| triangle letterF textured |
 	triangle := VkGraphicsPipeline
 		            vertexAttributeDescriptionsForShaders: PVGlslTriangleShaders.
 	letterF := VkGraphicsPipeline
@@ -2627,6 +2628,14 @@ PVGraphicsTest >> testThePipelineReadsTheVertexLayoutAndThePushedBytesFromTheSha
 				 vertexBindingDescriptionsForShaders: PVLetterFShaders) first stride
 		equals: PVLetterFShaders positionComponents
 			+ PVLetterFShaders colourComponents * PVTriangleScene bytesPerFloat.
+	textured := VkGraphicsPipeline
+		            vertexAttributeDescriptionsForShaders: PVTexturedFShaders.
+	self assert: textured second format equals: VkFormat r32g32Sfloat.
+	self
+		assert: (VkGraphicsPipeline
+				 vertexBindingDescriptionsForShaders: PVTexturedFShaders) first stride
+		equals: PVTexturedFShaders positionComponents
+			+ PVTexturedFShaders textureCoordinateComponents * PVTriangleScene bytesPerFloat.
 	self assert: PVGlslTriangleShaders pushConstantByteCount equals: 0.
 	self assert: PVLetterFShaders pushConstantByteCount equals: PVMat4 byteCount
 ]
@@ -3162,12 +3171,17 @@ PVGraphicsTest >> testTheTexturedFOffscreenRenderKeepsEveryOneOfItsPixelRulesOnT
 
 { #category : 'tests - textured F' }
 PVGraphicsTest >> testTheTexturedPairReadsAPositionAndATextureCoordinateAndSamplesOneTexture [
+	"The attribute after the position is the texture coordinate, and the pair carries no
+	 colour: it refuses the colour width it would otherwise inherit from the coloured pair."
 	| rows |
 	self assert: PVTexturedFShaders positionComponents equals: 3.
 	self assert: PVTexturedFShaders textureCoordinateComponents equals: 2.
 	self
-		assert: PVTexturedFShaders colourComponents
+		assert: PVTexturedFShaders secondAttributeComponents
 		equals: PVTexturedFShaders textureCoordinateComponents.
+	self
+		should: [ PVTexturedFShaders colourComponents ]
+		raise: ShouldNotImplement.
 	self
 		assert: PVTexturedFShaders pushConstantByteCount
 		equals: PVMat4 byteCount.

@@ -27,11 +27,11 @@ PVTexturedFShaders class >> checkerSet [
 
 { #category : 'vertex layout' }
 PVTexturedFShaders class >> colourComponents [
-	"This pair carries no colour; the attribute after the position is the texture
-	 coordinate. The pipeline asks secondAttributeComponents. This answer is kept equal to it
-	 because PVGraphicsTest reads it, and goes when that test is reviewed."
+	"This pair carries no colour: the attribute after the position is the texture coordinate,
+	 which secondAttributeComponents answers. Refused rather than inherited, because the
+	 coloured pair's three floats would describe a vertex this pair never reads."
 
-	^ self textureCoordinateComponents
+	^ self shouldNotImplement
 ]
 
 { #category : 'compiling' }
