@@ -448,6 +448,28 @@ PVGraphicsTest >> testABoundedWindowRunStopsAtTheFirstOSClose [
 	self assert: scene framesDrawn equals: 3
 ]
 
+{ #category : 'tests' }
+PVGraphicsTest >> testADrawingRecordsItsDrawAndPushesAMatrixOnlyIfItsShadersTakeOne [
+	"The scene binds the pipeline and the vertex buffer; the drawing records the rest. The
+	 triangle's shaders take no pushed bytes, so it records the draw alone; the F's take a
+	 matrix, which is pushed for the turn the scene asks for, before the draw."
+
+	| triangle letter turn |
+	turn := 0.3.
+	triangle := PVRecordingCommandBufferStub new.
+	PVTriangleDrawing new recordDrawInto: triangle layout: #layout turn: turn.
+	self assert: triangle recorded equals: { #draw: -> 3 }.
+	letter := PVRecordingCommandBufferStub new.
+	PVColouredFDrawing new recordDrawInto: letter layout: #layout turn: turn.
+	self
+		assert: letter recorded
+		equals: {
+				(#pushConstants:layout: -> {
+					 (PVLetterF matrixForTurn: turn) pushConstantBytes.
+					 #layout }).
+				(#draw: -> PVLetterF new vertexCount) }
+]
+
 { #category : 'tests - geometry' }
 PVGraphicsTest >> testAFaceRefusesAnythingButFourCorners [
 	"Three corners would answer a normal and five would be read as a quad, so a face says no
@@ -1972,6 +1994,15 @@ PVGraphicsTest >> testSwapchainViewReportsEveryImageWithoutMutating [
 		description: 'a released scene must report the release, not a swapchain it dropped'
 ]
 
+{ #category : 'tests' }
+PVGraphicsTest >> testTheAbstractDrawingLeavesWhatIsDrawnToItsSubclasses [
+	"PVDrawing names what a scene asks of a drawing and answers none of it itself."
+
+	self should: [ PVDrawing shaders ] raise: Error.
+	self should: [ PVDrawing new vertexBytes ] raise: Error.
+	self should: [ PVDrawing new vertexCount ] raise: Error
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testTheColouredFComparisonViewShowsAPassForEveryRuleAndChangesNoPixel [
 	"The offscreen F's own view, built through the presenter builder as the inspector builds
@@ -1988,6 +2019,20 @@ PVGraphicsTest >> testTheColouredFComparisonViewShowsAPassForEveryRuleAndChanges
 		self assert: (view items allSatisfy: [ :rule |
 				 (verdicts value: rule) = 'pass' ]).
 		self assert: scene target pixels equals: before ]
+]
+
+{ #category : 'tests' }
+PVGraphicsTest >> testTheColouredFDrawingStatesTheLetterItsShadersAndDepth [
+	"The coloured F draws the letter's ninety-six vertices with the letter's own shaders, and
+	 a solid needs depth, so it asks for an attachment."
+
+	| drawing |
+	drawing := PVColouredFDrawing new.
+	self assert: PVColouredFDrawing shaders equals: PVLetterFShaders.
+	self assert: drawing vertexCount equals: PVLetterF new vertexCount.
+	self assert: drawing vertexBytes equals: PVLetterF new vertexBytes.
+	self assert: PVColouredFDrawing vertexDataSize equals: PVLetterF vertexByteCount.
+	self assert: drawing usesDepth
 ]
 
 { #category : 'tests - letter F' }
@@ -2673,6 +2718,26 @@ PVGraphicsTest >> testTheSwapchainViewOpensOnASwapchainThatWasNeverCreated [
 	self deny: (names includes: 'extent').
 	self deny: (names includes: 'images').
 	self deny: (names includes: 'image views')
+]
+
+{ #category : 'tests' }
+PVGraphicsTest >> testTheTriangleDrawingStatesItsVerticesItsShadersAndNoDepth [
+	"What a scene asks of what it draws. The triangle is three vertices of two position and
+	 three colour floats, built from the GLSL pair's declared layout, the third one blue at the
+	 apex; it pushes no matrix, so it needs no depth attachment either."
+
+	| drawing |
+	drawing := PVTriangleDrawing new.
+	self assert: PVTriangleDrawing shaders equals: PVGlslTriangleShaders.
+	self assert: drawing vertexCount equals: 3.
+	self assert: drawing vertexBytes size equals: PVTriangleDrawing vertexDataSize.
+	self
+		assert: PVTriangleDrawing vertexDataSize
+		equals: 3 * PVTriangleDrawing floatsPerVertex * PVDrawing bytesPerFloat.
+	self assert: (drawing vertexPositionAt: 3) equals: #( 0.0 -0.5 ).
+	self assert: (drawing vertexColourAt: 3) equals: #( 0.0 0.0 1.0 ).
+	self assert: drawing centroidPosition equals: #( 0.0 0.16666666666666666 ).
+	self deny: drawing usesDepth
 ]
 
 { #category : 'tests' }

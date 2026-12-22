@@ -22,7 +22,8 @@ Class {
 		'vertexShaderModule',
 		'fragmentShaderModule',
 		'pipeline',
-		'vertexBuffer'
+		'vertexBuffer',
+		'drawing'
 	],
 	#category : 'PharoVulkan-Graphics-Scenes',
 	#package : 'PharoVulkan-Graphics',
@@ -43,6 +44,14 @@ PVVertexScene class >> clearedChannelCeiling [
 	 carries any visible colour pass as cleared."
 
 	^ 8
+]
+
+{ #category : 'hooks' }
+PVVertexScene class >> drawingClass [
+	"The class of what this scene draws. The scene presents it; the drawing answers its shaders,
+	 its vertex bytes, its vertex count and what it pushes."
+
+	^ self subclassResponsibility
 ]
 
 { #category : 'constants' }
@@ -173,25 +182,24 @@ PVVertexScene class >> runWindowTitled: aString extent: aPoint preparing: aBlock
 
 { #category : 'hooks' }
 PVVertexScene class >> shaders [
-	"The shader pair this scene draws with, which the pipeline reads its vertex layout and its
-	 pushed byte count from. A scene that draws nothing has no pair."
+	"The shader pair the pipeline reads its vertex layout and its pushed byte count from: the
+	 drawing's."
 
-	^ self subclassResponsibility
+	^ self drawingClass shaders
 ]
 
 { #category : 'constants' }
 PVVertexScene class >> unownedSlotNames [
-	"Slots the scene reads but does not destroy. The context outlives the scene: the
-	 caller that created it destroys it, and destroy only waits on its queue."
+	"Slots the scene reads but does not destroy. The context outlives the scene: the caller
+	 that created it destroys it, and destroy only waits on its queue. The drawing is geometry
+	 and holds nothing the device gave out."
 
-	^ #( #ctx )
+	^ #( #ctx #drawing )
 ]
 
 { #category : 'hooks' }
 PVVertexScene class >> vertexDataSize [
-	"How many bytes the vertex buffer holds. A scene that draws nothing holds none."
-
-	^ self subclassResponsibility
+	^ self drawingClass vertexDataSize
 ]
 
 { #category : 'window' }
@@ -204,26 +212,25 @@ PVVertexScene class >> windowRunPriority [
 
 { #category : 'hooks' }
 PVVertexScene >> buildFragmentShader [
-	"The fragment module's SPIR-V bytes: the pair's own, compiled from this project's DSL. A
-	 scene whose module is built by hand overrides this."
+	"The fragment module's SPIR-V bytes: the drawing's. A scene whose module is built some
+	 other way overrides this."
 
-	^ self class shaders fragmentShaderBytes
+	^ self drawing fragmentShaderBytes
 ]
 
 { #category : 'hooks' }
 PVVertexScene >> buildVertexData [
-	"The bytes the vertex buffer is filled with, laid out as the pair's vertex layout says. A
-	 scene that draws nothing has none."
+	"The bytes the vertex buffer is filled with: the drawing's."
 
-	^ self subclassResponsibility
+	^ self drawing vertexBytes
 ]
 
 { #category : 'hooks' }
 PVVertexScene >> buildVertexShader [
-	"The vertex module's SPIR-V bytes: the pair's own, compiled from this project's DSL. A
-	 scene whose module is built by hand overrides this."
+	"The vertex module's SPIR-V bytes: the drawing's. A scene whose module is built some
+	 other way overrides this."
 
-	^ self class shaders vertexShaderBytes
+	^ self drawing vertexShaderBytes
 ]
 
 { #category : 'accessing' }
@@ -269,6 +276,14 @@ PVVertexScene >> destroyPresentation [
 	 offscreen presents nothing, so the default releases nothing."
 
 	^ self
+]
+
+{ #category : 'accessing' }
+PVVertexScene >> drawing [
+	"Made on first use rather than at instance creation, so a scene nobody has prepared still
+	 holds nothing at all and its lifecycle report says so."
+
+	^ drawing ifNil: [ drawing := self class drawingClass new ]
 ]
 
 { #category : 'initialization' }

@@ -18,13 +18,17 @@ Class {
 		'imageAvailable',
 		'renderFinished',
 		'inFlightFence',
-		'letterF',
 		'framesDrawn'
 	],
 	#category : 'PharoVulkan-Graphics-Scenes',
 	#package : 'PharoVulkan-Graphics',
 	#tag : 'Scenes'
 }
+
+{ #category : 'hooks' }
+PVWindowColouredFScene class >> drawingClass [
+	^ PVColouredFDrawing
+]
 
 { #category : 'constants' }
 PVWindowColouredFScene class >> exampleExtent [
@@ -54,13 +58,6 @@ PVWindowColouredFScene class >> prepare: aVkContext backendWindow: aBackendWindo
 	[ scene initializeCtx: aVkContext backendWindow: aBackendWindow ]
 		ifCurtailed: [ scene destroy ].
 	^ scene
-]
-
-{ #category : 'hooks' }
-PVWindowColouredFScene class >> shaders [
-	"The shader pair every scene of the letter F is built from."
-
-	^ PVLetterFShaders
 ]
 
 { #category : 'geometry' }
@@ -114,14 +111,7 @@ PVWindowColouredFScene class >> unownedSlotNames [
 	 the frame counter a number; neither holds anything the device gave out, and the counter is
 	 what a reader asks a destroyed scene how far it turned."
 
-	^ super unownedSlotNames , #( #letterF #framesDrawn )
-]
-
-{ #category : 'hooks' }
-PVWindowColouredFScene class >> vertexDataSize [
-	"The bytes the vertex buffer holds, read from the letter itself."
-
-	^ PVLetterF vertexByteCount
+	^ super unownedSlotNames , #( #framesDrawn )
 ]
 
 { #category : 'constants' }
@@ -142,13 +132,6 @@ PVWindowColouredFScene >> buildDepthImageOfExtent: aPoint [
 		         usage: VkImageUsage depthStencilAttachmentBit.
 	image createView.
 	^ image
-]
-
-{ #category : 'hooks' }
-PVWindowColouredFScene >> buildVertexData [
-	"The vertex buffer's contents: the solid's faces as four-byte floats."
-
-	^ letterF vertexBytes
 ]
 
 { #category : 'accessing' }
@@ -220,7 +203,6 @@ PVWindowColouredFScene >> initializeCtx: aVkContext backendWindow: aBackendWindo
 
 	| extent |
 	ctx := aVkContext.
-	letterF := PVLetterF new.
 	framesDrawn := 0.
 	surface := VkSurface
 		           fromWindow: aBackendWindow
@@ -300,7 +282,7 @@ PVWindowColouredFScene >> renderFrame [
 		c setScissor: extent.
 		c pushConstants: self matrix pushConstantBytes layout: pipeline layout.
 		c bindVertexBuffer: vertexBuffer.
-		c draw: letterF vertexCount.
+		c draw: self drawing vertexCount.
 		c endRenderPass ].
 	framesDrawn := framesDrawn + 1.
 	ctx computeQueue

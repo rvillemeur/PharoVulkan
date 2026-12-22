@@ -12,7 +12,6 @@ Class {
 	#superclass : 'PVVertexScene',
 	#instVars : [
 		'target',
-		'letterF',
 		'testsDepth'
 	],
 	#category : 'PharoVulkan-Graphics-Scenes',
@@ -27,6 +26,11 @@ PVOffscreenColouredFScene class >> channelTolerance [
 	 unsigned normalised, so the only difference left is the rounding of one byte."
 
 	^ 2
+]
+
+{ #category : 'hooks' }
+PVOffscreenColouredFScene class >> drawingClass [
+	^ PVColouredFDrawing
 ]
 
 { #category : 'constants' }
@@ -88,13 +92,6 @@ PVOffscreenColouredFScene class >> on: aVkContext extent: aPoint testingDepth: a
 	^ scene
 ]
 
-{ #category : 'hooks' }
-PVOffscreenColouredFScene class >> shaders [
-	"The shader pair every scene of the letter F is built from."
-
-	^ PVLetterFShaders
-]
-
 { #category : 'constants' }
 PVOffscreenColouredFScene class >> unownedSlotNames [
 	"Slots this scene reads but does not clear when it is destroyed. The target's Vulkan
@@ -102,22 +99,7 @@ PVOffscreenColouredFScene class >> unownedSlotNames [
 	 outlive them, which is what a reader opens. The letter is geometry and the flag a
 	 setting; neither holds anything the device gave out."
 
-	^ super unownedSlotNames , #( #target #letterF #testsDepth )
-]
-
-{ #category : 'hooks' }
-PVOffscreenColouredFScene class >> vertexDataSize [
-	"The bytes the vertex buffer holds, read from the letter itself, so a change to the
-	 outline resizes the buffer with it."
-
-	^ PVLetterF vertexByteCount
-]
-
-{ #category : 'hooks' }
-PVOffscreenColouredFScene >> buildVertexData [
-	"The vertex buffer's contents: the solid's faces as four-byte floats."
-
-	^ letterF vertexBytes
+	^ super unownedSlotNames , #( #target #testsDepth )
 ]
 
 { #category : 'initialization' }
@@ -160,7 +142,6 @@ PVOffscreenColouredFScene >> initializeCtx: aVkContext extent: aPoint testingDep
 	 attachment to clear. Everything else is the shared construction."
 
 	testsDepth := aBoolean.
-	letterF := PVLetterF new.
 	target := PVOffscreenTarget
 		          on: aVkContext device
 		          extent: aPoint
@@ -201,7 +182,7 @@ PVOffscreenColouredFScene >> inspectorExpectedVersusMeasured: aBuilder [
 
 { #category : 'accessing' }
 PVOffscreenColouredFScene >> letterF [
-	^ letterF
+	^ self drawing letterF
 ]
 
 { #category : 'geometry' }
@@ -338,7 +319,7 @@ PVOffscreenColouredFScene >> renderOnce [
 				pushConstants: self matrix pushConstantBytes
 				layout: pipeline layout.
 			c bindVertexBuffer: vertexBuffer.
-			c draw: letterF vertexCount ]
+			c draw: self drawing vertexCount ]
 		on: ctx computeQueue
 		pool: commandPool
 ]
