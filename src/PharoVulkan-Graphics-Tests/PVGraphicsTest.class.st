@@ -212,12 +212,31 @@ PVGraphicsTest >> assertValidSpirv: bytes description: aDescription [
 		description: aDescription , ' produced invalid SPIR-V: ' , validator validationOutput
 ]
 
+{ #category : 'helpers - geometry' }
+PVGraphicsTest >> faceStep [
+	"How far from a face to probe when asking which side of it is inside. Smaller than the
+	 thinnest part of the letter, which is the thirty units of the column, and large enough
+	 that no float lands back on the face."
+
+	^ 1.0
+]
+
 { #category : 'helpers - matrix' }
 PVGraphicsTest >> matrixPrecision [
 	"Double-precision sines of a quarter turn are exact to far more than this; the tolerance is
 	 here so a product of three matrices does not fail on its last bit."
 
 	^ 1.0e-9
+]
+
+{ #category : 'helpers - geometry' }
+PVGraphicsTest >> middleOfFace: aFace [
+	"The average of the four corners, which is a point of the face itself for any quad this
+	 solid is made of."
+
+	^ (1 to: 3) collect: [ :axis |
+		  (aFace corners inject: 0.0 into: [ :sum :corner |
+			   sum + (corner at: axis) ]) / aFace corners size ]
 ]
 
 { #category : 'private' }
@@ -240,6 +259,12 @@ PVGraphicsTest >> offscreenTargetExtent: aPoint do: aBlock [
 		value: pool ] ensure: [
 		target ifNotNil: [ target destroy ].
 		pool destroy ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'helpers - geometry' }
+PVGraphicsTest >> point: aPoint movedAlong: aVector by: aDistance [
+	^ (1 to: 3) collect: [ :axis |
+		  (aPoint at: axis) + ((aVector at: axis) * aDistance) ]
 ]
 
 { #category : 'running' }
@@ -293,6 +318,18 @@ PVGraphicsTest >> renderedOffscreenTrianglePairDo: aBlock [
 		handBuilt ifNotNil: [ handBuilt destroy ] ] ] ensure: [ context destroy ]
 ]
 
+{ #category : 'helpers - geometry' }
+PVGraphicsTest >> solidF: aLetterF holdsPoint: aPoint [
+	"Whether the point is inside the extruded letter: within its thickness along z, and inside
+	 one of the three rectangles of the flat outline. The rectangles are asked for, so the
+	 answer follows the geometry rather than a second copy of it."
+
+	| flat |
+	((aPoint at: 3) between: 0.0 and: PVLetterF thickness) ifFalse: [ ^ false ].
+	flat := (aPoint at: 1) @ (aPoint at: 2).
+	^ aLetterF class rectangles anySatisfy: [ :each | each containsPoint: flat ]
+]
+
 { #category : 'running' }
 PVGraphicsTest >> submitSignalling: aCommandBuffer semaphore: aSemaphore on: aQueue [
 	"Submits one command buffer that signals a semaphore and waits for nothing, which no
@@ -313,6 +350,22 @@ PVGraphicsTest >> submitSignalling: aCommandBuffer semaphore: aSemaphore on: aQu
 	[ aQueue submitBatch: batch fence: ExternalAddress null ] ensure: [
 		batch getHandle free ] ] ensure: [ signalInfo getHandle free ] ]
 		ensure: [ bufferInfo getHandle free ]
+]
+
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testAFaceRefusesAnythingButFourCorners [
+	"Three corners would answer a normal and five would be read as a quad, so a face says no
+	 where it is built rather than drawing something that is not there."
+
+	self
+		should: [
+			PVLetterFFace
+				corners: {
+						#( 0.0 0.0 0.0 ).
+						#( 1.0 0.0 0.0 ).
+						#( 1.0 1.0 0.0 ) }
+				colour: PVLetterF frontColumnColour ]
+		raise: Error
 ]
 
 { #category : 'tests - vertices' }
@@ -573,6 +626,30 @@ PVGraphicsTest >> testDriverInstallDuringRestoresDriverOnException [
 	self assert: OSWindowDriver driverClass equals: original
 ]
 
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testEveryFaceOfTheSolidFPointsAwayFromIt [
+	"A face is wound so that its normal points out of the solid. Out is asked for rather than
+	 listed: a step from the face's middle along its normal must leave the letter, and a step
+	 against it must stay inside, which is what outward means and what a mis-wound face fails."
+
+	| f |
+	f := PVLetterF new.
+	f faces do: [ :face |
+		| middle outward inward |
+		middle := self middleOfFace: face.
+		outward := self point: middle movedAlong: face normal by: self faceStep.
+		inward := self
+			          point: middle
+			          movedAlong: face normal
+			          by: self faceStep negated.
+		self
+			assert: (self solidF: f holdsPoint: inward)
+			description: 'a step behind this face leaves the solid: ' , face printString.
+		self
+			deny: (self solidF: f holdsPoint: outward)
+			description: 'a step in front of this face stays inside: ' , face printString ]
+]
+
 { #category : 'tests - coverage' }
 PVGraphicsTest >> testEveryGraphicsClassIsExercisedOnADeviceOrSaysWhyNot [
 	"The gap this plan closed was silent: a graphics class could be added, and nothing but a
@@ -768,6 +845,20 @@ PVGraphicsTest >> testLifecycleReportTracksReleasedSlots [
 	self
 		assert: (after detect: [ :each | each key = #ctx ]) value
 		equals: PVHelloTriangleScene liveLabel
+]
+
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testNoTwoFacesOfTheSolidFShareAColour [
+	"A probe in the offscreen gate says which face it hit by its colour, so the sixteen must
+	 differ. The channels are read from the faces, which hold them as the shader does."
+
+	| colours |
+	colours := PVLetterF new faces collect: [ :each | each colour ].
+	self assert: colours asSet size equals: colours size.
+	self
+		assert: (colours allSatisfy: [ :each |
+				 each allSatisfy: [ :channel | channel between: 0.0 and: 1.0 ] ])
+		description: 'a channel is outside 0 to 1: ' , colours printString
 ]
 
 { #category : 'tests' }
@@ -1419,6 +1510,28 @@ PVGraphicsTest >> testTheCoveragePopulationsAreNotEmpty [
 	self deny: self class projectClasses isEmpty
 ]
 
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testTheFaceViewShowsItsFourCornersAndItsNormal [
+	"The face's own view, built through the presenter builder as the inspector builds it."
+
+	| face presenter names |
+	face := PVLetterF new faces first.
+	presenter := (StInspectionContext new
+		              inspectedObject: face;
+		              methodSelector: #inspectorFace:;
+		              yourself) basicNewInspectionPresenter:
+			             (SpPresenterBuilder newApplication: SpApplication new).
+	names := presenter columns first evaluation.
+	self
+		assert: (presenter items collect: [ :each | names value: each ]) asArray
+		equals: #( 'Corner 1' 'Corner 2' 'Corner 3' 'Corner 4' 'Normal'
+			   'Colour' 'Vertices' 'Floats' ).
+	self
+		assert: (presenter columns second evaluation value:
+				 (presenter items detect: [ :each | (names value: each) = 'Normal' ]))
+		equals: face normal printString
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testTheIdentityMatrixLeavesAPointWhereItIs [
 	"The identity is the matrix every other one is built from, so it is the first fact."
@@ -1582,6 +1695,88 @@ PVGraphicsTest >> testThePipelineViewOfTheOffscreenTriangleIsLiveOnThisMachineAn
 				 #( 'pipeline' 'layout' ) includes: each key ])
 		equals: (live reject: [ :each |
 				 #( 'pipeline' 'layout' ) includes: each key ])
+]
+
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testTheSolidFIsSixteenQuadsOfTwoTrianglesEach [
+	"The flat F is three rectangles — the column, the top rung and the middle rung. Extruded,
+	 that is a front and a back face for each, and ten faces around the outline, so sixteen
+	 quads, thirty-two triangles and ninety-six vertices."
+
+	| f |
+	f := PVLetterF new.
+	self assert: f quadCount equals: 16.
+	self assert: f faces size equals: f quadCount.
+	self assert: f vertexCount equals: 96.
+	self assert: f triangleCount equals: 32
+]
+
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testTheSolidFSpansTheLessonsBoxInEachAxis [
+	"The lesson's F is a hundred wide and a hundred and fifty tall, with the origin at its top
+	 left, and this one is thirty deep."
+
+	| f coordinates |
+	f := PVLetterF new.
+	coordinates := (1 to: 3) collect: [ :axis |
+		               f faces flatCollect: [ :face |
+			               face corners collect: [ :corner | corner at: axis ] ] ].
+	self assert: (coordinates first) min equals: 0.0.
+	self assert: (coordinates first) max equals: 100.0.
+	self assert: (coordinates second) min equals: 0.0.
+	self assert: (coordinates second) max equals: 150.0.
+	self assert: (coordinates third) min equals: 0.0.
+	self assert: (coordinates third) max equals: PVLetterF thickness
+]
+
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testTheSolidFWritesSixFloatsPerVertex [
+	"What the vertex buffer holds: a position and a colour per vertex, in the order the vertex
+	 attributes are declared, so the first six floats are the first corner of the first face
+	 and its colour."
+
+	| f floats |
+	f := PVLetterF new.
+	floats := f vertexFloats.
+	self
+		assert: floats size
+		equals: f vertexCount * PVLetterF floatsPerVertex.
+	self
+		assert: (floats first: 3)
+		equals: f faces first corners first.
+	self
+		assert: (floats copyFrom: 4 to: 6)
+		equals: f faces first colour
+]
+
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testTheSolidViewsShowEveryFaceAndTheCounts [
+	"Both views of the solid are built the way the inspector builds them, through the presenter
+	 builder. A column block runs once per drawn row, so each one is sent a row by hand."
+
+	| f facesPresenter solidPresenter names |
+	f := PVLetterF new.
+	facesPresenter := (StInspectionContext new
+		                   inspectedObject: f;
+		                   methodSelector: #inspectorFaces:;
+		                   yourself) basicNewInspectionPresenter:
+			                  (SpPresenterBuilder newApplication: SpApplication new).
+	self assert: facesPresenter items size equals: f quadCount.
+	self
+		assert: (facesPresenter columns second evaluation value:
+				 facesPresenter items first)
+		equals: f faces first colour printString.
+	solidPresenter := (StInspectionContext new
+		                   inspectedObject: f;
+		                   methodSelector: #inspectorSolid:;
+		                   yourself) basicNewInspectionPresenter:
+			                  (SpPresenterBuilder newApplication: SpApplication new).
+	names := solidPresenter columns first evaluation.
+	self
+		assert: (solidPresenter columns second evaluation value:
+				 (solidPresenter items detect: [ :each |
+					  (names value: each) = 'Vertices' ]))
+		equals: f vertexCount printString
 ]
 
 { #category : 'tests - window' }

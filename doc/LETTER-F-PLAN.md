@@ -170,7 +170,22 @@ vertices, each wound counter-clockwise seen from outside, each quad one colour. 
 vertex count, the bounds in each axis, that every quad faces outward and that no two faces share a
 colour.
 
-Status: not started.
+Done, as `PVLetterF` and `PVLetterFFace` in the Geometry tag. The outline is ten points walked so
+the letter's inside stays on the walk's right, which is what makes each side face's normal point
+out; the three rectangles give a front and a back face each. A face is wound so the cross product
+of its first two edges points out of the solid, and `normal` reads that rather than storing it.
+Eight tests were added to `PVGraphicsTest`: the sixteen quads, ninety-six vertices and
+thirty-two triangles, counted from the outline and from the faces so the two hold each other; the
+box the solid spans in each axis; that every face points away from the solid, asked by stepping a
+unit along the normal and seeing whether the step leaves the letter, which a reversed front winding
+was checked to fail; that no two of the sixteen colours are alike and every channel is within 0 to
+1; six floats per vertex in the declared attribute order; the refusal of anything but four corners;
+and the three inspector views, built through the presenter builder. Sixteen colour constants are
+named on the class side, the front of the column carrying the lesson's own 200, 70, 120.
+`PVGeometryExamples` gains the solid and one of its faces. Critics are clean on both classes, and
+`PVArchitectureTest` and `PVExamplesTest` stay green.
+
+Status: done.
 
 ### Unit 4 — push constants in SPIR-V and in the DSL
 

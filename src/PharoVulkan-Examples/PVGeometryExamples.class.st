@@ -1,5 +1,5 @@
 "
-Examples of the geometry the letter F scenes draw with: the matrices that place and turn it, and the solid itself.
+Examples of the geometry the letter F scenes draw with: the matrices that place and turn it, and the solid itself with one of its faces.
 
 Every one is pure object memory — no device is created and no window opens — so a click costs nothing and frees nothing. The matrices are the ones the scenes build: the orthographic projection of an example extent, a quarter turn about y, and the product that maps the F into clip space.
 "
@@ -18,6 +18,15 @@ PVGeometryExamples class >> exampleDepthRange [
 	 is deeper than the solid."
 
 	^ 200.0
+]
+
+{ #category : 'examples' }
+PVGeometryExamples class >> frontFaceOfTheColumn [
+	"One click: the face carrying the colour the lesson gives the F's first face, the front of
+	 the column. Its normal points back at the viewer, along negative z. Pure object memory."
+
+	<sampleInstance>
+	^ PVLetterF new faces first
 ]
 
 { #category : 'examples' }
@@ -57,4 +66,13 @@ PVGeometryExamples class >> quarterTurnAboutY [
 
 	<sampleInstance>
 	^ PVMat4 rotationY: Float pi / 2.0
+]
+
+{ #category : 'examples' }
+PVGeometryExamples class >> solidLetterF [
+	"One click: the solid the coloured F scenes draw, computed from the flat outline. Open the
+	 Faces tab to see which way each of its sixteen faces looks. Pure object memory."
+
+	<sampleInstance>
+	^ PVLetterF new
 ]
