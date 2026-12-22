@@ -267,7 +267,9 @@ PVWindowColouredFScene >> renderFrame [
 	"Draw one frame of the revolution and answer the swapchain index it was drawn into, so a
 	 caller can see the cycle advance. The fence wait blocks until the previous frame's work is
 	 done, which is what Vk noTimeout says, and the frame counter is what turns the F: the
-	 matrix is pushed after the pass has begun and before the draw."
+	 matrix is pushed after the pass has begun and before the draw. The pass is closed before
+	 the buffer is: left open, the driver skips the store and the move to presentSrcKHR, and the
+	 edges of earlier frames stay on screen as vertical stripes."
 
 	| imageIndex extent |
 	inFlightFence waitTimeout: Vk noTimeout.
@@ -289,7 +291,8 @@ PVWindowColouredFScene >> renderFrame [
 		c setScissor: extent.
 		c pushConstants: self matrix pushConstantBytes layout: pipeline layout.
 		c bindVertexBuffer: vertexBuffer.
-		c draw: letterF vertexCount ].
+		c draw: letterF vertexCount.
+		c endRenderPass ].
 	framesDrawn := framesDrawn + 1.
 	ctx computeQueue
 		submitGraphics: commandBuffer

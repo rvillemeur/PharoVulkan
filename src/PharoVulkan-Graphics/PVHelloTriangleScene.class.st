@@ -249,7 +249,9 @@ PVHelloTriangleScene >> inspectorSwapchain: aBuilder [
 PVHelloTriangleScene >> renderFrame [
 	"Answer the swapchain index this frame was drawn into, so a caller can see the cycle
 	 advance. Additive: renderTriangle ignores the answer. The fence wait blocks until the
-	 previous frame's work is done, which is what Vk noTimeout says."
+	 previous frame's work is done, which is what Vk noTimeout says. The pass is closed before
+	 the buffer is, as Vulkan requires; a still triangle hid the omission for weeks, a turning F
+	 did not."
 
 	| imageIndex ext |
 	inFlightFence waitTimeout: Vk noTimeout.
@@ -268,7 +270,8 @@ PVHelloTriangleScene >> renderFrame [
 			c setViewport: ext.
 			c setScissor: ext.
 			c bindVertexBuffer: vertexBuffer.
-			c draw: 3 ].
+			c draw: 3.
+			c endRenderPass ].
 	ctx computeQueue
 		submitGraphics: commandBuffer
 		waitSemaphore: imageAvailable

@@ -1011,6 +1011,26 @@ PVGraphicsTest >> testEveryGraphicsClassIsExercisedOnADeviceOrSaysWhyNot [
 ]
 
 { #category : 'tests' }
+PVGraphicsTest >> testEveryWindowFrameEndsTheRenderPassItBegins [
+	"A window frame records its pass and submits it in the same method, so that method must close
+	 the pass. Ending a command buffer inside an open pass is invalid Vulkan, and the driver then
+	 skips the store and the move to presentSrcKHR: on 22 December the turning F kept the edges of
+	 its earlier frames as black vertical stripes. The triangle drew the same picture every frame,
+	 which is why it never showed. Every scene that draws a window frame is asked, so a new one is
+	 held to the same rule without being named here."
+
+	| framers |
+	framers := (PVVertexScene withAllSubclasses select: [ :each |
+		            each includesSelector: #renderFrame ]) collect: [ :each |
+		           each >> #renderFrame ].
+	self deny: framers isEmpty.
+	framers do: [ :each |
+		self
+			assert: (each sendsSelector: #endRenderPass)
+			description: each printString , ' leaves its render pass open' ]
+]
+
+{ #category : 'tests' }
 PVGraphicsTest >> testFragmentShaderBuilds [
 	self
 		assertValidSpirv: PVHelloTriangleScene new buildFragmentShader
