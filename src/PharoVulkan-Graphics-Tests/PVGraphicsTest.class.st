@@ -2003,6 +2003,54 @@ PVGraphicsTest >> testTheAbstractDrawingLeavesWhatIsDrawnToItsSubclasses [
 	self should: [ PVDrawing new vertexCount ] raise: Error
 ]
 
+{ #category : 'tests - texture' }
+PVGraphicsTest >> testTheCheckerColoursAreTheLessonsAndTheirMeanIsWhatTheSmallLevelsTendTo [
+	"From the level whose texel covers two squares a side, every texel of a box-filtered chain
+	 holds as many light squares as dark ones, so it is the arithmetic mean of the two colours.
+	 That is the colour a face seen at a steep angle takes, because the sampler reads such a
+	 level there."
+
+	self assert: PVCheckerTexture lightColour equals: #( 230 230 230 ).
+	self assert: PVCheckerTexture darkColour equals: #( 200 70 120 ).
+	self assert: PVCheckerTexture meanColour equals: #( 215 150 175 ).
+	self assert: PVCheckerTexture firstUniformLevel equals: 6.
+	self
+		assert: (VkImage extent: PVCheckerTexture extent atLevel: PVCheckerTexture firstUniformLevel)
+		equals: (PVCheckerTexture squaresPerSide // 2) asPoint
+]
+
+{ #category : 'tests - texture' }
+PVGraphicsTest >> testTheCheckerTexelAtAnyCoordinateIsTheColourOfItsSquare [
+	"The square in the corner at (0, 0) is light, and the colour alternates from square to
+	 square along both axes, so a square is light when its column and row add up to an even
+	 number. A coordinate of 1 belongs to the last square, not to one past it."
+
+	| texture light dark |
+	texture := PVCheckerTexture new.
+	light := PVCheckerTexture lightColour , { PVCheckerTexture opaque }.
+	dark := PVCheckerTexture darkColour , { PVCheckerTexture opaque }.
+	self assert: (texture texelAt: 0 @ 0) equals: light.
+	self assert: (texture texelAt: 31 @ 31) equals: light.
+	self assert: (texture texelAt: 32 @ 0) equals: dark.
+	self assert: (texture texelAt: 32 @ 32) equals: light.
+	self assert: (texture colourAtUV: 0.5 / 8 @ (1.5 / 8)) equals: PVCheckerTexture darkColour.
+	self assert: (texture colourAtUV: 1 @ 1) equals: PVCheckerTexture lightColour.
+	self assert: (texture squareAtUV: 1 @ 0) equals: 7 @ 0
+]
+
+{ #category : 'tests - texture' }
+PVGraphicsTest >> testTheCheckerTextureIsEightSquaresOfThirtyTwoTexelsASide [
+	"Decision 8 of TEXTURED-F-PLAN.md: 256 texels a side in 8 squares of 32, which makes a full
+	 chain of 9 levels, four bytes a texel in a linear format."
+
+	self assert: PVCheckerTexture extent equals: 256 @ 256.
+	self assert: PVCheckerTexture squaresPerSide equals: 8.
+	self assert: PVCheckerTexture squareSide equals: 32.
+	self assert: PVCheckerTexture levelCount equals: 9.
+	self assert: PVCheckerTexture format equals: VkFormat r8g8b8a8Unorm.
+	self assert: PVCheckerTexture new bytes size equals: 256 * 256 * 4
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testTheColouredFComparisonViewShowsAPassForEveryRuleAndChangesNoPixel [
 	"The offscreen F's own view, built through the presenter builder as the inspector builds
@@ -2758,6 +2806,39 @@ PVGraphicsTest >> testTheSwapchainViewOpensOnASwapchainThatWasNeverCreated [
 	self deny: (names includes: 'extent').
 	self deny: (names includes: 'images').
 	self deny: (names includes: 'image views')
+]
+
+{ #category : 'tests - texture' }
+PVGraphicsTest >> testTheTextureBytesAreTheTexelsRowByRowRedFirst [
+	| texture bytes |
+	texture := PVCheckerTexture new.
+	bytes := texture bytes.
+	self assert: (bytes copyFrom: 1 to: 4) asArray equals: (texture texelAt: 0 @ 0).
+	self
+		assert: (bytes copyFrom: 32 * 4 + 1 to: 32 * 4 + 4) asArray
+		equals: (texture texelAt: 32 @ 0).
+	self
+		assert: (bytes copyFrom: 256 * 32 * 4 + 1 to: 256 * 32 * 4 + 4) asArray
+		equals: (texture texelAt: 0 @ 32)
+]
+
+{ #category : 'tests - texture' }
+PVGraphicsTest >> testTheTextureViewsStateTheCheckerAndShowItReadFromTheTexture [
+	"The Texture tab states the extent, the squares, the full chain and the three colours; the
+	 Picture tab shows the full-size level, each pixel read from the texel it stands for."
+
+	| texture rows form |
+	texture := PVCheckerTexture new.
+	rows := (texture inspectorTexture: SpPresenter new) items.
+	self
+		assert: (rows collect: [ :each | each name ]) asArray
+		equals: #( 'Extent' 'Squares a side' 'Texels a square side' 'Mip levels of a full chain' 'Light colour' 'Dark colour' 'Mean colour' 'First level holding only the mean' ).
+	self assert: rows first value equals: '(256@256)'.
+	self assert: (rows at: 7) value equals: '#(215 150 175)'.
+	form := (texture inspectorPicture: SpPresenter new) image.
+	self assert: form extent equals: PVCheckerTexture extent.
+	self assert: ((form colorAt: 40 @ 3) red * 255) rounded equals: 200.
+	self assert: ((form colorAt: 3 @ 3) green * 255) rounded equals: 230
 ]
 
 { #category : 'tests - drawings' }

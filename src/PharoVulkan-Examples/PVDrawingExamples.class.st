@@ -10,6 +10,15 @@ Class {
 }
 
 { #category : 'examples' }
+PVDrawingExamples class >> checkerTexture [
+	"One click: the checkerboard the textured letter F is drawn with. The Texture tab states its
+	 squares, its colours and the mean its mip chain tends to; the Picture tab shows it."
+
+	<sampleInstance>
+	^ PVCheckerTexture new
+]
+
+{ #category : 'examples' }
 PVDrawingExamples class >> colouredF [
 	"One click: the solid letter F, a colour per face, which asks for depth and pushes a matrix.
 	 Pure object memory."
