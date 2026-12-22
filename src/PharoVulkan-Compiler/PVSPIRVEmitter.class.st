@@ -1347,14 +1347,17 @@ PVSPIRVEmitter >> emitGridWidth: op block: blk [
 { #category : 'emitting - shader' }
 PVSPIRVEmitter >> emitInputParam: aParam at: paramIndex location: aLocation [
 	"A parameter the host binds as a vertex attribute, or the previous stage hands on: an
-	 Input-storage variable at the given location."
+	 Input-storage variable at the given location. The pointer type is interned before the
+	 variable takes its id: the module lays its types and variables out in id order, and a
+	 variable whose id came first would stand before the type it names, which a driver refuses."
 
-	| variable |
+	| pointerType variable |
+	pointerType := module typeRegistry
+		               pointerType: SpvStorageClass input
+		               type: (self spvTypeFor: aParam type).
 	variable := SpvGlobalVariable new
 		            id: module newId;
-		            type: (module typeRegistry
-				             pointerType: SpvStorageClass input
-				             type: (self spvTypeFor: aParam type));
+		            type: pointerType;
 		            storageClass: SpvStorageClass input;
 		            yourself.
 	module addGlobalVariable: variable.

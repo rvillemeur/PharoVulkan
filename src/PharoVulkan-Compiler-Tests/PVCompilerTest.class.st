@@ -68,6 +68,25 @@ PVCompilerTest class >> projectPackagesNamedBy: aMethod [
 	^ found
 ]
 
+{ #category : 'constants' }
+PVCompilerTest class >> spirvHeaderWordCount [
+	"Magic, version, generator, bound and schema: the five words before the first instruction."
+
+	^ 5
+]
+
+{ #category : 'constants' }
+PVCompilerTest class >> spirvOpcodeMask [
+	"The low half of an instruction's first word is its opcode; the high half its word count."
+
+	^ 16rFFFF
+]
+
+{ #category : 'constants' }
+PVCompilerTest class >> spirvWordCountShift [
+	^ 16
+]
+
 { #category : 'helpers' }
 PVCompilerTest >> arrayStridesIn: bytes [
 	"The literal of every ArrayStride decoration in the module. An OpDecorate names its
@@ -969,6 +988,43 @@ PVCompilerTest >> testEverySpirvOperationOfTheStandardTableIsEmittable [
 					description: selector printString
 						, ' is named by a mapping and not implemented'.
 				self assert: (selector numArgs between: 2 and: 3) ] ]
+]
+
+{ #category : 'tests - shaders' }
+PVCompilerTest >> testEveryVariableOfAShaderIsDeclaredAfterItsPointerType [
+	"SPIR-V requires a type before anything that names it, and a driver refuses a module that
+	 breaks the rule without saying why: the letter F's pipeline failed with VK_ERROR_UNKNOWN
+	 when its vertex attributes were given their ids before their pointer types. The words of both
+	 halves of both letter F pairs are walked in order, and the result type of every OpVariable must already have been defined."
+
+	| typeOpcodes |
+	typeOpcodes := (SpvOpcode class selectors select: [ :each |
+		                each beginsWith: 'opType' ]) collect: [ :each |
+		               SpvOpcode perform: each ].
+	{
+		PVLetterFShaders vertexShaderBytes.
+		PVLetterFShaders fragmentShaderBytes.
+		PVTexturedFShaders vertexShaderBytes.
+		PVTexturedFShaders fragmentShaderBytes } do: [ :bytes |
+	| words index defined |
+	words := (1 to: bytes size by: 4) collect: [ :each |
+		         bytes unsignedLongAt: each bigEndian: false ].
+	defined := Set new.
+	index := self class spirvHeaderWordCount + 1.
+	[ index <= words size ] whileTrue: [
+		| word opcode |
+		word := words at: index.
+		opcode := word bitAnd: self class spirvOpcodeMask.
+		opcode = SpvOpcode opVariable ifTrue: [
+			self
+				assert: (defined includes: (words at: index + 1))
+				description: 'variable ' , (words at: index + 2) printString
+					, ' names a type not yet defined'.
+			defined add: (words at: index + 2) ].
+		(typeOpcodes includes: opcode) ifTrue: [
+			defined add: (words at: index + 1) ].
+		index := index + (word >> self class spirvWordCountShift) ].
+	self deny: defined isEmpty ]
 ]
 
 { #category : 'tests - cfg shapes' }
