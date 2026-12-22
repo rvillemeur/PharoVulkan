@@ -15,15 +15,6 @@ Class {
 }
 
 { #category : 'constants' }
-PVOffscreenTriangleScene class >> clearedChannelCeiling [
-	"A cleared pixel of a black clear colour reads exactly zero on this driver. The ceiling
-	 leaves room for a clear colour that rounds up by a unit, without letting a pixel that
-	 carries any visible colour pass as cleared."
-
-	^ 8
-]
-
-{ #category : 'constants' }
 PVOffscreenTriangleScene class >> dominanceRatio [
 	"How far above the other two channels a channel must be before the pixel counts as that
 	 colour. Measured near a vertex: 203 against 28 and 24, so the factor has wide margin."
@@ -63,21 +54,6 @@ PVOffscreenTriangleScene class >> exampleExtent [
 	^ 32 @ 32
 ]
 
-{ #category : 'constants' }
-PVOffscreenTriangleScene class >> fullChannel [
-	"What an 8-bit unsigned normalised channel reads at 1.0."
-
-	^ 255
-]
-
-{ #category : 'testing' }
-PVOffscreenTriangleScene class >> isCleared: aPixel [
-	"True when the pixel carries no colour, so nothing was drawn over the clear."
-
-	^ (aPixel first: 3) allSatisfy: [ :channel |
-		  channel <= self clearedChannelCeiling ]
-]
-
 { #category : 'testing' }
 PVOffscreenTriangleScene class >> isEvenlyMixed: aPixel [
 	"True when all three channels carry colour and none of them dominates, which is what
@@ -86,11 +62,6 @@ PVOffscreenTriangleScene class >> isEvenlyMixed: aPixel [
 	^ ((aPixel first: 3) allSatisfy: [ :channel |
 		   channel >= self mixedChannelFloor ]) and: [
 		  (self dominantChannelOf: aPixel) isNil ]
-]
-
-{ #category : 'testing' }
-PVOffscreenTriangleScene class >> isOpaque: aPixel [
-	^ (aPixel at: 4) = self opaqueAlpha
 ]
 
 { #category : 'constants' }
@@ -113,11 +84,6 @@ PVOffscreenTriangleScene class >> on: aVkContext extent: aPoint [
 	[ scene initializeCtx: aVkContext extent: aPoint ] ifCurtailed: [
 		scene destroy ].
 	^ scene
-]
-
-{ #category : 'constants' }
-PVOffscreenTriangleScene class >> opaqueAlpha [
-	^ self fullChannel
 ]
 
 { #category : 'constants' }

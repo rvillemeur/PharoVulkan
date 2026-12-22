@@ -268,6 +268,28 @@ PVGraphicsTest >> point: aPoint movedAlong: aVector by: aDistance [
 ]
 
 { #category : 'running' }
+PVGraphicsTest >> renderedColouredFTestingDepth: aBoolean do: aBlock [
+	"Draws the coloured F once into an offscreen target and passes the scene to the block. The
+	 boolean decides whether the target carries a depth attachment at all: with it, the pass
+	 tests depth and the nearest face wins a pixel; without it, the last face recorded wins,
+	 which is the control the depth tests compare against. The scene and the context are
+	 released afterwards even if the block raises."
+
+	| context scene |
+	context := VkContext offscreenGraphicsContext.
+	[
+	scene := nil.
+	[
+	scene := PVOffscreenColouredFScene
+		         on: context
+		         extent: PVOffscreenColouredFScene exampleExtent
+		         testingDepth: aBoolean.
+	scene renderOnce.
+	aBlock value: scene ] ensure: [ scene ifNotNil: [ scene destroy ] ] ]
+		ensure: [ context destroy ]
+]
+
+{ #category : 'running' }
 PVGraphicsTest >> renderedOffscreenTriangleDo: aBlock [
 	"Draws the hello triangle once into an offscreen target of the example extent and passes
 	 the scene to the block. The extent is square, which most of the pixel tests want: their
@@ -450,6 +472,21 @@ PVGraphicsTest >> testAFramebufferRequestCountsTheViewsItWasGiven [
 		self assert: info width equals: VkImage exampleExtent x ] ensure: [
 			info getHandle free.
 			run free ] ]
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testAMatrixAnswersItsPushConstantBytesInTheOrderItWritesThem [
+	"The bytes a frame pushes are the same sixty-four the matrix writes into a block of its
+	 own, so the scene has one way of spelling the push and not two."
+
+	| matrix expected |
+	matrix := PVMat4 rotationY: PVOffscreenColouredFScene exampleTurn.
+	expected := ByteArray new: PVMat4 byteCount.
+	matrix writeInto: expected at: 1.
+	self assert: matrix pushConstantBytes equals: expected.
+	self
+		assert: matrix pushConstantBytes size
+		equals: matrix pushConstantByteCount
 ]
 
 { #category : 'tests - matrix' }
@@ -676,6 +713,39 @@ PVGraphicsTest >> testATranslationMovesAPointAndSitsInTheFourthColumn [
 	self
 		assert: (translation elements copyFrom: 13 to: 16)
 		equals: #( 10.0 20.0 30.0 1.0 )
+]
+
+{ #category : 'tests - offscreen' }
+PVGraphicsTest >> testAnOffscreenTargetWithDepthCarriesADepthViewAndStillReadsItsPixelsBackOnThisMachine [
+	"The target the F is drawn into: the same colour image and readback buffer, with a depth
+	 image beside them and a pass that declares both. The clear is rendered and read back, so
+	 the gate says the two-attachment framebuffer and the two clear values are accepted by this
+	 machine's driver and not only by this project's arithmetic."
+
+	| context target pool |
+	context := VkContext offscreenGraphicsContext.
+	[
+	target := PVOffscreenTarget
+		          on: context device
+		          extent: PVOffscreenTarget exampleExtent
+		          depthFormat: context physicalDevice depthAttachmentFormat.
+	pool := VkCommandPool
+		        on: context device
+		        queueFamilyIndex: context computeQueueFamily.
+	[
+	self assert: target renderPass hasDepthAttachment.
+	target
+		renderWith: [ :c |  ]
+		on: context computeQueue
+		pool: pool.
+	self assert: target pixels size equals: target byteSize.
+	self
+		assert: (target pixelAtX: 1 y: 1)
+		equals: (VkRenderConfig clearColorBlackOpaque collect: [ :each |
+					 (each * PVOffscreenTarget channelMaximum) rounded ]) ]
+		ensure: [
+			pool destroy.
+			target destroy ] ] ensure: [ context destroy ]
 ]
 
 { #category : 'tests' }
@@ -1687,6 +1757,47 @@ PVGraphicsTest >> testSwapchainViewReportsEveryImageWithoutMutating [
 		description: 'a released scene must report the release, not a swapchain it dropped'
 ]
 
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testTheColouredFOffscreenRenderKeepsEveryOneOfItsPixelRulesOnThisMachine [
+	"The render's own list of rules: a colour at each of the three front faces, cleared pixels
+	 in the two notches of the letter, and the near face's colour where the turn puts one face
+	 in front of another. Reading the rules must also leave the pixels alone, since the
+	 inspector view reads the same list on a scene a person is looking at."
+
+	self renderedColouredFTestingDepth: true do: [ :scene |
+		| before |
+		before := scene target pixels copy.
+		self deny: scene pixelRules isEmpty.
+		scene pixelRules do: [ :rule |
+			self
+				assert: (rule third value: (scene pixelAt: rule first))
+				description: rule second , ' at ' , rule first printString ].
+		self assert: scene target pixels equals: before ]
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testTheColouredFsMatrixPutsTheWholeSolidInsideClipSpace [
+	"The matrix the scene pushes has to leave every corner of the turned solid where the
+	 rasterizer can see it: x and y inside minus one to one, and z inside nought to one, which
+	 is Vulkan's depth range. Every one of the ninety-six vertices is checked, so a projection
+	 that clipped a corner of the F could not pass."
+
+	| matrix letterF |
+	matrix := PVOffscreenColouredFScene matrixForTurn:
+		          PVOffscreenColouredFScene exampleTurn.
+	letterF := PVLetterF new.
+	letterF faces do: [ :face |
+		face triangleCorners do: [ :corner |
+			| clip |
+			clip := matrix
+				        transformX: (corner at: 1)
+				        y: (corner at: 2)
+				        z: (corner at: 3).
+			self assert: (clip at: 1) abs <= 1.0.
+			self assert: (clip at: 2) abs <= 1.0.
+			self assert: ((clip at: 3) between: 0.0 and: 1.0) ] ]
+]
+
 { #category : 'tests - coverage' }
 PVGraphicsTest >> testTheCoveragePopulationsAreNotEmpty [
 	"The coverage test above compares two collections, so it passes when both are empty, and
@@ -1885,6 +1996,23 @@ PVGraphicsTest >> testTheMatrixViewShowsTheFourRowsAndThePushConstantSize [
 		assert: (values value: (presenter items detect: [ :each |
 					  (names value: each) = 'Origin maps to' ]))
 		equals: (matrix transformX: 0.0 y: 0.0 z: 0.0) printString
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testTheNotchesOfTheLetterAreInsideItsBoundsAndNoRectangleOfTheSolidCoversThem [
+	"The two notches are the parts of the letter's bounding box the F does not fill: the gap
+	 between the two rungs and the gap below the lower one. A render reads them to prove the
+	 clear shows through where the letter is absent, so a notch overlapping a rectangle of the
+	 solid would make that proof worthless."
+
+	| letterF bounds |
+	letterF := PVLetterF new.
+	bounds := 0 @ 0 corner: letterF extent.
+	self assert: PVLetterF notchRectangles size equals: 2.
+	PVLetterF notchRectangles do: [ :notch |
+		self assert: (bounds containsRect: notch).
+		PVLetterF rectangles do: [ :rectangle |
+			self deny: (rectangle intersects: notch) ] ]
 ]
 
 { #category : 'tests - matrix' }
@@ -2339,6 +2467,32 @@ PVGraphicsTest >> testVertexShaderBuilds [
 	self
 		assertValidSpirv: PVHelloTriangleScene new buildVertexShader
 		description: 'PVHelloTriangleScene buildVertexShader'
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testWithoutTheDepthTestTheBackOfTheColumnCoversItsFront [
+	"The control the depth test is read against. At the one probe where the turn puts the
+	 column's front face straight in front of its back face, a pass that tests depth shows the
+	 front colour and a pass that does not shows the back colour instead, because the back
+	 faces are recorded after the front ones. A depth attachment that was never read would
+	 paint the same picture both times."
+
+	| probe depthTested |
+	depthTested := nil.
+	self renderedColouredFTestingDepth: true do: [ :scene |
+		probe := scene pixelCoordinateOfWorldPosition: scene overlapFrontPosition.
+		depthTested := scene pixelAt: probe ].
+	self assert:
+		(PVOffscreenColouredFScene
+			 isPixel: depthTested
+			 theColour: PVLetterF frontColumnColour).
+	self renderedColouredFTestingDepth: false do: [ :scene |
+		self
+			assert: (scene pixelCoordinateOfWorldPosition: scene overlapFrontPosition)
+			equals: probe.
+		self assert: (PVOffscreenColouredFScene
+				 isPixel: (scene pixelAt: probe)
+				 theColour: PVLetterF backColumnColour) ]
 ]
 
 { #category : 'running' }

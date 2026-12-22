@@ -319,7 +319,49 @@ Status: done.
 The offscreen scene and the pixel rules of decision 10, including the control render with the depth
 test disabled.
 
-Status: not started.
+Done in three layers. `VkCommandBuffer` learnt to begin a pass that clears two attachments:
+`clearValuesOutsideObjectMemoryForColour:depth:` writes the four colour floats and the depth float
+into one block, `renderPassBeginInfoFor:framebuffer:extent:clearValues:count:` takes the count the
+pass needs, and `beginRenderPass:framebuffer:extent:clearColor:clearDepth:` frees the info and then
+the values. It also learnt `pushConstants:layout:`, which copies a `ByteArray` into a block of its
+own and names the vertex stage and the whole range. `PVOffscreenTarget` carries an optional depth
+image: `on:extent:depthFormat:` builds it with the depth-stencil attachment usage and its view,
+asks the pass for a colour and depth attachment, hands the framebuffer both views, and clears both
+when it begins the pass; `on:extent:` delegates with nil, which is the colour-only target every
+test written before this unit still gets.
+
+`PVOffscreenColouredFScene` sits on `PVVertexScene`. It answers `PVLetterFShaders`, fills its
+vertex buffer from `PVLetterF >> vertexBytes`, and records bind pipeline, viewport, scissor, the
+push of the matrix, bind vertex buffer and a draw of the letter's own vertex count — the same
+commands in the same order the window scene records. The matrix is built once, by
+`matrixForTurn:`: the solid's centre is moved to the origin, turned a sixth of a revolution about
+y, and projected by an orthographic box read from the letter's own size with a fifth more room
+around it. A test holds every one of the ninety-six vertices inside clip space after that matrix,
+so a projection that clipped a corner could not pass. `PVMat4 >> pushConstantBytes` is the one
+spelling of the sixty-four bytes a frame pushes.
+
+The pixel rules of decision 10 are computed, never restated: the probe positions are the centres of
+the letter's three rectangles and of its two notches, and the notches themselves are read off the
+rectangles by the new `PVLetterF class >> notchRectangles`, with a test holding them inside the
+bounding box and clear of every rectangle of the solid. The overlap probe is derived rather than
+measured: a step back of half the thickness is a step across of half the thickness times the tangent
+of the turn, so the two points of the column that far either side of its middle, one on the front
+face and one on the back, land on the same pixel at any turn. The depth-tested render shows the
+front colour there and the control render, built with `testingDepth: false` so its target has no
+depth attachment at all, shows the back colour — the back faces being recorded after the front
+ones. That is what says the depth attachment is read and not merely attached.
+
+Five class-side predicates the two offscreen scenes both need — `fullChannel`, `opaqueAlpha`,
+`clearedChannelCeiling`, `isCleared:` and `isOpaque:` — were pulled up to `PVVertexScene` with
+`RePullUpMethodRefactoring`; dominance stayed with the triangle, which is the only scene that mixes
+colours across a face. `run_critics` is clean on the new class, on `PVLetterF`, on
+`PVOffscreenTarget` and on `PVOffscreenTriangleScene`; the two five-keyword methods it reports on
+`VkCommandBuffer` are kept for the same reason unit 6 kept the pipeline's request method, each
+keyword being one field Vulkan asks for. `PVGraphicsTest` is ninety-five tests and passes, and so
+do `VkBindingsTest` (306), `VkCoreTest` (75), `VkImageTest` (17), `PVArchitectureTest` (29),
+`PVExamplesTest` (7) and `PVDocumentationTest` (8).
+
+Status: done.
 
 ### Unit 9 — `PVWindowColouredFScene`
 

@@ -135,6 +135,22 @@ PVLetterF class >> ninthSideColour [
 ]
 
 { #category : 'constants - outline' }
+PVLetterF class >> notchRectangles [
+	"The two parts of the letter's bounding box the F does not fill: the gap between the top
+	 rung and the middle rung, and the gap below the middle rung. Both are read off the three
+	 rectangles of the solid, so they follow the outline rather than restate it, and a render
+	 can probe them to see the clear colour where the letter is absent."
+
+	| right |
+	right := self topRungRectangle right.
+	^ {
+		  (self columnRectangle right @ self topRungRectangle bottom
+		   corner: right @ self middleRungRectangle top).
+		  (self columnRectangle right @ self middleRungRectangle bottom
+		   corner: right @ self columnRectangle bottom) }
+]
+
+{ #category : 'constants - outline' }
 PVLetterF class >> outlinePoints [
 	"The corners of the letter's outline, in the order a walk around it meets them, starting at
 	 the top left. Ten points, so ten edges and ten faces around the side of the solid. The walk

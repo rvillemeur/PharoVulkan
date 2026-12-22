@@ -220,6 +220,16 @@ PVMat4 >> pushConstantByteCount [
 	^ self class elementCount * 4
 ]
 
+{ #category : 'writing' }
+PVMat4 >> pushConstantBytes [
+	"The bytes a frame hands vkCmdPushConstants: this matrix alone, in a block of its own."
+
+	| bytes |
+	bytes := ByteArray new: self pushConstantByteCount.
+	self writeInto: bytes at: 1.
+	^ bytes
+]
+
 { #category : 'initialization' }
 PVMat4 >> setElements: anArray [
 	anArray size = self class elementCount ifFalse: [

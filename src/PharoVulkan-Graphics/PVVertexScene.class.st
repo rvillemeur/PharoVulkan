@@ -37,6 +37,15 @@ PVVertexScene class >> bytesPerFloat [
 ]
 
 { #category : 'constants' }
+PVVertexScene class >> clearedChannelCeiling [
+	"A cleared pixel of a black clear colour reads exactly zero on this driver. The ceiling
+	 leaves room for a clear colour that rounds up by a unit, without letting a pixel that
+	 carries any visible colour pass as cleared."
+
+	^ 8
+]
+
+{ #category : 'constants' }
 PVVertexScene class >> exampleExtent [
 	"The extent each concrete scene's example renders at. A window scene wants a size a person
 	 can see; an offscreen scene wants one a test can read every pixel of, so there is no
@@ -46,8 +55,33 @@ PVVertexScene class >> exampleExtent [
 ]
 
 { #category : 'constants' }
+PVVertexScene class >> fullChannel [
+	"What an 8-bit unsigned normalised channel reads at 1.0."
+
+	^ 255
+]
+
+{ #category : 'testing' }
+PVVertexScene class >> isCleared: aPixel [
+	"True when the pixel carries no colour, so nothing was drawn over the clear."
+
+	^ (aPixel first: 3) allSatisfy: [ :channel |
+		  channel <= self clearedChannelCeiling ]
+]
+
+{ #category : 'testing' }
+PVVertexScene class >> isOpaque: aPixel [
+	^ (aPixel at: 4) = self opaqueAlpha
+]
+
+{ #category : 'constants' }
 PVVertexScene class >> liveLabel [
 	^ 'live'
+]
+
+{ #category : 'constants' }
+PVVertexScene class >> opaqueAlpha [
+	^ self fullChannel
 ]
 
 { #category : 'constants' }

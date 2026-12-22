@@ -13,7 +13,8 @@ Class {
 		'framebuffer',
 		'readbackBuffer',
 		'clearColor',
-		'pixelBytes'
+		'pixelBytes',
+		'depthImage'
 	],
 	#category : 'PharoVulkan-Graphics-Targets',
 	#package : 'PharoVulkan-Graphics',
@@ -61,9 +62,29 @@ PVOffscreenTarget class >> exampleExtent [
 	^ 32 @ 32
 ]
 
+{ #category : 'constants' }
+PVOffscreenTarget class >> farthestDepth [
+	"The depth value a frame's depth attachment is cleared to: the far end of Vulkan's depth
+	 range, which runs from nought at the near plane to one at the far one. Every fragment of
+	 the first frame is nearer than this, so every one passes a less-than depth test."
+
+	^ 1.0
+]
+
 { #category : 'instance creation' }
 PVOffscreenTarget class >> on: aDevice extent: aPoint [
 	^ self new initializeDevice: aDevice extent: aPoint
+]
+
+{ #category : 'instance creation' }
+PVOffscreenTarget class >> on: aDevice extent: aPoint depthFormat: aFormatOrNil [
+	"A target whose pass carries a depth attachment in the given format, or the colour-only
+	 target where the format is nil."
+
+	^ self new
+		  initializeDevice: aDevice
+		  extent: aPoint
+		  depthFormat: aFormatOrNil
 ]
 
 { #category : 'constants' }
@@ -78,6 +99,37 @@ PVOffscreenTarget class >> swatchExtent [
 	"Size of one colour cell in the inspector table."
 
 	^ 16 @ 16
+]
+
+{ #category : 'accessing' }
+PVOffscreenTarget >> attachmentViews [
+	"The views the framebuffer binds, in the order the pass declares its attachments: the
+	 colour view, and the depth view where there is one."
+
+	^ depthImage
+		  ifNil: [ { image view } ]
+		  ifNotNil: [
+			  {
+				  image view.
+				  depthImage view } ]
+]
+
+{ #category : 'rendering' }
+PVOffscreenTarget >> beginPassOn: aCommandBuffer [
+	"Opens this target's pass, with one clear value for each attachment it declares."
+
+	depthImage ifNil: [
+		^ aCommandBuffer
+			  beginRenderPass: renderPass
+			  framebuffer: framebuffer
+			  extent: extent
+			  clearColor: clearColor ].
+	aCommandBuffer
+		beginRenderPass: renderPass
+		framebuffer: framebuffer
+		extent: extent
+		clearColor: clearColor
+		clearDepth: self class farthestDepth
 ]
 
 { #category : 'accessing' }
@@ -112,6 +164,9 @@ PVOffscreenTarget >> destroy [
 	renderPass ifNotNil: [
 		renderPass destroy.
 		renderPass := nil ].
+	depthImage ifNotNil: [
+		depthImage destroy.
+		depthImage := nil ].
 	image ifNotNil: [
 		image destroy.
 		image := nil ]
@@ -124,8 +179,17 @@ PVOffscreenTarget >> extent [
 
 { #category : 'initialization' }
 PVOffscreenTarget >> initializeDevice: aDevice extent: aPoint [
+	"A target with a colour attachment alone, which is what the triangle renders into."
+
+	^ self initializeDevice: aDevice extent: aPoint depthFormat: nil
+]
+
+{ #category : 'initialization' }
+PVOffscreenTarget >> initializeDevice: aDevice extent: aPoint depthFormat: aFormatOrNil [
 	"The device is not kept: every Vulkan object built here holds the device it needs, so a
-	 slot for it would be state nothing reads.
+	 slot for it would be state nothing reads. A depth format builds a depth image beside the
+	 colour one and a pass that declares both; nil builds the colour-only target the triangle
+	 renders into.
 	 ifCurtailed: so a target that fails half way through cannot strand the objects it did
 	 manage to create, as PVHelloTriangleScene class >> prepare:backendWindow: does."
 
@@ -139,13 +203,21 @@ PVOffscreenTarget >> initializeDevice: aDevice extent: aPoint [
 		         usage:
 		         (VkImageUsage colorAttachmentBit bitOr: VkImageUsage transferSrcBit).
 	image createView.
+	aFormatOrNil ifNotNil: [ :format |
+		depthImage := VkImage
+			              on: aDevice
+			              format: format
+			              extent: extent
+			              usage: VkImageUsage depthStencilAttachmentBit.
+		depthImage createView ].
 	renderPass := VkRenderPass
-		              createOffscreenColorPassDevice: aDevice
-		              format: self class colorFormat.
+		              createOffscreenColorAndDepthPassDevice: aDevice
+		              format: self class colorFormat
+		              depthFormat: aFormatOrNil.
 	framebuffer := VkFramebuffer
 		               on: aDevice
 		               renderPass: renderPass
-		               imageView: image view
+		               imageViews: self attachmentViews
 		               extent: extent.
 	readbackBuffer := VkBuffer
 		                  on: aDevice
@@ -235,16 +307,13 @@ PVOffscreenTarget >> renderPass [
 PVOffscreenTarget >> renderWith: aBlock on: aQueue pool: aCommandPool [
 	"Records one frame, submits it, waits, and reads the pixels back. aBlock is evaluated with
 	 the command buffer inside the render pass, so a caller can draw; an empty block renders
-	 nothing but the clear."
+	 nothing but the clear. A target with a depth attachment clears it to the far value, so
+	 every fragment of the first frame passes the depth test."
 
 	| cmd |
 	cmd := aCommandPool allocateBuffer.
 	cmd do: [ :c |
-		c
-			beginRenderPass: renderPass
-			framebuffer: framebuffer
-			extent: extent
-			clearColor: clearColor.
+		self beginPassOn: c.
 		aBlock value: c.
 		c endRenderPass.
 		c

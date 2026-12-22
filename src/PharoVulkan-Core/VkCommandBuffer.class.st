@@ -38,6 +38,14 @@ VkCommandBuffer class >> clearComponentCount [
 	^ VkRenderPassBeginInfo clearComponentCount
 ]
 
+{ #category : 'constants' }
+VkCommandBuffer class >> clearValuesOfAColourAndDepthPass [
+	"How many clear values a pass with a colour attachment and a depth attachment loads with:
+	 one each, in the order the attachments are declared."
+
+	^ 2
+]
+
 { #category : 'recording' }
 VkCommandBuffer class >> clearValuesOutsideObjectMemory: anArray [
 	"The clear values a pass loads with, as r, g, b, a floats in nought to one. A clear value is
@@ -54,6 +62,28 @@ VkCommandBuffer class >> clearValuesOutsideObjectMemory: anArray [
 		values
 			floatAt: index - 1 * self clearComponentByteCount + 1
 			put: (anArray at: index) asFloat ].
+	^ values
+]
+
+{ #category : 'private' }
+VkCommandBuffer class >> clearValuesOutsideObjectMemoryForColour: anArray depth: aNumber [
+	"The clear values a pass with a colour and a depth attachment loads with, in the order the
+	 attachments are declared. A clear value is a union of arrays, which uFFI in this image
+	 cannot declare, so this is a block with no field specification and the stride is the named
+	 one; the depth value is the first float of the second block, where VkClearDepthStencilValue
+	 puts it, and the stencil word after it stays nought, which is what a pass with no stencil
+	 attachment reads. The caller owns the block and must free it."
+
+	| values depthOffset |
+	values := ExternalAddress allocate:
+		          self clearValuesOfAColourAndDepthPass * self clearComponentCount
+		          * self clearComponentByteCount.
+	1 to: self clearComponentCount do: [ :index |
+		values
+			floatAt: index - 1 * self clearComponentByteCount + 1
+			put: (anArray at: index) asFloat ].
+	depthOffset := self clearComponentCount * self clearComponentByteCount.
+	values floatAt: depthOffset + 1 put: aNumber asFloat.
 	^ values
 ]
 
@@ -178,6 +208,22 @@ VkCommandBuffer class >> on: aHandle pool: aPool level: aLevel [
 ]
 
 { #category : 'constants' }
+VkCommandBuffer class >> pushConstantOffset [
+	"Where in the push constant block this project writes: at its start, which is the offset
+	 VkPipelineLayout declares its one range at."
+
+	^ VkPipelineLayout pushConstantOffset
+]
+
+{ #category : 'constants' }
+VkCommandBuffer class >> pushConstantStages [
+	"The stages that read what this project pushes: the vertex stage alone, which is where the
+	 matrix a frame pushes is read."
+
+	^ VkShaderStage vertexBit
+]
+
+{ #category : 'constants' }
 VkCommandBuffer class >> queueFamilyIgnored [
 	"VK_QUEUE_FAMILY_IGNORED — a barrier that moves no ownership between queue families names
 	 this on both sides."
@@ -221,20 +267,32 @@ VkCommandBuffer class >> regionsPerCopy [
 	^ 1
 ]
 
-{ #category : 'recording' }
+{ #category : 'private' }
 VkCommandBuffer class >> renderPassBeginInfoFor: aRenderPassHandle framebuffer: aFramebufferHandle extent: aPoint clearValues: aClearValueBlock [
+	"The begin info of a pass with a colour attachment alone, which loads one clear value."
+
+	^ self
+		  renderPassBeginInfoFor: aRenderPassHandle
+		  framebuffer: aFramebufferHandle
+		  extent: aPoint
+		  clearValues: aClearValueBlock
+		  count: self clearValuesPerPass
+]
+
+{ #category : 'private' }
+VkCommandBuffer class >> renderPassBeginInfoFor: aRenderPassHandle framebuffer: aFramebufferHandle extent: aPoint clearValues: aClearValueBlock count: anInteger [
 	"The begin info a pass opens with: which pass runs over which framebuffer, the whole extent
-	 of the attachments starting at their corner, and the one clear value the load operation
-	 reads. The caller owns the block and must free its handle; the clear values must outlive
-	 the recording call, because the driver reads them through the pointer written here. The
-	 render area's offset is the zero a fresh block already holds."
+	 of the attachments starting at their corner, and the clear values the load operation
+	 reads, one for each attachment. The caller owns the block and must free its handle; the
+	 clear values must outlive the recording call, because the driver reads them through the
+	 pointer written here. The render area's offset is the zero a fresh block already holds."
 
 	| info |
 	info := VkRenderPassBeginInfo externalInstance.
 	info
 		renderPass: aRenderPassHandle;
 		framebuffer: aFramebufferHandle;
-		clearValueCount: self clearValuesPerPass;
+		clearValueCount: anInteger;
 		pClearValues: aClearValueBlock.
 	info renderArea extent
 		width: aPoint x;
@@ -394,6 +452,28 @@ VkCommandBuffer >> beginRenderPass: aRenderPass framebuffer: aFramebuffer extent
 		        framebuffer: aFramebuffer handle
 		        extent: aPoint
 		        clearValues: values.
+	[ self recordRenderPassBeginWith: info ] ensure: [ info getHandle free ] ]
+		ensure: [ values free ]
+]
+
+{ #category : 'recording' }
+VkCommandBuffer >> beginRenderPass: aRenderPass framebuffer: aFramebuffer extent: aPoint clearColor: anArray clearDepth: aNumber [
+	"Opens a pass that has a depth attachment after its colour one. The clear values live
+	 outside the begin info, so they are allocated first and freed last: the driver follows the
+	 pointer to them while the pass is being recorded."
+
+	| values |
+	values := self class
+		          clearValuesOutsideObjectMemoryForColour: anArray
+		          depth: aNumber.
+	[
+	| info |
+	info := self class
+		        renderPassBeginInfoFor: aRenderPass handle
+		        framebuffer: aFramebuffer handle
+		        extent: aPoint
+		        clearValues: values
+		        count: self class clearValuesOfAColourAndDepthPass.
 	[ self recordRenderPassBeginWith: info ] ensure: [ info getHandle free ] ]
 		ensure: [ values free ]
 ]
@@ -588,6 +668,28 @@ VkCommandBuffer >> inspectorBuffer: aBuilder [
 		  nameColumn: 'Property'
 		  valueColumn: 'Value'
 		  in: aBuilder
+]
+
+{ #category : 'recording' }
+VkCommandBuffer >> pushConstants: aByteArray layout: aPipelineLayout [
+	"Records the bytes a frame pushes to the vertex stage: the whole run, at the offset the
+	 layout declared its range at. The bytes are copied into a block outside object memory,
+	 because the driver reads them while the command is recorded and the garbage collector may
+	 move a ByteArray; the block is freed once the command is in the buffer, which is what the
+	 specification allows."
+
+	| bytes |
+	bytes := ExternalAddress allocate: aByteArray size.
+	[
+	1 to: aByteArray size do: [ :index |
+		bytes unsignedByteAt: index put: (aByteArray at: index) ].
+	Vk
+		cmdPushConstants: handle
+		layout: aPipelineLayout handle
+		stageFlags: self class pushConstantStages
+		offset: self class pushConstantOffset
+		size: aByteArray size
+		pValues: bytes ] ensure: [ bytes free ]
 ]
 
 { #category : 'recording' }

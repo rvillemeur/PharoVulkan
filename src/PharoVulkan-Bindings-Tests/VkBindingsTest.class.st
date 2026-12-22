@@ -390,6 +390,30 @@ VkBindingsTest >> testClearValueArrayIsReadByItsNamedStride [
 				equals: (colour at: index) ] ] ensure: [ values free ]
 ]
 
+{ #category : 'tests - commands' }
+VkBindingsTest >> testClearValuesOfAColourAndADepthPassHoldBothInAttachmentOrder [
+	"A pass with a depth attachment loads two clear values, in the order the attachments are
+	 declared: the colour's four components first, then the depth value in the first float of
+	 the second block. The stride between the two is the named one, which is what lets the
+	 driver read the second where the second attachment expects it."
+
+	| colour values depthOffset |
+	colour := #( 0.0 0.25 0.5 1.0 ).
+	values := VkCommandBuffer
+		          clearValuesOutsideObjectMemoryForColour: colour
+		          depth: 1.0.
+	depthOffset := VkCommandBuffer clearComponentCount
+	               * VkCommandBuffer clearComponentByteCount.
+	[
+	1 to: VkCommandBuffer clearComponentCount do: [ :index |
+		self
+			assert: (values floatAt:
+					 index - 1 * VkCommandBuffer clearComponentByteCount + 1)
+			equals: (colour at: index) ].
+	self assert: (values floatAt: depthOffset + 1) equals: 1.0 ] ensure: [
+		values free ]
+]
+
 { #category : 'tests - colour blend' }
 VkBindingsTest >> testColorBlendAttachmentLayoutMatchesTheCLayout [
 	"What becomes of one colour attachment's fragments: a flag, three colour factors and an
@@ -4263,6 +4287,23 @@ VkBindingsTest >> testPresentRowsNameTheCountsAndSayWhichRunsAreThere [
 	self deny: (rows at: #resultsRequested)
 ]
 
+{ #category : 'tests - commands' }
+VkBindingsTest >> testPushingBytesNamesTheVertexStageAndTheWholeRange [
+	"What a frame pushes and where it lands: the whole byte run the caller gives, at offset
+	 nought, to the stage the layout declared the range for. The command is recorded, not
+	 described, so the gate reads the method's source for the one entry point it sends and for
+	 the stage and the offset it names rather than spelling either out again."
+
+	| source |
+	source := (VkCommandBuffer >> #pushConstants:layout:) sourceCode.
+	self assert: (source includesSubstring: 'cmdPushConstants:').
+	self assert: (source includesSubstring: 'pushConstantStages').
+	self
+		assert: VkCommandBuffer pushConstantStages
+		equals: VkShaderStage vertexBit.
+	self assert: VkCommandBuffer pushConstantOffset equals: 0
+]
+
 { #category : 'tests' }
 VkBindingsTest >> testQueueFlagsConstants [
     "VkQueueFlags must expose named bit constants."
@@ -4468,6 +4509,30 @@ VkBindingsTest >> testRenderPassBeginInfoCarriesTheExtentAndOneClearValue [
 			equals: VkCommandBuffer clearValuesPerPass.
 		self deny: info pClearValues isNull ] ensure: [ info getHandle free ] ]
 		ensure: [ values free ]
+]
+
+{ #category : 'tests - commands' }
+VkBindingsTest >> testRenderPassBeginInfoCountsTheClearValuesItWasGiven [
+	"How many clear values the load operation reads is told, not assumed: a colour-only pass
+	 loads one and a pass with a depth attachment loads two, and the count in the begin info is
+	 the number the caller allocated."
+
+	| values info |
+	values := VkCommandBuffer
+		          clearValuesOutsideObjectMemoryForColour: #( 0.0 0.0 0.0 1.0 )
+		          depth: 1.0.
+	[
+	info := VkCommandBuffer
+		        renderPassBeginInfoFor: ExternalAddress null
+		        framebuffer: ExternalAddress null
+		        extent: 4 @ 4
+		        clearValues: values
+		        count: VkCommandBuffer clearValuesOfAColourAndDepthPass.
+	[
+	self
+		assert: info clearValueCount
+		equals: VkCommandBuffer clearValuesOfAColourAndDepthPass ] ensure: [
+		info getHandle free ] ] ensure: [ values free ]
 ]
 
 { #category : 'tests - structures' }
