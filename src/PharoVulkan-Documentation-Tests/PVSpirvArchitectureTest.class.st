@@ -348,7 +348,7 @@ PVSpirvArchitectureTest >> testTheClassesThatHoldNoObjectOfThisProjectDeclareNot
 ]
 
 { #category : 'tests' }
-PVSpirvArchitectureTest >> testTheCoverageViewOfTheBuilderMapCountsFortyTwoClassesWithNoneUnmapped [
+PVSpirvArchitectureTest >> testTheCoverageViewOfTheBuilderMapCountsFortyFourClassesWithNoneUnmapped [
 	"What a reader of the altitude sees: the package defines forty-five classes, the manifest
 	 describes the package rather than belongs to it, and every one of the forty-four left is in a
 	 part. The numbers are read off the view, so a class added to the package without a part
