@@ -22,8 +22,17 @@ VkAccess2 class >> namedBits [
 	 named; a mask carrying any other bit shows it as hex rather than hiding it."
 
 	^ {
+		  (self shaderReadBit -> 'ShaderRead').
+		  (self transferReadBit -> 'TransferRead').
 		  (self transferWriteBit -> 'TransferWrite').
 		  (self hostReadBit -> 'HostRead') }
+]
+
+{ #category : 'constants' }
+VkAccess2 class >> transferReadBit [
+	"VK_ACCESS_2_TRANSFER_READ_BIT — a copy or a blit reads the memory."
+
+	^ 16r00000800
 ]
 
 { #category : 'constants' }

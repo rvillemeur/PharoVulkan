@@ -28,13 +28,15 @@ VkBorrowedImage class >> on: aDevice handle: aHandle format: aFormat extent: anE
 { #category : 'initialization' }
 VkBorrowedImage >> initializeDevice: aDevice handle: aHandle format: aFormat extent: anExtent usage: usageFlags [
 	"Nothing is created and nothing is allocated: the handle arrives from its owner, and so
-	 does the usage it was created with, which the inspector reads."
+	 does the usage it was created with, which the inspector reads. A swapchain image has one
+	 level."
 
 	device := aDevice.
 	handle := aHandle.
 	format := aFormat.
 	extent := anExtent.
 	usage := usageFlags.
+	levelCount := self class mipLevelCount.
 	layout := VkImageLayout undefined
 ]
 

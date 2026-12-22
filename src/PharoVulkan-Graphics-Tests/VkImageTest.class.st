@@ -11,6 +11,21 @@ Class {
 	#tag : 'Tests'
 }
 
+{ #category : 'tests - mip levels' }
+VkImageTest >> testABlitRegionReadsOneLevelWholeAndWritesTheNextAtHalfItsExtent [
+	| region |
+	region := VkCommandBuffer blitRegionFromLevel: 2 ofExtent: 64 @ 64.
+	[
+	self assert: region srcSubresource mipLevel equals: 2.
+	self assert: region dstSubresource mipLevel equals: 3.
+	self assert: region srcSubresource aspectMask equals: VkImageAspect colorBit.
+	self assert: region dstSubresource layerCount equals: 1.
+	self assert: { region srcOffsetFirst x. region srcOffsetFirst y. region srcOffsetFirst z } equals: #( 0 0 0 ).
+	self assert: { region srcOffsetSecond x. region srcOffsetSecond y. region srcOffsetSecond z } equals: #( 64 64 1 ).
+	self assert: { region dstOffsetSecond x. region dstOffsetSecond y. region dstOffsetSecond z } equals: #( 32 32 1 ) ] ensure: [
+		region getHandle free ]
+]
+
 { #category : 'tests' }
 VkImageTest >> testABorrowedImageDoesNotOwnItsHandle [
 	"A swapchain hands out the images it created, and nothing that draws into one may destroy
@@ -38,6 +53,24 @@ VkImageTest >> testABorrowedImageDoesNotOwnItsHandle [
 		context destroy ]
 ]
 
+{ #category : 'tests - mip levels' }
+VkImageTest >> testAChainIsBuiltOnlyWhenTheFormatCanBeBlittedAndFilteredLinearly [
+	"Decision 4 of TEXTURED-F-PLAN.md: the chain is built by linear blits, so a format missing
+	 any of the three features keeps one level rather than a chain the driver cannot build."
+
+	| all |
+	all := VkFormatFeature blitSrcBit | VkFormatFeature blitDstBit
+	       | VkFormatFeature sampledImageFilterLinearBit.
+	self assert: (VkImage levelsToSample: 256 @ 256 withFeatures: all) equals: 9.
+	self
+		assert: (VkImage levelsToSample: 256 @ 256 withFeatures: all - VkFormatFeature sampledImageFilterLinearBit)
+		equals: 1.
+	self
+		assert: (VkImage levelsToSample: 256 @ 256 withFeatures: all - VkFormatFeature blitDstBit)
+		equals: 1.
+	self assert: (VkImage levelsToSample: 256 @ 256 withFeatures: 0) equals: 1
+]
+
 { #category : 'tests - image' }
 VkImageTest >> testADepthImageAndItsViewAreAcceptedOnThisMachine [
 	"The depth attachment the letter F renders against: an image of the format the device
@@ -62,6 +95,42 @@ VkImageTest >> testADepthImageAndItsViewAreAcceptedOnThisMachine [
 		assert: (VkImage aspectOfFormat: image format)
 		equals: VkImageAspect depthBit ] ensure: [
 		image ifNotNil: [ image destroy ] ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
+VkImageTest >> testAMipmappedImageIsCreatedViewedAndMovedOverEveryLevel [
+	| context image barrier |
+	context := VkContext offscreenGraphicsContext.
+	[
+	image := VkImage
+		         on: context device
+		         format: VkFormat r8g8b8a8Unorm
+		         extent: 256 @ 256
+		         usage: VkImageUsage transferSrcBit | VkImageUsage transferDstBit | VkImageUsage sampledBit
+		         levels: 9.
+	self assert: image levelCount equals: 9.
+	self assert: image createView notNil.
+	barrier := VkCommandBuffer
+		           imageBarrierFrom: VkImageLayout undefined
+		           to: VkImageLayout transferDstOptimal
+		           image: image.
+	[
+	self assert: barrier subresourceRange baseMipLevel equals: 0.
+	self assert: barrier subresourceRange levelCount equals: 9 ] ensure: [
+		barrier getHandle free ] ] ensure: [
+		image ifNotNil: [ image destroy ].
+		context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
+VkImageTest >> testAnExtentHasOneLevelPerHalvingDownToOneTexel [
+	"A full mip chain halves the larger side until it reaches one texel, so its length is the
+	 bit length of that side. A side that is not a power of two still rounds its halvings down."
+
+	self assert: (VkImage mipLevelsForExtent: 256 @ 256) equals: 9.
+	self assert: (VkImage mipLevelsForExtent: 256 @ 64) equals: 9.
+	self assert: (VkImage mipLevelsForExtent: 3 @ 5) equals: 3.
+	self assert: (VkImage mipLevelsForExtent: 1 @ 1) equals: 1
 ]
 
 { #category : 'tests' }
@@ -120,6 +189,42 @@ VkImageTest >> testAnImageDeclaredUndefinedForgetsTheLayoutItWasLeftIn [
 	self assert: borrowed layout equals: VkImageLayout undefined ]
 		ensure: [ pool destroy ] ] ensure: [
 		lender ifNotNil: [ lender destroy ].
+		context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
+VkImageTest >> testAnImageMadeWithoutALevelCountHasOneLevel [
+	| context image |
+	context := VkContext offscreenGraphicsContext.
+	[
+	image := VkImage
+		         on: context device
+		         format: VkFormat b8g8r8a8Unorm
+		         extent: 64 @ 64
+		         usage: VkImageUsage transferDstBit.
+	self assert: image levelCount equals: 1 ] ensure: [
+		image ifNotNil: [ image destroy ].
+		context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
+VkImageTest >> testAnImageOfOneLevelIsOnlyMovedToBeReadByAShader [
+	| context image buffer |
+	context := VkContext offscreenGraphicsContext.
+	[
+	image := VkImage
+		         on: context device
+		         format: VkFormat r8g8b8a8Unorm
+		         extent: 4 @ 4
+		         usage: VkImageUsage transferDstBit | VkImageUsage sampledBit
+		         levels: 1.
+	image declareLayout: VkImageLayout transferDstOptimal.
+	buffer := PVRecordingCommandBufferStub new.
+	image recordMipChainIn: buffer.
+	self
+		assert: buffer recorded
+		equals: { (#recordImageBarrier: -> { 0. VkImageLayout transferDstOptimal. VkImageLayout shaderReadOnlyOptimal }) } ] ensure: [
+		image ifNotNil: [ image destroy ].
 		context destroy ]
 ]
 
@@ -202,6 +307,14 @@ VkImageTest >> testDestroyingABorrowedImageLeavesTheHandleWithItsOwner [
 	self deny: owner handle isNull ] ensure: [
 		owner ifNotNil: [ owner destroy ].
 		context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
+VkImageTest >> testEachLevelHalvesTheLevelAboveAndNeverFallsBelowOneTexel [
+	self assert: (VkImage extent: 256 @ 256 atLevel: 0) equals: 256 @ 256.
+	self assert: (VkImage extent: 256 @ 256 atLevel: 3) equals: 32 @ 32.
+	self assert: (VkImage extent: 256 @ 64 atLevel: 7) equals: 2 @ 1.
+	self assert: (VkImage extent: 256 @ 256 atLevel: 8) equals: 1 @ 1
 ]
 
 { #category : 'tests - image' }
@@ -414,6 +527,56 @@ VkImageTest >> testTheBarrierOfATransitionNamesBothLayoutsAndTheImage [
 		barrier getHandle free ] ] ensure: [
 		image ifNotNil: [ image destroy ].
 		context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
+VkImageTest >> testTheMipChainBlitsEachLevelIntoTheNextAndLeavesEveryLevelReadable [
+	"Each level is moved to transferSrc, blitted into the one below with a linear filter, and
+	 moved on to shaderReadOnly; the last level has no level below and goes straight there. The
+	 stub reads each barrier as it is recorded, because the image frees it afterwards."
+
+	| context image buffer |
+	context := VkContext offscreenGraphicsContext.
+	[
+	image := VkImage
+		         on: context device
+		         format: VkFormat r8g8b8a8Unorm
+		         extent: 4 @ 4
+		         usage: VkImageUsage transferSrcBit | VkImageUsage transferDstBit | VkImageUsage sampledBit
+		         levels: 3.
+	image declareLayout: VkImageLayout transferDstOptimal.
+	buffer := PVRecordingCommandBufferStub new.
+	image recordMipChainIn: buffer.
+	self
+		assert: buffer recorded
+		equals: {
+				(#recordImageBarrier: -> { 0. VkImageLayout transferDstOptimal. VkImageLayout transferSrcOptimal }).
+				(#recordBlitWithin:region:filter: -> { 0. 1. VkFilter linear }).
+				(#recordImageBarrier: -> { 0. VkImageLayout transferSrcOptimal. VkImageLayout shaderReadOnlyOptimal }).
+				(#recordImageBarrier: -> { 1. VkImageLayout transferDstOptimal. VkImageLayout transferSrcOptimal }).
+				(#recordBlitWithin:region:filter: -> { 1. 2. VkFilter linear }).
+				(#recordImageBarrier: -> { 1. VkImageLayout transferSrcOptimal. VkImageLayout shaderReadOnlyOptimal }).
+				(#recordImageBarrier: -> { 2. VkImageLayout transferDstOptimal. VkImageLayout shaderReadOnlyOptimal }) }.
+	self assert: image layout equals: VkImageLayout shaderReadOnlyOptimal ] ensure: [
+		image ifNotNil: [ image destroy ].
+		context destroy ]
+]
+
+{ #category : 'tests - mip levels' }
+VkImageTest >> testTheStagesOfABarrierFollowTheLayoutOnEachSide [
+	"A barrier waits on what the old layout was for and holds back what the new one is for: a
+	 copy writes into transferDst, a blit reads out of transferSrc, and a fragment shader reads a
+	 shaderReadOnly image."
+
+	self
+		assert: (VkCommandBuffer stageAndAccessOfLayout: VkImageLayout transferDstOptimal)
+		equals: VkPipelineStage2 allTransferBit -> VkAccess2 transferWriteBit.
+	self
+		assert: (VkCommandBuffer stageAndAccessOfLayout: VkImageLayout transferSrcOptimal)
+		equals: VkPipelineStage2 allTransferBit -> VkAccess2 transferReadBit.
+	self
+		assert: (VkCommandBuffer stageAndAccessOfLayout: VkImageLayout shaderReadOnlyOptimal)
+		equals: VkPipelineStage2 fragmentShaderBit -> VkAccess2 shaderReadBit
 ]
 
 { #category : 'tests - image' }

@@ -22,6 +22,28 @@ VkCommandBuffer class >> barriersPerDependency [
 	^ 1
 ]
 
+{ #category : 'structures' }
+VkCommandBuffer class >> blitRegionFromLevel: aLevel ofExtent: aPoint [
+	"One step of a mip chain: the whole of a level of this extent, read into the level below at
+	 half the extent, a side never falling below one texel. Each box runs from the origin to its
+	 far corner, one texel deep. The caller owns the block and must free its handle."
+
+	| region below |
+	below := aPoint // 2 max: 1 @ 1.
+	region := VkImageBlit externalInstance.
+	region srcSubresource
+		aspectMask: VkImageAspect colorBit;
+		mipLevel: aLevel;
+		layerCount: self layersPerCopy.
+	region dstSubresource
+		aspectMask: VkImageAspect colorBit;
+		mipLevel: aLevel + 1;
+		layerCount: self layersPerCopy.
+	region srcOffsetSecond x: aPoint x; y: aPoint y; z: self copyDepth.
+	region dstOffsetSecond x: below x; y: below y; z: self copyDepth.
+	^ region
+]
+
 { #category : 'constants' }
 VkCommandBuffer class >> clearComponentByteCount [
 	"Delegates so the value has one home: the stride belongs to the request that declares the
@@ -164,18 +186,31 @@ VkCommandBuffer class >> hostReadBarrier [
 
 { #category : 'structures' }
 VkCommandBuffer class >> imageBarrierFrom: oldLayout to: newLayout image: anImage [
-	"The barrier that moves one image from one layout to another, over the whole of its colour
-	 aspect. The caller owns the block and must free its handle. The transfer stage is named on
-	 both sides: the copy that follows is the reader, and a transfer that wrote the image
-	 before it is the writer a frame of this project knows about."
+	"The barrier that moves the whole of one image, every level it has, from one layout to
+	 another. The caller owns the block and must free its handle."
 
-	| barrier |
+	^ self
+		  imageBarrierFrom: oldLayout
+		  to: newLayout
+		  image: anImage
+		  levels: (0 to: anImage levelCount - 1)
+]
+
+{ #category : 'structures' }
+VkCommandBuffer class >> imageBarrierFrom: oldLayout to: newLayout image: anImage levels: anInterval [
+	"The barrier that moves a run of mip levels of one image from one layout to another, over
+	 its colour aspect. Each side waits on, or holds back, the work its layout is there for. The
+	 caller owns the block and must free its handle."
+
+	| barrier before after |
+	before := self stageAndAccessOfLayout: oldLayout.
+	after := self stageAndAccessOfLayout: newLayout.
 	barrier := VkImageMemoryBarrier2 externalInstance.
 	barrier
-		srcStageMask: VkPipelineStage2 allTransferBit;
-		srcAccessMask: VkAccess2 transferWriteBit;
-		dstStageMask: VkPipelineStage2 allTransferBit;
-		dstAccessMask: VkAccess2 transferWriteBit;
+		srcStageMask: before key;
+		srcAccessMask: before value;
+		dstStageMask: after key;
+		dstAccessMask: after value;
 		oldLayout: oldLayout;
 		newLayout: newLayout;
 		srcQueueFamilyIndex: self queueFamilyIgnored;
@@ -183,7 +218,8 @@ VkCommandBuffer class >> imageBarrierFrom: oldLayout to: newLayout image: anImag
 		image: anImage handle.
 	barrier subresourceRange
 		aspectMask: VkImageAspect colorBit;
-		levelCount: self levelsPerTransition;
+		baseMipLevel: anInterval first;
+		levelCount: anInterval size;
 		layerCount: self layersPerCopy.
 	^ barrier
 ]
@@ -191,13 +227,6 @@ VkCommandBuffer class >> imageBarrierFrom: oldLayout to: newLayout image: anImag
 { #category : 'constants' }
 VkCommandBuffer class >> layersPerCopy [
 	"One array layer per readback: every image this project copies back is a single layer."
-
-	^ 1
-]
-
-{ #category : 'constants' }
-VkCommandBuffer class >> levelsPerTransition [
-	"Every image this project transitions has one mip level, so a transition covers one."
 
 	^ 1
 ]
@@ -319,6 +348,20 @@ VkCommandBuffer class >> scissorsPerCommand [
 	"One scissor rectangle, matching the one viewport."
 
 	^ 1
+]
+
+{ #category : 'structures' }
+VkCommandBuffer class >> stageAndAccessOfLayout: aLayout [
+	"Stage -> access of the work an image in this layout is there for: a barrier waits on it for
+	 the layout an image leaves and holds it back for the layout the image enters. A blit reads
+	 out of transferSrc and a fragment shader reads a shaderReadOnly image; every other layout
+	 here is written by a transfer, which is what every barrier named before mip chains existed."
+
+	aLayout = VkImageLayout transferSrcOptimal ifTrue: [
+		^ VkPipelineStage2 allTransferBit -> VkAccess2 transferReadBit ].
+	aLayout = VkImageLayout shaderReadOnlyOptimal ifTrue: [
+		^ VkPipelineStage2 fragmentShaderBit -> VkAccess2 shaderReadBit ].
+	^ VkPipelineStage2 allTransferBit -> VkAccess2 transferWriteBit
 ]
 
 { #category : 'constants' }
@@ -697,6 +740,24 @@ VkCommandBuffer >> recordBarrier: aMemoryBarrier [
 	"A memory barrier recorded on its own, through the dependency that carries one."
 
 	self recordDependency: (self class dependencyForBarrier: aMemoryBarrier)
+]
+
+{ #category : 'recording' }
+VkCommandBuffer >> recordBlitWithin: anImage region: aBlit filter: aFilter [
+	"The one place a blit is recorded: from one level of an image into another level of the
+	 same image, which is all a mip chain asks. The source level must be in transferSrc and the
+	 destination in transferDst already. The driver reads the region during this call, so it is
+	 freed by whoever built it."
+
+	Vk
+		cmdBlitImage: handle
+		srcImage: anImage handle
+		srcImageLayout: VkImageLayout transferSrcOptimal
+		dstImage: anImage handle
+		dstImageLayout: VkImageLayout transferDstOptimal
+		regionCount: self class regionsPerCopy
+		pRegions: aBlit getHandle
+		filter: aFilter
 ]
 
 { #category : 'recording' }

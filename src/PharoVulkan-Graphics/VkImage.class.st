@@ -19,7 +19,8 @@ Class {
 		'memory',
 		'view',
 		'memorySize',
-		'layout'
+		'layout',
+		'levelCount'
 	],
 	#category : 'PharoVulkan-Graphics-Targets',
 	#package : 'PharoVulkan-Graphics',
@@ -45,8 +46,26 @@ VkImage class >> aspectOfFormat: aFormat [
 		  ifFalse: [ VkImageAspect colorBit ]
 ]
 
+{ #category : 'mip levels' }
+VkImage class >> chainFeatures [
+	"What a format must offer for its chain to be built by linear blits: to be read and written
+	 by a blit, and to be filtered linearly."
+
+	^ VkFormatFeature blitSrcBit | VkFormatFeature blitDstBit
+	  | VkFormatFeature sampledImageFilterLinearBit
+]
+
 { #category : 'instance creation' }
 VkImage class >> createInfoForFormat: aFormat extent: aPoint usage: usageFlags [
+	^ self
+		  createInfoForFormat: aFormat
+		  extent: aPoint
+		  usage: usageFlags
+		  levels: self mipLevelCount
+]
+
+{ #category : 'instance creation' }
+VkImage class >> createInfoForFormat: aFormat extent: aPoint usage: usageFlags levels: aLevelCount [
 	"The request every image here is created from. The flags, the tiling, the sharing mode,
 	 the initial layout and both queue family fields are the zeros a fresh block holds:
 	 VkImageTiling optimal, VkRenderConfig sharingModeExclusive and VkImageLayout undefined
@@ -58,7 +77,7 @@ VkImage class >> createInfoForFormat: aFormat extent: aPoint usage: usageFlags [
 	info
 		imageType: VkImageType type2D;
 		format: aFormat;
-		mipLevels: self mipLevelCount;
+		mipLevels: aLevelCount;
 		arrayLayers: self arrayLayerCount;
 		samples: VkRenderConfig sampleCount1Bit;
 		usage: usageFlags.
@@ -86,6 +105,14 @@ VkImage class >> exampleExtent [
 	 that pads rows still pads by whole tiles."
 
 	^ 64 @ 64
+]
+
+{ #category : 'mip levels' }
+VkImage class >> extent: aPoint atLevel: aLevel [
+	"The extent of one level of a chain whose first level has this extent: each side halved
+	 once a level, rounding down and never falling below one texel."
+
+	^ (aPoint x >> aLevel max: 1) @ (aPoint y >> aLevel max: 1)
 ]
 
 { #category : 'instance creation' }
@@ -132,33 +159,82 @@ VkImage class >> imageDepth [
 	^ 1
 ]
 
+{ #category : 'mip levels' }
+VkImage class >> levelsToSample: aPoint format: aFormat on: aPhysicalDevice [
+	^ self
+		  levelsToSample: aPoint
+		  withFeatures: (aPhysicalDevice optimalTilingFeaturesOf: aFormat)
+]
+
+{ #category : 'mip levels' }
+VkImage class >> levelsToSample: aPoint withFeatures: aFeatureMask [
+	"A full chain when a format offering these features can be blitted and filtered linearly,
+	 and one level otherwise, which is the fallback of decision 4 of TEXTURED-F-PLAN.md."
+
+	^ (aFeatureMask bitAnd: self chainFeatures) = self chainFeatures
+		  ifTrue: [ self mipLevelsForExtent: aPoint ]
+		  ifFalse: [ self mipLevelCount ]
+]
+
 { #category : 'constants' }
 VkImage class >> mipLevelCount [
-	"One level: nothing here samples an image with a mip chain. The view covers every level
-	 the image has, so this is the count the image is created with and the count the view
-	 reads."
+	"The level count of an image made without one: a render target, a depth image or a
+	 swapchain image, none of which is sampled through a mip chain."
 
 	^ 1
 ]
 
+{ #category : 'mip levels' }
+VkImage class >> mipLevelsForExtent: aPoint [
+	"The length of a full mip chain: one level per halving of the larger side down to one
+	 texel, which is the bit length of that side."
+
+	^ (aPoint x max: aPoint y) highBit
+]
+
 { #category : 'instance creation' }
 VkImage class >> on: aDevice format: aFormat extent: anExtent usage: usageFlags [
-	^ self new initializeDevice: aDevice format: aFormat extent: anExtent usage: usageFlags
+	^ self
+		  on: aDevice
+		  format: aFormat
+		  extent: anExtent
+		  usage: usageFlags
+		  levels: self mipLevelCount
+]
+
+{ #category : 'instance creation' }
+VkImage class >> on: aDevice format: aFormat extent: anExtent usage: usageFlags levels: aLevelCount [
+	^ self new
+		  initializeDevice: aDevice
+		  format: aFormat
+		  extent: anExtent
+		  usage: usageFlags
+		  levels: aLevelCount
 ]
 
 { #category : 'instance creation' }
 VkImage class >> viewOn: aDevice image: anImageHandle format: aFormat [
-	"A view over one image, from the request every view here shares. The request is freed
-	 whichever way the creation goes."
+	^ self viewOn: aDevice image: anImageHandle format: aFormat levels: self mipLevelCount
+]
+
+{ #category : 'instance creation' }
+VkImage class >> viewOn: aDevice image: anImageHandle format: aFormat levels: aLevelCount [
+	"A view over every level of one image, from the request every view here shares. The request
+	 is freed whichever way the creation goes."
 
 	| info |
-	info := self viewRequestFor: anImageHandle format: aFormat.
+	info := self viewRequestFor: anImageHandle format: aFormat levels: aLevelCount.
 	^ [ self handleForViewRequest: info on: aDevice ] ensure: [
 		  info getHandle free ]
 ]
 
 { #category : 'instance creation' }
 VkImage class >> viewRequestFor: anImageHandle format: aFormat [
+	^ self viewRequestFor: anImageHandle format: aFormat levels: self mipLevelCount
+]
+
+{ #category : 'instance creation' }
+VkImage class >> viewRequestFor: anImageHandle format: aFormat levels: aLevelCount [
 	"The request every view path is created from: a two dimensional view over the whole of one
 	 image. The aspect follows from the format, so a depth image gets a depth view and a colour
 	 image a colour view with nothing to pair wrongly. The level and layer counts are the
@@ -174,7 +250,7 @@ VkImage class >> viewRequestFor: anImageHandle format: aFormat [
 		format: aFormat.
 	info subresourceRange
 		aspectMask: (self aspectOfFormat: aFormat);
-		levelCount: self mipLevelCount;
+		levelCount: aLevelCount;
 		layerCount: self arrayLayerCount.
 	^ info
 ]
@@ -230,17 +306,19 @@ VkImage >> create [
 	info := self class
 		        createInfoForFormat: format
 		        extent: extent
-		        usage: usage.
+		        usage: usage
+		        levels: levelCount.
 	handle := [ self class handleForCreateInfo: info on: device ] ensure: [
 		          info getHandle free ]
 ]
 
 { #category : 'initialization' }
 VkImage >> createView [
-	"The view VkFramebuffer takes. The request and the call both live on the class side,
-	 shared with the swapchain's images, so this method only keeps what it is given."
+	"The view VkFramebuffer takes, or a sampler reads through, over every level. The request and
+	 the call both live on the class side, shared with the swapchain's images, so this method
+	 only keeps what it is given."
 
-	view := self class viewOn: device image: handle format: format.
+	view := self class viewOn: device image: handle format: format levels: levelCount.
 	^ view
 ]
 
@@ -309,11 +387,12 @@ VkImage >> handle [
 ]
 
 { #category : 'initialization' }
-VkImage >> initializeDevice: aDevice format: aFormat extent: anExtent usage: usageFlags [
+VkImage >> initializeDevice: aDevice format: aFormat extent: anExtent usage: usageFlags levels: aLevelCount [
 	device := aDevice.
 	format := aFormat.
 	extent := anExtent.
 	usage := usageFlags.
+	levelCount := aLevelCount.
 	layout := VkImageLayout undefined.
 	self create.
 	self allocate
@@ -339,6 +418,14 @@ VkImage >> layout [
 	 image and a swapchain image just acquired are both undefined."
 
 	^ layout
+]
+
+{ #category : 'accessing' }
+VkImage >> levelCount [
+	"How many mip levels the image was created with, and so how many its view and a whole-image
+	 barrier cover."
+
+	^ levelCount
 ]
 
 { #category : 'accessing' }
@@ -370,12 +457,70 @@ VkImage >> memorySize [
 	^ memorySize
 ]
 
+{ #category : 'private' }
+VkImage >> moveLevel: aLevel from: oldLayout to: newLayout in: aCommandBuffer [
+	| barrier |
+	barrier := VkCommandBuffer
+		           imageBarrierFrom: oldLayout
+		           to: newLayout
+		           image: self
+		           levels: (aLevel to: aLevel).
+	[ aCommandBuffer recordImageBarrier: barrier ] ensure: [
+		barrier getHandle free ]
+]
+
 { #category : 'testing' }
 VkImage >> ownsHandle [
 	"Whether teardown destroys the image. An image this class created owns its handle;
 	 VkBorrowedImage answers otherwise."
 
 	^ true
+]
+
+{ #category : 'private' }
+VkImage >> recordBlitFromLevel: aLevel in: aCommandBuffer [
+	| region |
+	region := VkCommandBuffer
+		          blitRegionFromLevel: aLevel
+		          ofExtent: (self class extent: extent atLevel: aLevel).
+	[
+	aCommandBuffer
+		recordBlitWithin: self
+		region: region
+		filter: VkFilter linear ] ensure: [ region getHandle free ]
+]
+
+{ #category : 'recording' }
+VkImage >> recordMipChainIn: aCommandBuffer [
+	"Fill every level below the first from the one above it, and leave the whole image ready to
+	 be sampled. Every level must be in transferDst, where the upload of the first level left
+	 it. Each level is moved to transferSrc, blitted into the one below with a linear filter,
+	 then moved to shaderReadOnly; the last level has nothing below it and goes straight there.
+	 The levels pass through different layouts on the way, so the one layout kept for the whole
+	 image is set only when they agree again."
+
+	layout = VkImageLayout transferDstOptimal ifFalse: [
+		^ self error: 'A mip chain starts from an image whose every level is in transferDst' ].
+	1 to: levelCount - 1 do: [ :below |
+		| above |
+		above := below - 1.
+		self
+			moveLevel: above
+			from: VkImageLayout transferDstOptimal
+			to: VkImageLayout transferSrcOptimal
+			in: aCommandBuffer.
+		self recordBlitFromLevel: above in: aCommandBuffer.
+		self
+			moveLevel: above
+			from: VkImageLayout transferSrcOptimal
+			to: VkImageLayout shaderReadOnlyOptimal
+			in: aCommandBuffer ].
+	self
+		moveLevel: levelCount - 1
+		from: VkImageLayout transferDstOptimal
+		to: VkImageLayout shaderReadOnlyOptimal
+		in: aCommandBuffer.
+	layout := VkImageLayout shaderReadOnlyOptimal
 ]
 
 { #category : 'recording' }

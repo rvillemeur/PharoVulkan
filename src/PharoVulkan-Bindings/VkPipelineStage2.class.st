@@ -22,6 +22,13 @@ VkPipelineStage2 class >> colorAttachmentOutputBit [
 ]
 
 { #category : 'constants' }
+VkPipelineStage2 class >> fragmentShaderBit [
+	"VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT — the stage a sampled texture is read in."
+
+	^ 16r00000080
+]
+
+{ #category : 'constants' }
 VkPipelineStage2 class >> hostBit [
 	"VK_PIPELINE_STAGE_2_HOST_BIT, bit 14."
 
@@ -34,6 +41,7 @@ VkPipelineStage2 class >> namedBits [
 	 named; a mask carrying any other bit shows it as hex rather than hiding it."
 
 	^ {
+		  (self fragmentShaderBit -> 'FragmentShader').
 		  (self colorAttachmentOutputBit -> 'ColorAttachmentOutput').
 		  (self allTransferBit -> 'AllTransfer').
 		  (self hostBit -> 'Host') }
