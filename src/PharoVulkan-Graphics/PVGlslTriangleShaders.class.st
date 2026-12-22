@@ -11,9 +11,33 @@ Class {
 	#tag : 'Shaders'
 }
 
+{ #category : 'vertex layout' }
+PVGlslTriangleShaders class >> colourComponents [
+	"Three floats: a vertex colour arrives as red, green and blue, and the fragment half makes
+	 it opaque itself rather than reading an alpha no vertex carries."
+
+	^ 3
+]
+
 { #category : 'compiling' }
 PVGlslTriangleShaders class >> fragmentShaderBytes [
 	^ PVKernelCompiler compileMethod: (PVKernelExamples >> #glslTriFragment:)
+]
+
+{ #category : 'vertex layout' }
+PVGlslTriangleShaders class >> positionComponents [
+	"Two floats: the triangle is flat, so its vertices carry a place on the screen and no
+	 depth."
+
+	^ 2
+]
+
+{ #category : 'vertex layout' }
+PVGlslTriangleShaders class >> pushConstantByteCount [
+	"Nothing is pushed: the triangle's vertices arrive already in clip space, so neither half
+	 reads a matrix and the pipeline layout declares no range."
+
+	^ 0
 ]
 
 { #category : 'compiling' }

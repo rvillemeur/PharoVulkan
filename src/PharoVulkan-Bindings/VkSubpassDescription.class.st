@@ -1,5 +1,5 @@
 "
-One subpass of a render pass: which pipeline slot it binds, and the attachment references it reads as input, colour, resolve, depth-stencil and preserved attachments. Every run of references is an array, which uFFI in this image cannot declare, so each is a pointer this project sets to one reference or leaves null. Carries no chain header and so has no initializer. VkRenderPass class >> subpassDescriptionReading: is its one writer.
+One subpass of a render pass: which pipeline slot it binds, and the attachment references it reads as input, colour, resolve, depth-stencil and preserved attachments. Every run of references is an array, which uFFI in this image cannot declare, so each is a pointer this project sets to one reference or leaves null. Carries no chain header and so has no initializer. VkRenderPass class >> subpassDescriptionReading:depth: is its one writer.
 "
 Class {
 	#name : 'VkSubpassDescription',

@@ -15,6 +15,23 @@ Class {
 }
 
 { #category : 'constants' }
+PVMat4 class >> byteCount [
+	"How many bytes a matrix occupies where a driver or a shader reads it: sixteen
+	 single-precision floats, which is the size of the push constant range the letter F
+	 declares."
+
+	^ self elementCount * self bytesPerElement
+]
+
+{ #category : 'constants' }
+PVMat4 class >> bytesPerElement [
+	"An element is a 32-bit float, which is what a shader reads a matrix as and what the
+	 push constant block holds."
+
+	^ 4
+]
+
+{ #category : 'constants' }
 PVMat4 class >> elementCount [
 	"Four columns of four, so sixteen floats and sixty-four push-constant bytes."
 

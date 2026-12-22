@@ -1,5 +1,5 @@
 "
-The request vkCreateFramebuffer reads: which render pass's attachments are bound, the attachment views as a count and a pointer, the extent they cover and how many layers deep the framebuffer is. The attachment views are a run of handles rather than a structure, so uFFI cannot declare them as a field: VkFramebuffer class >> attachmentsOutsideObjectMemory: writes the run by a named stride and this request points at it. VkFramebuffer class >> createInfoForRenderPass:attachments:extent: is its one writer, and framebufferRows is what the Framebuffer tab reads.
+The request vkCreateFramebuffer reads: which render pass's attachments are bound, the attachment views as a count and a pointer, the extent they cover and how many layers deep the framebuffer is. The attachment views are a run of handles rather than a structure, so uFFI cannot declare them as a field: VkFramebuffer class >> attachmentsOutsideObjectMemory: writes the run by a named stride and this request points at it. VkFramebuffer class >> createInfoForRenderPass:attachments:count:extent: is its one writer, and framebufferRows is what the Framebuffer tab reads.
 "
 Class {
 	#name : 'VkFramebufferCreateInfo',

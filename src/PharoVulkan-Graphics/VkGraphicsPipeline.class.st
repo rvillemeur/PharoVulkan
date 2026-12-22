@@ -52,9 +52,11 @@ VkGraphicsPipeline class >> colorBlendState [
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> colourByteCount [
-	"A colour is three 32 bit floats, so it is twelve bytes wide."
+	"How wide a vertex colour is, read from the pair that declares it: three 32 bit floats, so
+	 twelve bytes. Every shader pair of this project carries the same colour, which is why one
+	 answer serves them all."
 
-	^ 12
+	^ PVGlslTriangleShaders colourComponents * PVTriangleScene bytesPerFloat
 ]
 
 { #category : 'vertex layout' }
@@ -65,11 +67,56 @@ VkGraphicsPipeline class >> colourLocation [
 ]
 
 { #category : 'instance creation' }
+VkGraphicsPipeline class >> createDevice: aVkDevice renderPass: aRenderPass modules: someModules shaders: aShaderPair [
+	"A pipeline for one shader pair, drawing into one pass: the modules are given in stage
+	 order, vertex half first. The pair says how a vertex is laid out and how many bytes the
+	 vertex stage is pushed, and the pass says whether depth is tested."
+
+	^ self new
+		  initializeDevice: aVkDevice
+		  renderPass: aRenderPass
+		  modules: someModules
+		  shaders: aShaderPair
+]
+
+{ #category : 'instance creation' }
 VkGraphicsPipeline class >> createDevice: aVkDevice renderPass: aRenderPass vertexModule: aVertexModule fragmentModule: aFragmentModule extent: aPoint [
     | obj |
     obj := self new.
     obj initializeDevice: aVkDevice renderPass: aRenderPass vertexModule: aVertexModule fragmentModule: aFragmentModule extent: aPoint.
     ^ obj
+]
+
+{ #category : 'request' }
+VkGraphicsPipeline class >> depthStencilState [
+	"How this project tests depth where a pass carries a depth attachment: the nearer fragment
+	 wins and keeps its depth, which is what makes the letter F read as a solid. The stencil
+	 halves, the depth bounds test and the two bounds stay as the zeroed block left them, which
+	 is what a disabled test reads as. The state points at nothing, so the caller frees its own
+	 store and nothing else."
+
+	^ VkPipelineDepthStencilStateCreateInfo externalInstance
+		  depthTestEnable: self depthTestingEnabled;
+		  depthWriteEnable: self depthTestingEnabled;
+		  depthCompareOp: VkCompareOp less;
+		  yourself
+]
+
+{ #category : 'request' }
+VkGraphicsPipeline class >> depthStencilStateForPassTestingDepth: aBoolean [
+	"The depth state a request is built with, or nil where the pass carries no depth
+	 attachment: a pipeline drawing into colour alone names no depth state, and the driver
+	 reads the null pointer the zeroed request already holds."
+
+	^ aBoolean ifTrue: [ self depthStencilState ] ifFalse: [ nil ]
+]
+
+{ #category : 'constants' }
+VkGraphicsPipeline class >> depthTestingEnabled [
+	"VK_TRUE: a pipeline built against a pass with a depth attachment both tests and writes
+	 depth, and the driver reads either switch as this figure."
+
+	^ 1
 ]
 
 { #category : 'request' }
@@ -108,6 +155,25 @@ VkGraphicsPipeline class >> everySampleShaded [
 	 enables, so it is written to keep the field from reading as a fraction no one chose."
 
 	^ 1.0
+]
+
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> floatFormatForComponents: anInteger [
+	"The format an attribute of this many floats is read in."
+
+	^ self floatFormats at: anInteger
+]
+
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> floatFormats [
+	"The vertex formats this project reads an attribute in, by how many floats the attribute
+	 holds. A pair declaring a width that is not here is a pair no pipeline can be built for,
+	 which is better said by a missing key than by a format that fits something else."
+
+	^ Dictionary new
+		  at: 2 put: VkFormat r32g32Sfloat;
+		  at: 3 put: VkFormat r32g32b32Sfloat;
+		  yourself
 ]
 
 { #category : 'request' }
@@ -257,6 +323,22 @@ VkGraphicsPipeline class >> inputAssemblyState [
 		  yourself
 ]
 
+{ #category : 'instance creation' }
+VkGraphicsPipeline class >> layoutOn: aVkDevice forShaders: aShaderPair [
+	"The layout a pipeline for this pair is created against: no descriptor set, and a push
+	 constant range only where the pair reads one. The pipeline owns the layout and destroys
+	 it with itself."
+
+	aShaderPair pushConstantByteCount = 0 ifTrue: [
+		^ VkPipelineLayout on: aVkDevice setLayouts: #(  ) ].
+	^ VkPipelineLayout
+		  on: aVkDevice
+		  setLayouts: #(  )
+		  pushConstantRange: (VkPipelineLayout
+				   pushConstantRangeOfBytes: aShaderPair pushConstantByteCount
+				   stages: VkShaderStage vertexBit)
+]
+
 { #category : 'constants' }
 VkGraphicsPipeline class >> lineWidthEveryDeviceAccepts [
 	"Vulkan accepts a line width other than one only where the wideLines feature is enabled,
@@ -281,11 +363,19 @@ VkGraphicsPipeline class >> multisampleState [
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> positionByteCount [
-	"A position is two 32 bit floats, so it is eight bytes wide. It is also the offset of the
-	 colour that follows it and part of the stride, both of which are derived from it rather
-	 than written again."
+	"How wide the triangle's position is: two 32 bit floats, so eight bytes. Kept because the
+	 examples and the tests read the triangle's layout by name."
 
-	^ 8
+	^ self positionByteCountForShaders: PVGlslTriangleShaders
+]
+
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> positionByteCountForShaders: aShaderPair [
+	"How wide a position is for this shader pair. It is also the offset of the colour that
+	 follows it and part of the stride, both of which are derived from it rather than written
+	 again."
+
+	^ aShaderPair positionComponents * PVTriangleScene bytesPerFloat
 ]
 
 { #category : 'vertex layout' }
@@ -321,29 +411,48 @@ VkGraphicsPipeline class >> rasterizationState [
 
 { #category : 'request' }
 VkGraphicsPipeline class >> requestForStages: someStages vertexInput: aVertexInputState layout: aLayoutHandle renderPass: aRenderPassHandle [
-	"The one request every graphics pipeline here is created from, outside object memory because
-	 the driver reads it after this method answers. The stage run and the vertex input state are
-	 passed in: they need a shader module and a vertex layout to build, and the caller that has
-	 those owns them. The six states that need neither are built here and owned by the request,
-	 which freeRequest: gives back. Nothing writes the flags, the tessellation or depth stencil
-	 states, or the base pipeline handle: this project asks for none of them and the zeroed
-	 block already reads as null."
+	"A request for a pipeline that tests no depth, which is what every triangle path asks
+	 for."
 
-	^ VkGraphicsPipelineCreateInfo externalInstance
-		  stageCount: someStages size;
-		  pStages: someStages first getHandle;
-		  pVertexInputState: aVertexInputState getHandle;
-		  pInputAssemblyState: self inputAssemblyState getHandle;
-		  pViewportState: self viewportState getHandle;
-		  pRasterizationState: self rasterizationState getHandle;
-		  pMultisampleState: self multisampleState getHandle;
-		  pColorBlendState: self colorBlendState getHandle;
-		  pDynamicState: self dynamicState getHandle;
-		  layout: aLayoutHandle;
-		  renderPass: aRenderPassHandle;
-		  subpass: self subpassThisPipelineDrawsIn;
-		  basePipelineIndex: VkPipelineCreation noBasePipelineIndex;
-		  yourself
+	^ self
+		  requestForStages: someStages
+		  vertexInput: aVertexInputState
+		  layout: aLayoutHandle
+		  renderPass: aRenderPassHandle
+		  depthStencil: nil
+]
+
+{ #category : 'request' }
+VkGraphicsPipeline class >> requestForStages: someStages vertexInput: aVertexInputState layout: aLayoutHandle renderPass: aRenderPassHandle depthStencil: aDepthStencilStateOrNil [
+	"The one request every graphics pipeline here is created from, outside object memory because
+	 the driver reads it after this method answers. The stage run, the vertex input state and
+	 the depth state are passed in: the first two need a shader module and a vertex layout to
+	 build, and the third depends on whether the pass carries a depth attachment. All three
+	 belong to the caller that passed them in. The six states that need nothing are built here
+	 and owned by the request, which freeRequest: gives back. Nothing writes the flags, the
+	 tessellation state or the base pipeline handle: this project asks for none of them and the
+	 zeroed block already reads as null, which is also what a pipeline testing no depth leaves
+	 its depth state as."
+
+	| request |
+	request := VkGraphicsPipelineCreateInfo externalInstance
+		           stageCount: someStages size;
+		           pStages: someStages first getHandle;
+		           pVertexInputState: aVertexInputState getHandle;
+		           pInputAssemblyState: self inputAssemblyState getHandle;
+		           pViewportState: self viewportState getHandle;
+		           pRasterizationState: self rasterizationState getHandle;
+		           pMultisampleState: self multisampleState getHandle;
+		           pColorBlendState: self colorBlendState getHandle;
+		           pDynamicState: self dynamicState getHandle;
+		           layout: aLayoutHandle;
+		           renderPass: aRenderPassHandle;
+		           subpass: self subpassThisPipelineDrawsIn;
+		           basePipelineIndex: VkPipelineCreation noBasePipelineIndex;
+		           yourself.
+	aDepthStencilStateOrNil ifNotNil: [ :state |
+		request pDepthStencilState: state getHandle ].
+	^ request
 ]
 
 { #category : 'constants' }
@@ -443,37 +552,58 @@ VkGraphicsPipeline class >> subpassThisPipelineDrawsIn [
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexAttributeDescriptions [
-	"What one vertex holds: a two-float position at its start and a three-float colour after it,
-	 both read from the one bound buffer. The colour's offset is the width of the position, so
-	 the two cannot drift apart. The descriptions live in object memory and are copied into an
-	 external run when a state structure is built from them."
+	"What one vertex of the triangle holds. Kept because the examples and the tests read the
+	 triangle's layout by name; a pipeline is built from the pair it draws with."
+
+	^ self vertexAttributeDescriptionsForShaders: PVGlslTriangleShaders
+]
+
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> vertexAttributeDescriptionsForShaders: aShaderPair [
+	"What one vertex holds for this shader pair: a position at its start and a colour after it,
+	 both read from the one bound buffer, each as wide as the pair declares. The colour's offset
+	 is the width of the position, so the two cannot drift apart. The descriptions live in
+	 object memory and are copied into an external run when a state structure is built from
+	 them."
 
 	^ {
 		  (VkVertexInputAttributeDescription new
 			   location: self positionLocation;
 			   binding: self vertexBufferBinding;
-			   format: VkFormat r32g32Sfloat;
+			   format:
+				   (self floatFormatForComponents: aShaderPair positionComponents);
 			   offset: 0;
 			   yourself).
 		  (VkVertexInputAttributeDescription new
 			   location: self colourLocation;
 			   binding: self vertexBufferBinding;
-			   format: VkFormat r32g32b32Sfloat;
-			   offset: self positionByteCount;
+			   format:
+				   (self floatFormatForComponents: aShaderPair colourComponents);
+			   offset: (self positionByteCountForShaders: aShaderPair);
 			   yourself) }
 ]
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexBindingDescriptions [
-	"The buffer bindings this project's pipeline reads vertices from: one buffer, advanced one
-	 vertex at a time. The stride is the position and the colour together, derived from the two
-	 widths so a format changed on one side cannot leave it naming a width no vertex has. The
-	 descriptions live in object memory and are copied into an external run when a state
-	 structure is built from them."
+	"The buffer binding the triangle's vertices are read from. Kept because the examples and
+	 the tests read the triangle's layout by name; a pipeline is built from the pair it draws
+	 with."
+
+	^ self vertexBindingDescriptionsForShaders: PVGlslTriangleShaders
+]
+
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> vertexBindingDescriptionsForShaders: aShaderPair [
+	"The buffer bindings a pipeline for this shader pair reads vertices from: one buffer,
+	 advanced one vertex at a time. The stride is the position and the colour together, derived
+	 from the two widths the pair declares so a format changed on one side cannot leave it
+	 naming a width no vertex has. The descriptions live in object memory and are copied into an
+	 external run when a state structure is built from them."
 
 	^ { (VkVertexInputBindingDescription new
 		   binding: self vertexBufferBinding;
-		   stride: self positionByteCount + self colourByteCount;
+		   stride: (self positionByteCountForShaders: aShaderPair)
+			   + (aShaderPair colourComponents * PVTriangleScene bytesPerFloat);
 		   inputRate: VkVertexInputRate perVertex;
 		   yourself) }
 ]
@@ -543,35 +673,57 @@ VkGraphicsPipeline >> handle [
 ]
 
 { #category : 'initialization' }
-VkGraphicsPipeline >> initializeDevice: aVkDevice renderPass: aRenderPass vertexModule: aVertexModule fragmentModule: aFragmentModule extent: aPoint [
+VkGraphicsPipeline >> initializeDevice: aVkDevice renderPass: aRenderPass modules: someModules shaders: aShaderPair [
 	"Every structure in the tree is declared: the two shader stages and the vertex input state,
-	 with the runs they point at, and the request that names them along with the six states it
-	 builds itself. The stages and the vertex input state are owned here, because a module and a
-	 vertex layout are needed to build them; the request owns the rest and is freed whatever the
-	 creation does. The extent is not read: the viewport and the scissor are dynamic, so they
-	 are set while recording rather than built into the pipeline."
+	 with the runs they point at, the depth state where the pass carries a depth attachment,
+	 and the request that names them along with the six states it builds itself. The stages,
+	 the vertex input state and the depth state are owned here, because each needs something
+	 the request cannot ask for; the request owns the rest and is freed whatever the creation
+	 does. The vertex layout and the pushed bytes are read from the shader pair, which is where
+	 they are declared, and whether depth is tested is read from the pass rather than told a
+	 second time. The viewport and the scissor are dynamic, so no extent is needed: they are
+	 set while recording."
 
-	| emptyLayout stages vertInput request |
+	| stages vertInput request depthStencil |
 	device := aVkDevice.
-	emptyLayout := VkPipelineLayout new.
-	emptyLayout initializeOn: aVkDevice setLayouts: #().
-	layout := emptyLayout.
+	layout := self class layoutOn: aVkDevice forShaders: aShaderPair.
 	stages := self class
-		          shaderStagesForVertexModule: aVertexModule handle
-		          fragmentModule: aFragmentModule handle.
+		          shaderStagesForVertexModule: someModules first handle
+		          fragmentModule: someModules second handle.
 	vertInput := self class
 		             vertexInputStateForBindings:
-		             self class vertexBindingDescriptions
-		             attributes: self class vertexAttributeDescriptions.
+		             (self class vertexBindingDescriptionsForShaders: aShaderPair)
+		             attributes:
+		             (self class vertexAttributeDescriptionsForShaders: aShaderPair).
+	depthStencil := self class depthStencilStateForPassTestingDepth:
+		                aRenderPass hasDepthAttachment.
 	request := self class
 		           requestForStages: stages
 		           vertexInput: vertInput
 		           layout: layout handle
-		           renderPass: aRenderPass handle.
+		           renderPass: aRenderPass handle
+		           depthStencil: depthStencil.
 	handle := [ self class handleForRequest: request on: device ] ensure: [
 		          self class freeRequest: request.
+		          depthStencil ifNotNil: [ :state | state getHandle free ].
 		          self class freeVertexInputState: vertInput.
 		          self class freeShaderStages: stages ]
+]
+
+{ #category : 'initialization' }
+VkGraphicsPipeline >> initializeDevice: aVkDevice renderPass: aRenderPass vertexModule: aVertexModule fragmentModule: aFragmentModule extent: aPoint [
+	"The triangle's path, kept for its callers. The extent is not read: the viewport and the
+	 scissor are dynamic, so they are set while recording rather than built into the pipeline.
+	 The shader pair is the one the triangle draws with, which declares a two-float position
+	 and pushes nothing."
+
+	^ self
+		  initializeDevice: aVkDevice
+		  renderPass: aRenderPass
+		  modules: {
+				  aVertexModule.
+				  aFragmentModule }
+		  shaders: PVGlslTriangleShaders
 ]
 
 { #category : 'inspector' }

@@ -61,6 +61,66 @@ VkCoreTest >> tearDown [
 ]
 
 { #category : 'tests' }
+VkCoreTest >> testAPipelineLayoutRequestNamesThePushConstantRangeItWasGiven [
+	"The letter F pushes its matrix through the layout, so the layout must declare the range
+	 the shader reads. A request built with a range names one range and points at it; a
+	 request built without one names none and points nowhere, which is what the triangle and
+	 every compute path ask for. The size is the test's own figure: what belongs here is that
+	 the request reports back the range it was given, not how big one scene's matrix is. No
+	 device is needed to build a request."
+
+	| range withRange withoutRange bytes |
+	bytes := 64.
+	range := VkPipelineLayout
+		         pushConstantRangeOfBytes: bytes
+		         stages: VkShaderStage vertexBit.
+	withRange := VkPipelineLayout
+		             createInfoForSetLayouts: ExternalAddress null
+		             count: 0
+		             pushConstantRange: range.
+	withoutRange := VkPipelineLayout
+		                createInfoForSetLayouts: ExternalAddress null
+		                count: 0
+		                pushConstantRange: nil.
+	[
+	self assert: range size equals: bytes.
+	self assert: range offset equals: 0.
+	self assert: range stageFlags equals: VkShaderStage vertexBit.
+	self assert: withRange pushConstantRangeCount equals: 1.
+	self deny: withRange pPushConstantRanges isNull.
+	self assert: withoutRange pushConstantRangeCount equals: 0.
+	self assert: withoutRange pPushConstantRanges isNull ] ensure: [
+		withoutRange getHandle free.
+		withRange getHandle free.
+		range getHandle free ]
+]
+
+{ #category : 'tests' }
+VkCoreTest >> testAPipelineLayoutWithAPushConstantRangeIsAcceptedOnThisMachine [
+	"A layout carrying a range is what the letter F binds its matrix through, so the driver
+	 must accept one built with no descriptor set at all. The layout says whether it carries a
+	 range, because the pipeline created against it has to push through the same stage."
+
+	| context withRange withoutRange |
+	context := VkContext offscreenGraphicsContext.
+	[
+	withRange := VkPipelineLayout
+		             on: context device
+		             setLayouts: #(  )
+		             pushConstantRange: (VkPipelineLayout
+				              pushConstantRangeOfBytes: 64
+				              stages: VkShaderStage vertexBit).
+	withoutRange := VkPipelineLayout on: context device setLayouts: #(  ).
+	[
+	self deny: withRange handle getHandle isNull.
+	self assert: withRange hasPushConstantRange.
+	self deny: withoutRange handle getHandle isNull.
+	self deny: withoutRange hasPushConstantRange ] ensure: [
+		withoutRange destroy.
+		withRange destroy ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests' }
 VkCoreTest >> testBufferCapacityCheckAnswersWhatAWriteWouldDo [
 	"The inspector view and the write share one predicate. The fact to state is that the
 	 predicate and the write agree at the boundary, including the empty and exact cases."
@@ -1338,6 +1398,22 @@ VkCoreTest >> testSubgroupPropertiesOfThisDeviceAgreeWithTheDriver [
 	self assert: device subgroupSize equals: 32.
 	self assert: device subgroupSize isPowerOfTwo.
 	self assert: device supportsSubgroupArithmetic
+]
+
+{ #category : 'tests' }
+VkCoreTest >> testTheDeviceOffersADepthAttachmentFormatItReallySupports [
+	"A depth attachment needs a format the driver accepts as one, and the specification
+	 guarantees only d16Unorm. This states the pair: the format the device answers is one of
+	 the two this project asks for, the device really reports it as a depth-stencil attachment
+	 format, and d32Sfloat is chosen whenever it is offered."
+
+	| device chosen |
+	device := ctx physicalDevice.
+	chosen := device depthAttachmentFormat.
+	self assert: ({ VkFormat d32Sfloat. VkFormat d16Unorm } includes: chosen).
+	self assert: (device supportsDepthStencilAttachment: chosen).
+	(device supportsDepthStencilAttachment: VkFormat d32Sfloat) ifTrue: [
+		self assert: chosen equals: VkFormat d32Sfloat ]
 ]
 
 { #category : 'tests - context' }

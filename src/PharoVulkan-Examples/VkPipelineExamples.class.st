@@ -1,5 +1,5 @@
 "
-Examples of every structure a pipeline is created from: the compute request and the graphics request, the shader stages, and each piece of fixed-function state the graphics pipeline of this project names — vertex input, input assembly, viewport, rasterization, multisample, colour blend and dynamic state — together with the vertex binding and attribute, the viewport and the scissor the triangle is drawn through.
+Examples of every structure a pipeline is created from: the compute request and the graphics request, the shader stages, and each piece of fixed-function state the graphics pipeline of this project names — vertex input, input assembly, viewport, rasterization, multisample, colour blend and dynamic state — together with the vertex binding and attribute, the viewport and the scissor the triangle is drawn through, and the pipeline layout request the letter F declares its push constant range in.
 
 The graphics request example owns the nested states it points at and frees them before it answers, so a click leaves nothing allocated. The others are built in object memory with their pointers null. Reading them in the order the graphics request names them shows the whole tree the driver is handed.
 
@@ -119,6 +119,20 @@ VkPipelineExamples class >> positionAttributeOfTheVertexThisProjectDraws [
 ]
 
 { #category : 'examples' }
+VkPipelineExamples class >> pushConstantRangeOfTheMatrixTheLetterFIsTurnedBy [
+	"One click: the one push constant range a pipeline of this project declares — the bytes of
+	 a four-by-four matrix, read by the vertex stage, starting at the beginning of the block.
+	 The copy lives in object memory, so it still reads after the external store goes."
+
+	<sampleInstance>
+	| range |
+	range := VkPipelineLayout
+		         pushConstantRangeOfBytes: PVMat4 byteCount
+		         stages: VkShaderStage vertexBit.
+	^ [ range copyIntoObjectMemory ] ensure: [ range getHandle free ]
+]
+
+{ #category : 'examples' }
 VkPipelineExamples class >> rasterizationStateOfTheFilledTrianglesThisProjectDraws [
 	"One click: the rasterization state every pipeline here is created from, needing no device.
 	 The copy lives in object memory, so it still reads after the external store goes."
@@ -146,6 +160,35 @@ VkPipelineExamples class >> requestForAComputeShader [
 	^ [
 	  VkComputePipeline freeEntryPointOf: request.
 	  request copyIntoObjectMemory ] ensure: [ request getHandle free ]
+]
+
+{ #category : 'examples' }
+VkPipelineExamples class >> requestForALayoutDeclaringOnePushConstantRange [
+	"One click: the request the letter F's pipeline layout is created from — no descriptor set
+	 and one push constant range. No device is touched, so the run of set layout handles is
+	 empty. The range is freed with the example, so the copy's pointer to it is cleared rather
+	 than left dangling: the tab reads the range through that pointer, and reading a freed
+	 block is how an image dies. The count stays at one, which is what the writer wrote, and
+	 the tab then answers no bytes; the range itself is the example beside this one."
+
+	<sampleInstance>
+	| range run |
+	range := VkPipelineLayout
+		         pushConstantRangeOfBytes: PVMat4 byteCount
+		         stages: VkShaderStage vertexBit.
+	run := VkPipelineLayout setLayoutsOutsideObjectMemory: #(  ).
+	^ [
+	  | info |
+	  info := VkPipelineLayout
+		          createInfoForSetLayouts: run
+		          count: 0
+		          pushConstantRange: range.
+	  [
+	  info pPushConstantRanges: ExternalAddress null.
+	  info pSetLayouts: ExternalAddress null.
+	  info copyIntoObjectMemory ] ensure: [ info getHandle free ] ] ensure: [
+		  run free.
+		  range getHandle free ]
 ]
 
 { #category : 'examples' }

@@ -1,5 +1,5 @@
 "
-The request vkCreateRenderPass reads: the attachments of the pass, its subpasses and the dependencies between them, each as a count and a pointer. Every pass in this project has one attachment, one subpass and no dependency, so the dependency count and pointer stay as the zeroed block left them. VkRenderPass class >> createInfoForAttachment:subpass: is its one writer, and passRequestRows is what the Request tab reads.
+The request vkCreateRenderPass reads: the attachments of the pass, its subpasses and the dependencies between them, each as a count and a pointer. Every pass in this project has one subpass and no dependency, so the dependency count and pointer stay as the zeroed block left them; the attachment count is one for a pass with colour alone and two where a depth attachment follows it. VkRenderPass class >> createInfoForAttachments:subpass: is its one writer, and passRequestRows is what the Request tab reads.
 "
 Class {
 	#name : 'VkRenderPassCreateInfo',

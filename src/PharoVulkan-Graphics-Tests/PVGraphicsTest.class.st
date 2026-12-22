@@ -389,6 +389,69 @@ PVGraphicsTest >> testAFloatIsWrittenIntoTheVertexDataAsFourLittleEndianBytes [
 			 PVTriangleScene vertexDataSize)
 ]
 
+{ #category : 'tests - framebuffer' }
+PVGraphicsTest >> testAFramebufferOfAColourAndADepthViewBindsBothOnThisMachine [
+	"The letter F renders into a framebuffer holding two views: the colour image it is copied
+	 out of and the depth image it is tested against. The driver refuses a framebuffer whose
+	 attachments do not match the pass, so a handle here states that the run, its count and the
+	 pass agree. The request is checked beside it, because the count is now read from the views
+	 given rather than from a constant."
+
+	| context colour depth pass framebuffer |
+	context := VkContext offscreenGraphicsContext.
+	[
+	colour := VkImage
+		          on: context device
+		          format: PVOffscreenTarget colorFormat
+		          extent: VkImage exampleExtent
+		          usage: VkImageUsage colorAttachmentBit.
+	colour createView.
+	depth := VkImage
+		         on: context device
+		         format: context physicalDevice depthAttachmentFormat
+		         extent: VkImage exampleExtent
+		         usage: VkImageUsage depthStencilAttachmentBit.
+	depth createView.
+	pass := VkRenderPass
+		        createOffscreenColorAndDepthPassDevice: context device
+		        format: PVOffscreenTarget colorFormat
+		        depthFormat: context physicalDevice depthAttachmentFormat.
+	framebuffer := VkFramebuffer
+		               on: context device
+		               renderPass: pass
+		               imageViews: {
+				               colour view.
+				               depth view }
+		               extent: VkImage exampleExtent.
+	[ self deny: framebuffer handle getHandle isNull ] ensure: [
+		framebuffer destroy.
+		pass destroy.
+		depth destroy.
+		colour destroy ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - framebuffer' }
+PVGraphicsTest >> testAFramebufferRequestCountsTheViewsItWasGiven [
+	"The framebuffer request declares as many attachments as there are views, which is one for
+	 the triangle path and two where a depth view follows the colour one. No device is needed
+	 to build a request, and the run of handles is freed with it."
+
+	#( 1 2 ) do: [ :count |
+		| run info |
+		run := VkFramebuffer attachmentsOutsideObjectMemory:
+			       ((1 to: count) collect: [ :each | ExternalAddress null ]).
+		info := VkFramebuffer
+			        createInfoForRenderPass: ExternalAddress null
+			        attachments: run
+			        count: count
+			        extent: VkImage exampleExtent.
+		[
+		self assert: info attachmentCount equals: count.
+		self assert: info width equals: VkImage exampleExtent x ] ensure: [
+			info getHandle free.
+			run free ] ]
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testAMatrixRefusesAnythingButSixteenElements [
 	"A short element array would be read past its end by atRow:column: and would write fewer
@@ -415,6 +478,107 @@ PVGraphicsTest >> testAMatrixWritesSixtyFourLittleEndianBytes [
 	self
 		assert: (PVMat4 identity pushConstantByteCount)
 		equals: bytes size
+]
+
+{ #category : 'tests - render pass' }
+PVGraphicsTest >> testAPassWithADepthAttachmentDeclaresBothOfThemAndPointsTheSubpassAtTheDepthOne [
+	"The letter F needs a depth attachment beside the colour one. This states what the builders
+	 write for it, without a device: two attachment descriptions in one run, the depth one
+	 cleared on load and left in the layout a subpass reads it in, a subpass that points at
+	 both references, and a request that declares both attachments. The colour attachment is
+	 still the first, because the colour reference names it by index."
+
+	| run colourReference depthReference subpass info |
+	run := VkRenderPass
+		       attachmentRunForFormat: PVOffscreenTarget colorFormat
+		       finalLayout: VkImageLayout transferSrcOptimal
+		       depthFormat: VkFormat d32Sfloat.
+	colourReference := VkRenderPass colorAttachmentReference.
+	depthReference := VkRenderPass depthAttachmentReference.
+	subpass := VkRenderPass
+		           subpassDescriptionReading: colourReference
+		           depth: depthReference.
+	info := VkRenderPass createInfoForAttachments: run subpass: subpass.
+	[
+	self assert: run size equals: 2.
+	self assert: run first format equals: PVOffscreenTarget colorFormat.
+	self assert: run first finalLayout equals: VkImageLayout transferSrcOptimal.
+	self assert: run second format equals: VkFormat d32Sfloat.
+	self assert: run second loadOp equals: VkAttachmentOp loadClear.
+	self
+		assert: run second finalLayout
+		equals: VkImageLayout depthStencilAttachmentOptimal.
+	self
+		assert: depthReference layout
+		equals: VkImageLayout depthStencilAttachmentOptimal.
+	self deny: subpass pDepthStencilAttachment isNull.
+	self assert: info attachmentCount equals: run size ] ensure: [
+		info getHandle free.
+		subpass getHandle free.
+		depthReference getHandle free.
+		colourReference getHandle free.
+		run first getHandle free ]
+]
+
+{ #category : 'tests - render pass' }
+PVGraphicsTest >> testAPassWithADepthAttachmentIsAcceptedOnThisMachineAndSaysItHasOne [
+	"The depth variants of both pass paths on a real device, which is what would break if a
+	 structure were freed before the driver read it or an attachment index named the wrong
+	 attachment. The pass also answers whether it has a depth attachment, because the pipeline
+	 created against it asks that rather than being told twice."
+
+	| context plain depth |
+	context := VkContext offscreenGraphicsContext.
+	[
+	plain := VkRenderPass
+		         createOffscreenColorPassDevice: context device
+		         format: PVOffscreenTarget colorFormat.
+	depth := VkRenderPass
+		         createOffscreenColorAndDepthPassDevice: context device
+		         format: PVOffscreenTarget colorFormat
+		         depthFormat: context physicalDevice depthAttachmentFormat.
+	[
+	self deny: depth handle getHandle isNull.
+	self assert: depth hasDepthAttachment.
+	self deny: plain hasDepthAttachment ] ensure: [
+		depth destroy.
+		plain destroy ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - pipeline' }
+PVGraphicsTest >> testAPipelineForTheLetterFIsAcceptedOnThisMachineAndCarriesItsPushConstantRange [
+	"The whole tree the letter F is drawn through, on whatever device this machine offers: a
+	 pass with a depth attachment, the pair's two modules, a vertex layout of three floats and
+	 three, and a layout declaring the matrix the frame pushes. The driver rejects a pipeline
+	 whose shaders, vertex layout and pass disagree, so a handle here states that they agree."
+
+	| context pass vertex fragment pipeline |
+	context := VkContext offscreenGraphicsContext.
+	[
+	pass := VkRenderPass
+		        createOffscreenColorAndDepthPassDevice: context device
+		        format: PVOffscreenTarget colorFormat
+		        depthFormat: context physicalDevice depthAttachmentFormat.
+	vertex := VkShaderModule
+		          fromBytes: PVLetterFShaders vertexShaderBytes
+		          device: context device.
+	fragment := VkShaderModule
+		            fromBytes: PVLetterFShaders fragmentShaderBytes
+		            device: context device.
+	pipeline := VkGraphicsPipeline
+		            createDevice: context device
+		            renderPass: pass
+		            modules: {
+				            vertex.
+				            fragment }
+		            shaders: PVLetterFShaders.
+	[
+	self deny: pipeline handle getHandle isNull.
+	self assert: pipeline layout hasPushConstantRange ] ensure: [
+		pipeline destroy.
+		fragment destroy.
+		vertex destroy.
+		pass destroy ] ] ensure: [ context destroy ]
 ]
 
 { #category : 'tests - matrix' }
@@ -1706,6 +1870,62 @@ PVGraphicsTest >> testTheOrthographicMatrixPutsTheNearPlaneAtZeroAndTheFarPlaneA
 		assertMatrix: projection
 		maps: #( 200.0 150.0 0.0 )
 		to: #( 0.0 0.0 0.5 )
+]
+
+{ #category : 'tests - pipeline' }
+PVGraphicsTest >> testThePipelineReadsTheVertexLayoutAndThePushedBytesFromTheShadersItIsBuiltFor [
+	"The triangle's vertex carries a two-float position and pushes nothing; the letter F's
+	 carries a three-float position and pushes a matrix into the vertex stage. Both facts
+	 belong to the shader pair that declares them, and the pipeline reads them from there
+	 rather than holding one vertex layout for the whole project. The colour follows the
+	 position in both, so its offset and the stride move with the position's width."
+
+	| triangle letterF |
+	triangle := VkGraphicsPipeline
+		            vertexAttributeDescriptionsForShaders: PVGlslTriangleShaders.
+	letterF := VkGraphicsPipeline
+		           vertexAttributeDescriptionsForShaders: PVLetterFShaders.
+	self assert: triangle first format equals: VkFormat r32g32Sfloat.
+	self assert: letterF first format equals: VkFormat r32g32b32Sfloat.
+	self assert: triangle second format equals: VkFormat r32g32b32Sfloat.
+	self assert: letterF second format equals: VkFormat r32g32b32Sfloat.
+	self
+		assert: triangle second offset
+		equals: PVGlslTriangleShaders positionComponents
+			* PVTriangleScene bytesPerFloat.
+	self
+		assert: letterF second offset
+		equals: PVLetterFShaders positionComponents * PVTriangleScene bytesPerFloat.
+	self
+		assert: (VkGraphicsPipeline
+				 vertexBindingDescriptionsForShaders: PVLetterFShaders) first stride
+		equals: PVLetterFShaders positionComponents
+			+ PVLetterFShaders colourComponents * PVTriangleScene bytesPerFloat.
+	self assert: PVGlslTriangleShaders pushConstantByteCount equals: 0.
+	self assert: PVLetterFShaders pushConstantByteCount equals: PVMat4 byteCount
+]
+
+{ #category : 'tests - pipeline' }
+PVGraphicsTest >> testThePipelineTestsDepthOnlyWhereThePassCarriesADepthAttachment [
+	"A pipeline created against a pass with a depth attachment tests depth and writes it, with
+	 the nearer fragment winning and no stencil test; a pipeline created against a colour-only
+	 pass names no depth state at all, which is what every triangle path asks for. One is
+	 VK_TRUE and zero is what a fresh block holds for a disabled VkBool32, so both are read as
+	 the figures the driver reads them as."
+
+	| state asked |
+	state := VkGraphicsPipeline depthStencilState.
+	[
+	self assert: state depthTestEnable equals: 1.
+	self assert: state depthWriteEnable equals: 1.
+	self assert: state depthCompareOp equals: VkCompareOp less.
+	self assert: state stencilTestEnable equals: 0.
+	self
+		assert: (VkGraphicsPipeline depthStencilStateForPassTestingDepth: false)
+		equals: nil ] ensure: [ state getHandle free ].
+	asked := VkGraphicsPipeline depthStencilStateForPassTestingDepth: true.
+	[ self assert: asked depthTestEnable equals: 1 ] ensure: [
+		asked getHandle free ]
 ]
 
 { #category : 'tests - views' }

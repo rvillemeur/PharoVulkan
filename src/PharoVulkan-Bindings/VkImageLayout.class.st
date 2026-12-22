@@ -23,6 +23,15 @@ VkImageLayout class >> constantProtocol [
 ]
 
 { #category : 'constants' }
+VkImageLayout class >> depthStencilAttachmentOptimal [
+	"VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL: the layout a depth attachment is read
+	 and written in while a subpass runs. The depth attachment of a pass enters and leaves it
+	 in this layout, since nothing outside the pass reads the depth image."
+
+	^ 3
+]
+
+{ #category : 'constants' }
 VkImageLayout class >> presentSrcKHR [
 	^ 1000001002
 ]

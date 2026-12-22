@@ -13,6 +13,14 @@ Class {
 	#tag : 'Shaders'
 }
 
+{ #category : 'vertex layout' }
+PVLetterFShaders class >> colourComponents [
+	"Three floats: a face's colour arrives as red, green and blue, and the fragment half makes
+	 it opaque itself rather than reading an alpha no vertex carries."
+
+	^ 3
+]
+
 { #category : 'compiling' }
 PVLetterFShaders class >> fragmentShaderBytes [
 	^ PVKernelCompiler compileMethod: PVKernelExamples >> #letterFFragment:
@@ -29,6 +37,24 @@ PVLetterFShaders class >> inspectorShaders: aBuilder [
 		  nameColumn: 'Fact'
 		  valueColumn: 'Value'
 		  in: aBuilder
+]
+
+{ #category : 'vertex layout' }
+PVLetterFShaders class >> positionComponents [
+	"Three floats: the letter F is a solid, so its vertices carry a depth as well as a place on
+	 the screen. The vertex half reads a three-component position, which is what the pipeline
+	 built for this pair declares."
+
+	^ 3
+]
+
+{ #category : 'vertex layout' }
+PVLetterFShaders class >> pushConstantByteCount [
+	"One four-by-four matrix, pushed into the vertex stage each frame: the vertex half reads
+	 its position through it, so the pipeline layout built for this pair declares a range of
+	 these many bytes."
+
+	^ PVMat4 byteCount
 ]
 
 { #category : 'reporting' }

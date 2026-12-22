@@ -1,5 +1,5 @@
 "
-One attachment of a render pass, as the driver reads it: its format and sample count, what happens to its contents on load and on store, the same for its stencil half, and the layouts it enters and leaves the pass in. Carries no chain header, because the driver reads a description in place rather than through a chain, which is also why it has no initializer. VkAttachmentOp names the load and store operations and VkImageLayout the layouts. VkRenderPass class >> attachmentDescriptionForFormat:finalLayout: is its one writer, and attachmentRows is what the Attachment tab reads.
+One attachment of a render pass, as the driver reads it: its format and sample count, what happens to its contents on load and on store, the same for its stencil half, and the layouts it enters and leaves the pass in. Carries no chain header, because the driver reads a description in place rather than through a chain, which is also why it has no initializer. VkAttachmentOp names the load and store operations and VkImageLayout the layouts. VkRenderPass class >> describeColourAttachment:format:finalLayout: fills the colour attachment of a pass and describeDepthAttachment:format: the depth one, both into an element of the run attachmentRunForFormat:finalLayout:depthFormat: allocates, and attachmentRows is what the Attachment tab reads.
 "
 Class {
 	#name : 'VkAttachmentDescription',

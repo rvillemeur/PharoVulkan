@@ -35,6 +35,17 @@ VkImage class >> arrayLayerCount [
 ]
 
 { #category : 'instance creation' }
+VkImage class >> aspectOfFormat: aFormat [
+	"Which aspect of an image of this format a view covers. The driver refuses a view that
+	 names the wrong one, and the answer follows from the format alone, so it is derived here
+	 rather than asked of the caller."
+
+	^ (self depthFormats includes: aFormat)
+		  ifTrue: [ VkImageAspect depthBit ]
+		  ifFalse: [ VkImageAspect colorBit ]
+]
+
+{ #category : 'instance creation' }
 VkImage class >> createInfoForFormat: aFormat extent: aPoint usage: usageFlags [
 	"The request every image here is created from. The flags, the tiling, the sharing mode,
 	 the initial layout and both queue family fields are the zeros a fresh block holds:
@@ -56,6 +67,17 @@ VkImage class >> createInfoForFormat: aFormat extent: aPoint usage: usageFlags [
 		height: aPoint y;
 		depth: self imageDepth.
 	^ info
+]
+
+{ #category : 'constants' }
+VkImage class >> depthFormats [
+	"The depth formats this project renders with: the wider one every desktop driver offers and
+	 the one the specification guarantees. A format outside this list is a colour format as far
+	 as a view is concerned."
+
+	^ {
+		  VkFormat d32Sfloat.
+		  VkFormat d16Unorm }
 ]
 
 { #category : 'constants' }
@@ -137,11 +159,12 @@ VkImage class >> viewOn: aDevice image: anImageHandle format: aFormat [
 
 { #category : 'instance creation' }
 VkImage class >> viewRequestFor: anImageHandle format: aFormat [
-	"The request both view paths are created from: a two dimensional colour view over the
-	 whole of one image. The level and layer counts are the image's own, because the view
-	 covers every level and layer the image was created with. The base level, the base layer
-	 and the swizzle are the zeros a fresh block holds, and a zero swizzle is the identity
-	 swizzle. The caller frees getHandle."
+	"The request every view path is created from: a two dimensional view over the whole of one
+	 image. The aspect follows from the format, so a depth image gets a depth view and a colour
+	 image a colour view with nothing to pair wrongly. The level and layer counts are the
+	 image's own, because the view covers every level and layer the image was created with. The
+	 base level, the base layer and the swizzle are the zeros a fresh block holds, and a zero
+	 swizzle is the identity swizzle. The caller frees getHandle."
 
 	| info |
 	info := VkImageViewCreateInfo externalInstance.
@@ -150,7 +173,7 @@ VkImage class >> viewRequestFor: anImageHandle format: aFormat [
 		viewType: VkRenderConfig imageViewType2D;
 		format: aFormat.
 	info subresourceRange
-		aspectMask: VkImageAspect colorBit;
+		aspectMask: (self aspectOfFormat: aFormat);
 		levelCount: self mipLevelCount;
 		layerCount: self arrayLayerCount.
 	^ info

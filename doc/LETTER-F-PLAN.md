@@ -242,7 +242,38 @@ dimensions, and a push-constant range. The triangle's constructors keep their si
 the general path. The depth format is chosen by `vkGetPhysicalDeviceFormatProperties` with the
 `d16Unorm` fallback.
 
-Status: not started.
+Done. The three shared classes each took the general case beside the one they already had.
+`VkRenderPass` gained `createOffscreenColorAndDepthPassDevice:format:depthFormat:` and its on-screen
+twin, which describe a depth attachment after the colour one, give the subpass a depth reference and
+answer `hasDepthAttachment` afterwards; the attachment count is read from the depth format rather
+than told twice. `VkFramebuffer` now takes a collection of views, in pass order, through
+`on:renderPass:imageViews:extent:`, and the single-view constructor delegates to it with one view in
+a run. `VkPipelineLayout` is built from a declared `VkPipelineLayoutCreateInfo` instead of a raw
+forty-eight byte block with offsets written by hand, and it takes over the push constant range it is
+given, so `hasPushConstantRange` answers for the pipeline and `destroy` gives the range back.
+`VkGraphicsPipeline` reads the vertex layout and the pushed byte count from the shader pair it is
+built for — `PVGlslTriangleShaders` declares two floats of position and no pushed bytes,
+`PVLetterFShaders` three and a matrix — and reads whether to test depth from the pass, so neither
+fact is stated a second time at the call site. The general path is
+`createDevice:renderPass:modules:shaders:`, four keywords where the triangle's was five, and the
+triangle's own constructor stays and delegates to it.
+
+The depth format is asked of the device, not assumed: `VkPhysicalDevice >> depthAttachmentFormat`
+reads the optimal tiling features of each candidate through `vkGetPhysicalDeviceFormatProperties`
+and answers the first that can be a depth-stencil attachment, with `d16Unorm` as the fallback every
+Vulkan implementation must support. On this machine it answers `d32Sfloat`.
+
+Eight tests hold the work, five of them against the real driver: a framebuffer request counting the
+views it was given, a framebuffer of a colour and a depth view accepted here, a pipeline layout
+request naming its push constant range, such a layout accepted here, the pipeline reading its vertex
+layout and pushed bytes from the pair, depth tested only where the pass carries a depth attachment,
+and the whole letter F pipeline — pass, modules, layout and vertex layout together — accepted by
+this machine's driver, which is the one gate that catches a disagreement between the shaders, the
+vertex layout and the pass. Two examples on `VkPipelineExamples` build the range and the layout
+request. `VkRenderPass >> handleForAttachmentRun:` was split into four steps, one allocation and one
+free each, which took its cyclomatic complexity critique away.
+
+Status: done.
 
 ### Unit 7 — `PVVertexScene`
 

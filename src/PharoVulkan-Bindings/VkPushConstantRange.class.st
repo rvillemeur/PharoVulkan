@@ -1,7 +1,7 @@
 "
 VkPushConstantRange: one span of the push-constant block, the stages that read it and where it starts and ends, counted in bytes. Three four-byte fields, so the structure is twelve bytes.
 
-VkPipelineLayout is the one writer. This project pushes a single four-by-four matrix of sixty-four bytes into the vertex stage, which is one range starting at zero.
+VkPipelineLayout class >> pushConstantRangeOfBytes:stages: is its one writer. This project pushes a single four-by-four matrix of sixty-four bytes into the vertex stage, which is one range starting at zero, and the layout the range is given to owns it: the range is freed with the layout rather than by the caller.
 "
 Class {
 	#name : 'VkPushConstantRange',

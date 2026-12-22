@@ -38,6 +38,32 @@ VkImageTest >> testABorrowedImageDoesNotOwnItsHandle [
 		context destroy ]
 ]
 
+{ #category : 'tests - image' }
+VkImageTest >> testADepthImageAndItsViewAreAcceptedOnThisMachine [
+	"The depth attachment the letter F renders against: an image of the format the device
+	 reports, with the depth-stencil usage, and a view over it. The driver refuses a view whose
+	 aspect does not match the format, so a null handle here would mean the aspect was derived
+	 wrongly. Everything is released even if an assertion fails."
+
+	| context image |
+	context := VkContext offscreenGraphicsContext.
+	[
+	image := nil.
+	[
+	image := VkImage
+		         on: context device
+		         format: context physicalDevice depthAttachmentFormat
+		         extent: VkImage exampleExtent
+		         usage: VkImageUsage depthStencilAttachmentBit.
+	image createView.
+	self deny: image handle getHandle isNull.
+	self deny: image view getHandle isNull.
+	self
+		assert: (VkImage aspectOfFormat: image format)
+		equals: VkImageAspect depthBit ] ensure: [
+		image ifNotNil: [ image destroy ] ] ] ensure: [ context destroy ]
+]
+
 { #category : 'tests' }
 VkImageTest >> testAnImageCanBeToldTheLayoutSomethingElseLeftItIn [
 	"A render pass moves an image to the layout its attachment description ends in, and it does
@@ -388,6 +414,30 @@ VkImageTest >> testTheBarrierOfATransitionNamesBothLayoutsAndTheImage [
 		barrier getHandle free ] ] ensure: [
 		image ifNotNil: [ image destroy ].
 		context destroy ]
+]
+
+{ #category : 'tests - image' }
+VkImageTest >> testTheViewRequestNamesTheAspectTheFormatImplies [
+	"A view over a depth image must name the depth aspect and a view over a colour image the
+	 colour aspect; naming the wrong one is refused by the driver. The aspect is read from the
+	 format rather than passed in, so no caller can pair a depth format with a colour aspect.
+	 Both branches are checked here, and no device is needed to build a request."
+
+	| colour depth |
+	colour := VkImage viewRequestFor: ExternalAddress null format: VkFormat b8g8r8a8Unorm.
+	depth := VkImage viewRequestFor: ExternalAddress null format: VkFormat d32Sfloat.
+	[
+	self
+		assert: colour subresourceRange aspectMask
+		equals: VkImageAspect colorBit.
+	self
+		assert: depth subresourceRange aspectMask
+		equals: VkImageAspect depthBit.
+	self
+		assert: (VkImage aspectOfFormat: VkFormat d16Unorm)
+		equals: VkImageAspect depthBit ] ensure: [
+		colour getHandle free.
+		depth getHandle free ]
 ]
 
 { #category : 'tests' }

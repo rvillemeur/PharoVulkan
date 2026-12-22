@@ -167,6 +167,18 @@ VkPhysicalDevice >> cooperativeMatrixConfigurationsOn: anInstanceHandle [
 		  ensure: [ countBuf free ]
 ]
 
+{ #category : 'formats' }
+VkPhysicalDevice >> depthAttachmentFormat [
+	"The depth format a scene on this device renders with. The specification guarantees only
+	 d16Unorm, so the wider d32Sfloat is asked for first and the guaranteed one is the answer
+	 where the driver refuses it. The driver is asked rather than assumed: a desktop card
+	 offers both and a small device may offer one."
+
+	^ (self supportsDepthStencilAttachment: VkFormat d32Sfloat)
+		  ifTrue: [ VkFormat d32Sfloat ]
+		  ifFalse: [ VkFormat d16Unorm ]
+]
+
 { #category : 'querying' }
 VkPhysicalDevice >> extensionNames [
 	"Fetched on demand: the compute path needs the list only to gate optional features, and
@@ -442,6 +454,23 @@ VkPhysicalDevice >> memoryTypeRows [
 	^ rows asArray
 ]
 
+{ #category : 'formats' }
+VkPhysicalDevice >> optimalTilingFeaturesOf: aFormat [
+	"The features this device offers for one format in an optimally tiled image, which is the
+	 tiling every image of this project asks for. The structure is freed before the answer is
+	 given: a feature mask is an integer, so nothing in the answer points back into the block."
+
+	| formatProperties |
+	formatProperties := VkFormatProperties externalInstance.
+	^ [
+	  Vk
+		  getPhysicalDeviceFormatProperties: handle
+		  format: aFormat
+		  into: formatProperties getHandle.
+	  formatProperties optimalTilingFeatures ] ensure: [
+		  formatProperties getHandle free ]
+]
+
 { #category : 'accessing' }
 VkPhysicalDevice >> properties [
 	"Queried once and kept. The driver answers the same struct for the life of the device, and
@@ -531,6 +560,17 @@ VkPhysicalDevice >> supportsCooperativeMatrix [
 	 extension there is nothing to query."
 
 	^ self supportsExtension: self class cooperativeMatrixExtensionName
+]
+
+{ #category : 'formats' }
+VkPhysicalDevice >> supportsDepthStencilAttachment: aFormat [
+	"Whether this device accepts the format as the depth attachment of a render pass. The
+	 question is asked of the optimal tiling alone, since that is the tiling every image here
+	 is created with."
+
+	^ ((self optimalTilingFeaturesOf: aFormat)
+		   bitAnd: VkFormatFeature depthStencilAttachmentBit)
+	  = VkFormatFeature depthStencilAttachmentBit
 ]
 
 { #category : 'querying' }

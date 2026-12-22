@@ -3598,16 +3598,23 @@ VkBindingsTest >> testOnlyOneMethodCreatesAFramebuffer [
 	self
 		assert: writers asArray
 		equals:
-		#( 'VkFramebuffer class >> createInfoForRenderPass:attachments:extent:' )
+		#( 'VkFramebuffer class >> createInfoForRenderPass:attachments:count:extent:' )
 ]
 
 { #category : 'tests - structures' }
 VkBindingsTest >> testOnlyOneMethodCreatesARenderPassAndWritesEachOfItsStructures [
-	"Four structures, one writer each, and one caller of the creation. Both pass variants share
-	 the same builders: the final layout is the only thing that differs between them. The tests
-	 are rejected from the senders: a test naming the call is itself a sender."
+	"Four structures and one caller of the creation. Both final layouts share the same
+	 builders: the layout the colour attachment leaves the pass in is the only thing the window
+	 and offscreen variants differ in. The attachment descriptions are the exception to one
+	 writer each, and for a reason the structure cannot help: a pass that tests depth declares
+	 two of them, which the driver reads as one array, so they are allocated as a run by the
+	 method that sizes it and filled by one method for the colour attachment and another for
+	 the depth one. writerRows keeps only a sender that also names the class, which neither
+	 filler does, so the two are found here through the one setter no other structure of this
+	 project declares. The tests are rejected from the senders: a test naming the call is
+	 itself a sender."
 
-	| callers writerOf |
+	| callers writerOf fillers |
 	callers := (SystemNavigation default allSendersOf:
 		            #createRenderPass:createInfo:allocator:pRenderPass:) reject: [
 		           :each | each methodClass instanceSide includesBehavior: TestCase ].
@@ -3618,19 +3625,25 @@ VkBindingsTest >> testOnlyOneMethodCreatesARenderPassAndWritesEachOfItsStructure
 	writerOf := [ :structureClass |
 	            (structureClass writerRows collect: [ :each | each at: #method ])
 		            asArray ].
+	self assert: (writerOf value: VkAttachmentDescription) equals: #(  ).
+	fillers := ((SystemNavigation default allSendersOf: #finalLayout:) reject: [
+		            :each | each methodClass instanceSide includesBehavior: TestCase ])
+		           collect: [ :each |
+		           each methodClass name , ' >> ' , each selector ].
 	self
-		assert: (writerOf value: VkAttachmentDescription)
-		equals:
-		#( 'VkRenderPass class >> attachmentDescriptionForFormat:finalLayout:' ).
+		assert: fillers asSortedCollection asArray
+		equals: #( 'VkRenderPass class >> describeColourAttachment:format:finalLayout:'
+			   'VkRenderPass class >> describeDepthAttachment:format:' ).
 	self
 		assert: (writerOf value: VkAttachmentReference)
-		equals: #( 'VkRenderPass class >> colorAttachmentReference' ).
+		equals: #( 'VkRenderPass class >> colorAttachmentReference'
+			   'VkRenderPass class >> depthAttachmentReference' ).
 	self
 		assert: (writerOf value: VkSubpassDescription)
-		equals: #( 'VkRenderPass class >> subpassDescriptionReading:' ).
+		equals: #( 'VkRenderPass class >> subpassDescriptionReading:depth:' ).
 	self
 		assert: (writerOf value: VkRenderPassCreateInfo)
-		equals: #( 'VkRenderPass class >> createInfoForAttachment:subpass:' )
+		equals: #( 'VkRenderPass class >> createInfoForAttachments:subpass:' )
 ]
 
 { #category : 'tests - structures' }
@@ -3860,7 +3873,7 @@ VkBindingsTest >> testOnlyOneMethodWritesTheGraphicsRequest [
 		assert: (VkGraphicsPipelineCreateInfo writerRows collect: [ :each |
 				 each at: #method ]) asArray
 		equals:
-		#( 'VkGraphicsPipeline class >> requestForStages:vertexInput:layout:renderPass:' )
+		#( 'VkGraphicsPipeline class >> requestForStages:vertexInput:layout:renderPass:depthStencil:' )
 ]
 
 { #category : 'tests - input assembly' }
@@ -3963,7 +3976,7 @@ VkBindingsTest >> testPassRequestRowsNameTheLoadStoreAndLayoutsOfTheAttachment [
 		                subpass: subpass.
 	        [ info passRequestRows ] ensure: [ info getHandle free ] ] ensure: [
 		        subpass getHandle free ] ] ensure: [ reference getHandle free ].
-	self assert: (rows at: #attachmentCount) equals: VkRenderPass attachmentsPerPass.
+	self assert: (rows at: #attachmentCount) equals: VkRenderPass attachmentsOfAColourOnlyPass.
 	self deny: (rows at: #attachmentsSet).
 	self assert: (rows at: #subpassCount) equals: VkRenderPass subpassesPerPass.
 	self assert: (rows at: #subpassesSet).
@@ -4592,7 +4605,7 @@ VkBindingsTest >> testRenderPassRequestNamesOneAttachmentOneSubpassAndNoDependen
 					self assert: info flags equals: 0.
 					self
 						assert: info attachmentCount
-						equals: VkRenderPass attachmentsPerPass.
+						equals: VkRenderPass attachmentsOfAColourOnlyPass.
 					self deny: info pAttachments isNull.
 					self assert: info subpassCount equals: VkRenderPass subpassesPerPass.
 					self deny: info pSubpasses isNull.
@@ -5622,22 +5635,26 @@ VkBindingsTest >> testTheParserReadsTheCommandsOfARegistry [
 	self assert: (command params collect: [ :each | each name ]) asArray equals: #( 'commandBuffer' 'srcBuffer' )
 ]
 
-{ #category : 'tests - depth' }
+{ #category : 'tests - commands' }
 VkBindingsTest >> testThePushConstantAndFormatPropertyCommandsAreBound [
 	"Two commands the F scenes need: one pushes the matrix into the command buffer, the other
 	 asks a device what it can do with a format. Both are declared, and both name the Vulkan
-	 entry point they call."
+	 entry point they call. The declaration is read from the source rather than from the
+	 literals: uFFI replaces the literal array with the linked function the first time the
+	 command is called, so a literal test passes or fails depending on whether anything has
+	 run the call yet."
 
-	| push query |
-	push := Vk class >> #cmdPushConstants:layout:stageFlags:offset:size:pValues:.
-	query := Vk class >> #getPhysicalDeviceFormatProperties:format:into:.
-	self
-		assert: (push literals anySatisfy: [ :each |
-				 each isArray and: [ each includes: #vkCmdPushConstants ] ]).
-	self
-		assert: (query literals anySatisfy: [ :each |
-				 each isArray and: [
-					 each includes: #vkGetPhysicalDeviceFormatProperties ] ])
+	| declarations |
+	declarations := {
+		                (#cmdPushConstants:layout:stageFlags:offset:size:pValues:
+		                 -> 'vkCmdPushConstants').
+		                (#getPhysicalDeviceFormatProperties:format:into:
+		                 -> 'vkGetPhysicalDeviceFormatProperties') }.
+	declarations do: [ :each |
+		| source |
+		source := (Vk class >> each key) sourceCode.
+		self assert: (source includesSubstring: 'ffiCall:').
+		self assert: (source includesSubstring: each value) ]
 ]
 
 { #category : 'tests - depth' }
