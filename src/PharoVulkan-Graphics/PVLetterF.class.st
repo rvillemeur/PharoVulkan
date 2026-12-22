@@ -119,6 +119,34 @@ PVLetterF class >> frontTopRungColour [
 	^ #( 230 100 150 )
 ]
 
+{ #category : 'geometry' }
+PVLetterF class >> marginAroundTheSolid [
+	"How much wider than the letter itself the projected box is. The turned solid reaches
+	 further across than the flat letter does, because its depth swings into the width, and a
+	 corner outside the box would be clipped away rather than drawn."
+
+	^ 1.2
+]
+
+{ #category : 'geometry' }
+PVLetterF class >> matrixForTurn: aNumber [
+	"The matrix a scene pushes to show the letter turned this far: move the solid's centre to
+	 the origin, turn it about the y axis, and project the box the turned solid fits in onto
+	 Vulkan's clip space. Both scenes of the F send this, so the window shows what the suite
+	 asserts."
+
+	| letterF centre |
+	letterF := self new.
+	centre := letterF extent / 2.0.
+	^ (self projectionFor: letterF)
+	  * ((PVMat4 rotationY: aNumber)
+		   *
+		   (PVMat4
+			    translationX: centre x negated
+			    y: centre y negated
+			    z: self thickness / -2.0))
+]
+
 { #category : 'constants - outline' }
 PVLetterF class >> middleRungRectangle [
 	"The lower arm of the F, shorter than the upper one, which is what makes the letter an F
@@ -168,6 +196,25 @@ PVLetterF class >> outlinePoints [
 		  (30 @ 90).
 		  (30 @ 150).
 		  (0 @ 150) }
+]
+
+{ #category : 'geometry' }
+PVLetterF class >> projectionFor: aLetterF [
+	"The box in world units the projection maps onto clip space: square, wide enough that the
+	 solid stays inside it at any turn about the y axis, and deep enough on both sides of the
+	 centre that no corner leaves Vulkan's nought to one depth range. The half extent is read
+	 from the letter's own size, so the F fills the picture whatever the outline says."
+
+	| half |
+	half := (aLetterF extent x max: aLetterF extent y) / 2.0
+	        * self marginAroundTheSolid.
+	^ PVMat4
+		  orthographicLeft: half negated
+		  right: half
+		  bottom: half
+		  top: half negated
+		  near: half negated
+		  far: half
 ]
 
 { #category : 'constants - outline' }
@@ -245,6 +292,15 @@ PVLetterF class >> topRungRectangle [
 	"The upper arm of the F, reaching right from the column."
 
 	^ 30 @ 0 corner: 100 @ 30
+]
+
+{ #category : 'geometry' }
+PVLetterF class >> vertexByteCount [
+	"How many bytes the solid's vertices take in a vertex buffer: one four-byte float per
+	 component of every vertex. A scene sizes its buffer from this rather than from a figure of
+	 its own."
+
+	^ self new vertexCount * self floatsPerVertex * PVMat4 bytesPerElement
 ]
 
 { #category : 'constants' }

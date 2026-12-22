@@ -367,7 +367,34 @@ Status: done.
 
 The window scene, turning the F one full revolution across three hundred frames.
 
-Status: not started.
+Done. `PVWindowColouredFScene` sits beside the offscreen one under `PVVertexScene` and owns what
+only a window needs: the surface, the swapchain, one depth image every framebuffer shares, a
+framebuffer over each swapchain view with both attachments, and the semaphores and fence of the
+frame cycle. One depth image is enough because the fence lets only one frame be in flight.
+`renderFrame` begins the pass clearing colour and depth, pushes the matrix, draws the letter's own
+vertex count and answers the swapchain index, so a device test can watch the cycle turn over every
+image.
+
+The revolution is a function, not a running step: `turnForFrame:ofCount:` answers two pi times the
+frames already behind, over the count, so the first frame shows the F square on, the frame after
+the last would be back there, and the run is one revolution however finely it is cut. A unit test
+holds exactly that, including the monotonicity, so a fixed step that drifted with the frame count
+could not pass.
+
+Two methods moved while this unit was written, each because a second sender appeared.
+`matrixForTurn:`, with the projection it reads and the margin around the solid, moved to
+`PVLetterF class`: both scenes send it now, and the alternative was the window scene naming the
+offscreen one. `vertexByteCount` is new on `PVLetterF class` for the same reason, and both scenes
+size their vertex buffer from it. Both F scenes also name the slots `destroy` does not clear —
+the letter, the frame counter, the flag and the offscreen target whose pixels outlive its Vulkan
+objects — and one device test destroys each scene and holds every other slot to reading released.
+
+`run_critics` is clean on both new classes: the long `destroyPresentation` Renraku reported was
+split into `destroyFrameSynchronisation` and `destroySwapchainChain`, which is also the order the
+objects were created in. `PVGraphicsTest` is ninety-nine tests, the three new window ones included,
+and `PVArchitectureTest` stays at twenty-nine.
+
+Status: done.
 
 ### Unit 10 — examples, views and the counts
 

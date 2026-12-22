@@ -59,34 +59,6 @@ PVOffscreenColouredFScene class >> isPixel: aPixel theColour: anArray [
 			  <= self channelTolerance ] ]
 ]
 
-{ #category : 'constants' }
-PVOffscreenColouredFScene class >> marginAroundTheSolid [
-	"How much wider than the letter itself the projected box is. The turned solid reaches
-	 further across than the flat letter does, because its depth swings into the width, and a
-	 corner outside the box would be clipped away rather than drawn."
-
-	^ 1.2
-]
-
-{ #category : 'geometry' }
-PVOffscreenColouredFScene class >> matrixForTurn: aNumber [
-	"The matrix a frame pushes: move the solid's centre to the origin, turn it about the y
-	 axis, and project the box the turned solid fits in onto Vulkan's clip space. The centre is
-	 read from the letter rather than restated, so a change to the outline moves the matrix
-	 with it."
-
-	| letterF centre |
-	letterF := PVLetterF new.
-	centre := letterF extent / 2.0.
-	^ (self projectionForLetter: letterF)
-	  * ((PVMat4 rotationY: aNumber)
-		   *
-		   (PVMat4
-			    translationX: centre x negated
-			    y: centre y negated
-			    z: PVLetterF thickness / -2.0))
-]
-
 { #category : 'instance creation' }
 PVOffscreenColouredFScene class >> on: aVkContext extent: aPoint [
 	"The scene the examples and most of the tests want: depth tested, which is what a solid
@@ -116,26 +88,6 @@ PVOffscreenColouredFScene class >> on: aVkContext extent: aPoint testingDepth: a
 	^ scene
 ]
 
-{ #category : 'geometry' }
-PVOffscreenColouredFScene class >> projectionForLetter: aLetterF [
-	"The box in world units the projection maps onto clip space: square, wide enough that the
-	 solid stays inside it at any turn about the y axis, and deep enough on both sides of the
-	 centre that no corner leaves Vulkan's nought to one depth range. The half extent is read
-	 from the letter's own size, so the F fills the picture whatever the outline says."
-
-	| half depth |
-	half := (aLetterF extent x max: aLetterF extent y) / 2.0
-	        * self marginAroundTheSolid.
-	depth := half.
-	^ PVMat4
-		  orthographicLeft: half negated
-		  right: half
-		  bottom: half
-		  top: half negated
-		  near: depth negated
-		  far: depth
-]
-
 { #category : 'hooks' }
 PVOffscreenColouredFScene class >> shaders [
 	"The shader pair every scene of the letter F is built from."
@@ -143,13 +95,22 @@ PVOffscreenColouredFScene class >> shaders [
 	^ PVLetterFShaders
 ]
 
+{ #category : 'constants' }
+PVOffscreenColouredFScene class >> unownedSlotNames [
+	"Slots this scene reads but does not clear when it is destroyed. The target's Vulkan
+	 objects are released, but the target itself is kept because the pixels it read back
+	 outlive them, which is what a reader opens. The letter is geometry and the flag a
+	 setting; neither holds anything the device gave out."
+
+	^ super unownedSlotNames , #( #target #letterF #testsDepth )
+]
+
 { #category : 'hooks' }
 PVOffscreenColouredFScene class >> vertexDataSize [
-	"The bytes the vertex buffer holds: every vertex of the solid, each a position and a
-	 colour. The count is read from the letter itself, so a change to the outline resizes the
-	 buffer with it."
+	"The bytes the vertex buffer holds, read from the letter itself, so a change to the
+	 outline resizes the buffer with it."
 
-	^ PVLetterF new vertexCount * PVLetterF floatsPerVertex * self bytesPerFloat
+	^ PVLetterF vertexByteCount
 ]
 
 { #category : 'hooks' }
@@ -216,9 +177,9 @@ PVOffscreenColouredFScene >> letterF [
 
 { #category : 'geometry' }
 PVOffscreenColouredFScene >> matrix [
-	"The matrix this render pushes: the one turn the gate renders at."
+	"The matrix this render pushes: the letter turned as far as the gate turns it."
 
-	^ self class matrixForTurn: self class exampleTurn
+	^ PVLetterF matrixForTurn: self class exampleTurn
 ]
 
 { #category : 'geometry' }

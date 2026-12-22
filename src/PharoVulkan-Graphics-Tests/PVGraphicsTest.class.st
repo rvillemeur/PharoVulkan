@@ -212,6 +212,38 @@ PVGraphicsTest >> assertValidSpirv: bytes description: aDescription [
 		description: aDescription , ' produced invalid SPIR-V: ' , validator validationOutput
 ]
 
+{ #category : 'running' }
+PVGraphicsTest >> colouredFWindowSceneDo: aBlock [
+	"Open a real window, build a context and a scene of the turning F against it, pass the
+	 scene to the block, and answer the scene once everything is released. The teardown mirrors
+	 PVWindowColouredFScene class >> openTurningColouredF exactly: scene, context, window,
+	 driver, each released by its own ensure:, because a raise that strands a live VkInstance
+	 or an SDL window still registered with the driver resurfaces as a segfault on the next run
+	 with the validation layers off."
+
+	| attributes |
+	attributes := PVWindowAttributes newVulkan.
+	attributes
+		title: PVWindowColouredFScene windowTitle;
+		extent: PVWindowColouredFScene exampleExtent;
+		windowCentered: true.
+	^ PVVulkanDriver installDuring: [
+		  | window |
+		  window := OSWindow createWithAttributes: attributes.
+		  [
+		  | backendWindow context |
+		  backendWindow := window backendWindow.
+		  context := VkContext graphicsContextForExtensions:
+			             backendWindow requiredInstanceExtensions.
+		  [
+		  | scene |
+		  scene := PVWindowColouredFScene
+			           prepare: context
+			           backendWindow: backendWindow.
+		  [ aBlock value: scene ] ensure: [ scene destroy ].
+		  scene ] ensure: [ context destroy ] ] ensure: [ window destroy ] ]
+]
+
 { #category : 'helpers - geometry' }
 PVGraphicsTest >> faceStep [
 	"How far from a face to probe when asking which side of it is inside. Smaller than the
@@ -799,6 +831,29 @@ PVGraphicsTest >> testBothPassVariantsAreBuiltFromTheSameBuildersOnThisMachine [
 						asSet size
 				equals: passes size ] ensure: [ passes do: [ :each | each destroy ] ] ]
 		ensure: [ context destroy ]
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testDestroyingEitherFSceneLeavesNothingLiveButWhatItDoesNotOwn [
+	"Both scenes of the F are reached from ensure: blocks, so destroy has to clear every slot
+	 it owns: a slot still holding a handle to a destroyed object is the state that resurfaces
+	 as a segfault on the next run. What each scene does not own — the context, the letter, the
+	 frame counter, and the offscreen target whose pixels outlive its Vulkan objects — is named
+	 by its own class and is the only thing allowed to read live afterwards."
+
+	| scenes |
+	PVHelloTriangleScene displayAvailable ifFalse: [
+		^ self skip: PVHelloTriangleScene displayUnavailableReason ].
+	scenes := OrderedCollection new.
+	self renderedColouredFTestingDepth: true do: [ :scene |
+		scenes add: scene ].
+	scenes add: (self colouredFWindowSceneDo: [ :scene | scene renderFrame ]).
+	scenes do: [ :scene |
+		scene lifecycleReport do: [ :slot |
+			(scene class unownedSlotNames includes: slot key) ifFalse: [
+				self
+					assert: slot value = scene class releasedLabel
+					description: slot key , ' of ' , scene class name ] ] ]
 ]
 
 { #category : 'tests' }
@@ -1783,7 +1838,7 @@ PVGraphicsTest >> testTheColouredFsMatrixPutsTheWholeSolidInsideClipSpace [
 	 that clipped a corner of the F could not pass."
 
 	| matrix letterF |
-	matrix := PVOffscreenColouredFScene matrixForTurn:
+	matrix := PVLetterF matrixForTurn:
 		          PVOffscreenColouredFScene exampleTurn.
 	letterF := PVLetterF new.
 	letterF faces do: [ :face |
@@ -1966,6 +2021,17 @@ PVGraphicsTest >> testTheLetterFWritesItsVerticesAsFourByteFloats [
 	self
 		assert: (bytes floatAt: 1 bigEndian: false)
 		equals: letterF vertexFloats first
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testTheLetterSaysHowManyBytesItsVerticesTake [
+	"The vertex buffer of either F scene is sized from the letter rather than from a figure a
+	 scene restates, so the two scenes cannot disagree about it and a change to the outline
+	 resizes both."
+
+	self
+		assert: PVLetterF vertexByteCount
+		equals: PVLetterF new vertexBytes size
 ]
 
 { #category : 'tests - matrix' }
@@ -2411,6 +2477,29 @@ PVGraphicsTest >> testTheSwapchainViewOpensOnASwapchainThatWasNeverCreated [
 	self deny: (names includes: 'image views')
 ]
 
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testTheTurningFDrawsIntoEverySwapchainImageOnThisMachine [
+	"The window path of the F, against a real window: drawing more frames than the swapchain
+	 has images must acquire every image at least once, which is what says the acquire, submit
+	 and present cycle is a cycle. The pass carries a depth attachment, there is one depth
+	 image behind all the framebuffers, and the matrix the scene pushes turns with the frame
+	 count, so a frame counter left unincremented shows up here as a still picture."
+
+	PVHelloTriangleScene displayAvailable ifFalse: [
+		^ self skip: PVHelloTriangleScene displayUnavailableReason ].
+	self colouredFWindowSceneDo: [ :scene |
+		| acquired firstTurn |
+		firstTurn := scene turn.
+		acquired := Set new.
+		1 to: scene swapchain imageCount * 2 + 1 do: [ :frame |
+			acquired add: scene renderFrame ].
+		self assert: acquired size equals: scene swapchain imageCount.
+		self assert: scene renderPass hasDepthAttachment.
+		self deny: scene depthImage isNil.
+		self assert: firstTurn equals: 0.0.
+		self deny: scene turn = firstTurn ]
+]
+
 { #category : 'tests' }
 PVGraphicsTest >> testTheUnboundedAcquireIsTheBoundedAcquireWithTheUnboundedTimeout [
 	"An acquire is a plain uFFI call, so a wait inside it blocks the whole virtual machine and
@@ -2428,6 +2517,25 @@ PVGraphicsTest >> testTheUnboundedAcquireIsTheBoundedAcquireWithTheUnboundedTime
 	self deny: (unbounded sendsSelector: driverSelector).
 	self assert: (unbounded sendsSelector: #acquireNextImage:fence:timeout:).
 	self assert: (unbounded sendsSelector: #noTimeout)
+]
+
+{ #category : 'tests - letter F' }
+PVGraphicsTest >> testTheWindowSceneTurnsTheFOneFullRevolutionOverItsFrames [
+	"The window example turns the F once round the y axis and no more: the first frame draws
+	 it square on, every frame after that turns a little further, and the frame after the last
+	 one would be back where it started. A loop that turned by a fixed step would drift with
+	 the frame count instead."
+
+	| count turns |
+	count := PVWindowColouredFScene exampleFrameCount.
+	turns := (1 to: count) collect: [ :frame |
+		         PVWindowColouredFScene turnForFrame: frame ofCount: count ].
+	self assert: turns first equals: 0.0.
+	self assert: turns asArray equals: turns asSortedCollection asArray.
+	self assert: turns last < Float twoPi.
+	self
+		assert: (PVWindowColouredFScene turnForFrame: count + 1 ofCount: count)
+		equals: Float twoPi
 ]
 
 { #category : 'tests' }
