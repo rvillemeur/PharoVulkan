@@ -124,24 +124,27 @@ PVHelloTriangleScene class >> renderTriangle [
 	^ self renderTriangleWith: [ :scene | scene ]
 ]
 
-{ #category : 'presenting' }
+{ #category : 'examples' }
 PVHelloTriangleScene class >> renderTriangleWith: aBlock [
 	"The window lifecycle of renderTriangle, with one hook: the block is evaluated with the
 	 live scene after the frames are drawn and before anything is released, and whatever it
-	 answers is answered here once the teardown has run. renderTriangle is this method with the
-	 identity block, and the examples that hand back one object of the chain — the surface, the
-	 swapchain — send this, so no example holds a second copy of the lifecycle. The window, the
-	 context and the driver are the superclass's to open and release; the scene is this
-	 method's, and its own ensure: releases it first."
+	 answers is answered here once the teardown has run. The frames are exampleFrameCount, or
+	 fewer if the OS close button is pressed first. The examples that hand back one object of
+	 the chain — the surface, the swapchain — send this, so no example holds a second copy of
+	 the lifecycle. The window, the context and the driver are the superclass's to open and
+	 release; the scene is this method's, and its own ensure: releases it first."
 
 	^ self
 		  openWindowTitled: self windowTitle
 		  extent: self exampleExtent
-		  during: [ :context :backendWindow |
+		  during: [ :context :backendWindow :watcher |
 			  | scene |
 			  scene := self prepare: context backendWindow: backendWindow.
 			  [
-			  1 to: self exampleFrameCount do: [ :frame | scene renderFrame ].
+			  self
+				  renderFramesOf: scene
+				  atMost: self exampleFrameCount
+				  until: watcher.
 			  aBlock value: scene ] ensure: [ scene destroy ] ]
 ]
 

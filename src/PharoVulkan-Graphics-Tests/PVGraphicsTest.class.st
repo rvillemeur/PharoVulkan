@@ -406,6 +406,36 @@ PVGraphicsTest >> submitSignalling: aCommandBuffer semaphore: aSemaphore on: aQu
 		ensure: [ bufferInfo getHandle free ]
 ]
 
+{ #category : 'tests' }
+PVGraphicsTest >> testABoundedWindowRunDrawsEveryFrameWhenNoCloseComes [
+	"With no close the bound is the only stop, and with a close already recorded before the
+	 first frame nothing is drawn at all: the request is read before each frame, not after."
+
+	| watcher open closed |
+	watcher := PVWindowCloseWatcher new.
+	open := PVClosingSceneStub new closeOnFrame: nil watcher: watcher.
+	PVVertexScene renderFramesOf: open atMost: 5 until: watcher.
+	closed := PVClosingSceneStub new closeOnFrame: nil watcher: watcher.
+	watcher handleEvent: OSWindowCloseEvent new.
+	PVVertexScene renderFramesOf: closed atMost: 5 until: watcher.
+	self
+		assert: open framesDrawn equals: 5;
+		assert: closed framesDrawn equals: 0
+]
+
+{ #category : 'tests' }
+PVGraphicsTest >> testABoundedWindowRunStopsAtTheFirstOSClose [
+	"renderTriangleWith: and turnTheFWith: draw at most exampleFrameCount frames, but a close
+	 pressed during frame three must end the run before frame four, so the window does not
+	 keep drawing for seconds after the reader asked it to go."
+
+	| watcher scene |
+	watcher := PVWindowCloseWatcher new.
+	scene := PVClosingSceneStub new closeOnFrame: 3 watcher: watcher.
+	PVVertexScene renderFramesOf: scene atMost: PVHelloTriangleScene exampleFrameCount until: watcher.
+	self assert: scene framesDrawn equals: 3
+]
+
 { #category : 'tests - geometry' }
 PVGraphicsTest >> testAFaceRefusesAnythingButFourCorners [
 	"Three corners would answer a normal and five would be read as a quad, so a face says no
@@ -765,6 +795,28 @@ PVGraphicsTest >> testATranslationMovesAPointAndSitsInTheFourthColumn [
 		equals: #( 10.0 20.0 30.0 1.0 )
 ]
 
+{ #category : 'tests' }
+PVGraphicsTest >> testAWindowRunHandsItsBlockTheWatcherThatHearsTheOSClose [
+	"The frame loop can only stop on the OS close button if the window it draws into delivers
+	 its events to a watcher the loop can ask. A close delivered to the real window must reach
+	 that watcher and leave the window valid, so the teardown still finds it to release."
+
+	| answer |
+	answer := PVHelloTriangleScene
+		          openWindowTitled: PVHelloTriangleScene windowTitle
+		          extent: PVHelloTriangleScene exampleExtent
+		          during: [ :context :backendWindow :watcher |
+			          | window |
+			          window := backendWindow osWindow.
+			          window deliverEvent: (OSWindowCloseEvent new
+					           window: window;
+					           yourself).
+			          {
+				          watcher isCloseRequested.
+				          window isValid } ].
+	self assert: answer equals: #( true true )
+]
+
 { #category : 'tests - offscreen' }
 PVGraphicsTest >> testAnOffscreenTargetWithDepthCarriesADepthViewAndStillReadsItsPixelsBackOnThisMachine [
 	"The target the F is drawn into: the same colour image and readback buffer, with a depth
@@ -987,6 +1039,17 @@ PVGraphicsTest >> testDriverInstallDuringRestoresDriverOnException [
 		raise: Error.
 	self assert: entered.
 	self assert: OSWindowDriver driverClass equals: original
+]
+
+{ #category : 'tests' }
+PVGraphicsTest >> testEveryBoundedWindowRunStopsOnTheOSClose [
+	"A lifecycle that loops over renderFrame itself would draw its full count whatever the
+	 reader pressed, so each one must hand its loop to the method that reads the watcher."
+
+	{
+		(PVHelloTriangleScene class >> #renderTriangleWith:).
+		(PVWindowColouredFScene class >> #turnTheFWith:) } do: [ :method |
+		self assert: (method sendsSelector: #renderFramesOf:atMost:until:) ]
 ]
 
 { #category : 'tests - geometry' }

@@ -83,19 +83,23 @@ PVWindowColouredFScene class >> turnTheF [
 
 { #category : 'presenting' }
 PVWindowColouredFScene class >> turnTheFWith: aBlock [
-	"Open a window, draw exampleFrameCount frames of one revolution, evaluate the block with
-	 the live scene before anything is released, and answer whatever it answered once the
-	 teardown has run. The window, the context and the driver are the superclass's to open and
-	 release; the scene is this method's, and its own ensure: releases it first."
+	"Open a window, draw exampleFrameCount frames of one revolution, or fewer if the OS close
+	 button is pressed first, evaluate the block with the live scene before anything is
+	 released, and answer whatever it answered once the teardown has run. The window, the
+	 context and the driver are the superclass's to open and release; the scene is this
+	 method's, and its own ensure: releases it first."
 
 	^ self
 		  openWindowTitled: self windowTitle
 		  extent: self exampleExtent
-		  during: [ :context :backendWindow |
+		  during: [ :context :backendWindow :watcher |
 			  | scene |
 			  scene := self prepare: context backendWindow: backendWindow.
 			  [
-			  1 to: self exampleFrameCount do: [ :frame | scene renderFrame ].
+			  self
+				  renderFramesOf: scene
+				  atMost: self exampleFrameCount
+				  until: watcher.
 			  aBlock value: scene ] ensure: [ scene destroy ] ]
 ]
 
