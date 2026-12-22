@@ -5702,6 +5702,49 @@ VkBindingsTest >> testTheDepthStencilStateLaysItsFieldsOutAsTheRegistrySays [
 		equals: 100
 ]
 
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheEnumViewListsEachValueInHexWithTheBitOfABitmask [
+	"The Values tab of a parsed enum lists its names in the order of their values, each value in
+	 hexadecimal because that is how the registry's readers compare them, and for a bitmask the
+	 position of a single bit, which is how vk.xml declares it. A mask of several bits has none."
+
+	| descriptor rows |
+	descriptor := VkEnumDescriptor new
+		              name: 'VkImageUsageFlagBits';
+		              type: #bitmask;
+		              values: (Dictionary newFrom: {
+						               ('VK_IMAGE_USAGE_STORAGE_BIT' -> 8).
+						               ('VK_IMAGE_USAGE_TRANSFER_SRC_BIT' -> 1).
+						               ('VK_IMAGE_USAGE_ALL' -> 9) });
+		              yourself.
+	rows := (descriptor inspectorValues: SpPresenter new) items.
+	self
+		assert: (rows collect: [ :each | each name ]) asArray
+		equals: #( 'VK_IMAGE_USAGE_TRANSFER_SRC_BIT' 'VK_IMAGE_USAGE_STORAGE_BIT' 'VK_IMAGE_USAGE_ALL' ).
+	self
+		assert: (rows collect: [ :each | each value ]) asArray
+		equals: #( '16r1 (bit 0)' '16r8 (bit 3)' '16r9' )
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheEnumViewWritesANegativeValueWithItsSign [
+	"VkResult's errors are negative. The tab writes them with their sign in front of the radix,
+	 so a reader sees an error code, not a large unsigned number."
+
+	| descriptor rows |
+	descriptor := VkEnumDescriptor new
+		              name: 'VkResult';
+		              type: #enum;
+		              values: (Dictionary newFrom: {
+						               ('VK_SUCCESS' -> 0).
+						               ('VK_ERROR_OUT_OF_HOST_MEMORY' -> -1) });
+		              yourself.
+	rows := (descriptor inspectorValues: SpPresenter new) items.
+	self
+		assert: (rows collect: [ :each | each name -> each value ]) asArray
+		equals: { ('VK_ERROR_OUT_OF_HOST_MEMORY' -> '-16r1'). ('VK_SUCCESS' -> '16r0') }
+]
+
 { #category : 'tests - constants' }
 VkBindingsTest >> testTheImageUsageBitsAreTheOnesTheRegistryDeclares [
 	"vk.xml declares each usage bit by its position: transfer source 0, transfer destination 1,
@@ -5908,6 +5951,21 @@ VkBindingsTest >> testThePushConstantRangeAndTheFormatPropertiesAreThreeWordsEac
 		equals: 4.
 	self assert: range stageFlags equals: 0.
 	self assert: properties optimalTilingFeatures equals: 0
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheRegistryExampleHoldsACoreAFeatureAndAnExtensionValue [
+	"The example shows the three places vk.xml declares a value of one enum — its own block, a
+	 Vulkan feature and an extension — and an alias, so its Values tab shows each of them read."
+
+	| values |
+	values := VkRegistryExamples imageLayoutFromThreeBlocks values.
+	self assert: (values at: 'VK_IMAGE_LAYOUT_UNDEFINED') equals: 0.
+	self assert: (values at: 'VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL') equals: 1000241000.
+	self assert: (values at: 'VK_IMAGE_LAYOUT_PRESENT_SRC_KHR') equals: 1000001002.
+	self
+		assert: (values at: 'VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL_KHR')
+		equals: (values at: 'VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL')
 ]
 
 { #category : 'tests - sampling' }

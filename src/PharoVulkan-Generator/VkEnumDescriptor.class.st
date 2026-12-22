@@ -16,6 +16,32 @@ Class {
 	#tag : 'Vulkan'
 }
 
+{ #category : 'inspecting' }
+VkEnumDescriptor >> describeValue: aNumber [
+	"A value in hexadecimal, the sign in front of the radix; a single bit of a bitmask also
+	 names its position, which is how vk.xml declares it. The API constants hold floats too."
+
+	| text |
+	aNumber isInteger ifFalse: [ ^ aNumber printString ].
+	text := aNumber printStringRadix: 16.
+	^ (type = #bitmask and: [ aNumber isPowerOfTwo ])
+		  ifTrue: [ text , ' (bit ' , (aNumber highBit - 1) printString , ')' ]
+		  ifFalse: [ text ]
+]
+
+{ #category : 'inspecting' }
+VkEnumDescriptor >> inspectorValues: aBuilder [
+	"Every value this enum holds once the features and the extensions have added theirs, read
+	 from the parsed dictionary without changing it."
+
+	<inspectorPresentationOrder: 30 title: 'Values'>
+	^ PVFactRow
+		  tableOf: self valueRows
+		  nameColumn: 'Name'
+		  valueColumn: 'Value'
+		  in: aBuilder
+]
+
 { #category : 'accessing' }
 VkEnumDescriptor >> name [
     ^ name
@@ -34,6 +60,18 @@ VkEnumDescriptor >> type [
 { #category : 'accessing' }
 VkEnumDescriptor >> type: aValue [
     type := aValue
+]
+
+{ #category : 'inspecting' }
+VkEnumDescriptor >> valueRows [
+	"One row per name, in the order of the values and then of the names, so a bit and its alias
+	 sit together."
+
+	^ (values associations asSortedCollection: [ :a :b |
+		   a value = b value
+			   ifTrue: [ a key <= b key ]
+			   ifFalse: [ a value < b value ] ]) asArray collect: [ :each |
+		  PVFactRow name: each key value: (self describeValue: each value) ]
 ]
 
 { #category : 'accessing' }

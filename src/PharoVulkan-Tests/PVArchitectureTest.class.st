@@ -47,7 +47,8 @@ PVArchitectureTest class >> allowedDependencies [
 		  'PharoVulkan-Graphics' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
 			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Inspector'
 			   'PharoVulkan-SPIRV' ).
-		  'PharoVulkan-Generator' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-SPIRV' ).
+		  'PharoVulkan-Generator' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Inspector'
+			   'PharoVulkan-SPIRV' ).
 		  "The documentation of this project, read by ArchDoc. It names no package of ours:
 		   a component map names its classes as symbols and a relation is declared as a
 		   pragma, both of which are literals, so the documented packages pay nothing and
@@ -56,8 +57,8 @@ PVArchitectureTest class >> allowedDependencies [
 		  'PharoVulkan-Documentation-Tests' -> #( 'PharoVulkan-Documentation'
 			   'PharoVulkan-Examples' ).
 		  'PharoVulkan-Examples' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
-			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Graphics'
-			   'PharoVulkan-Inspector' 'PharoVulkan-SPIRV' ).
+			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Generator'
+			   'PharoVulkan-Graphics' 'PharoVulkan-Inspector' 'PharoVulkan-SPIRV' ).
 		  'PharoVulkan-Bindings-Tests' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compute'
 			   'PharoVulkan-Core' 'PharoVulkan-Examples' 'PharoVulkan-Generator'
 			   'PharoVulkan-Graphics' 'PharoVulkan-Inspector' ).

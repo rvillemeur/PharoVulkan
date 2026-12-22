@@ -30,8 +30,10 @@ BaselineOfPharoVulkan >> baseline: spec [
 	 of 'default': a user of this project opens a device, runs something on it and draws. The
 	 generator and the examples are left out of 'default' because a user of the bindings needs
 	 neither. PharoVulkan-Examples requires all six code packages rather than Graphics alone,
-	 because there is an example class for each of them; Graphics would pull the others in anyway,
-	 but then the declaration would stop saying what the package reaches."
+	 because there is an example class for each of them; Graphics would pull the others in
+	 anyway, but then the declaration would stop saying what the package reaches. It requires
+	 the generator too, for the parsed registry VkRegistryExamples shows, so the 'examples'
+	 group loads the generator."
 
 	"PharoVulkan-Documentation holds this project's declarations to ArchDoc, which reads them and
 	 draws them. It is in the 'documentation' group and in no other group — not in 'default'
@@ -93,7 +95,8 @@ BaselineOfPharoVulkan >> baseline: spec [
 					   'PharoVulkan-SPIRV' ) ];
 			package: 'PharoVulkan-Generator'
 			with: [
-				spec requires: #( 'PharoVulkan-SPIRV' 'PharoVulkan-Bindings' ) ];
+				spec requires: #( 'PharoVulkan-SPIRV' 'PharoVulkan-Bindings'
+				   'PharoVulkan-Inspector' ) ];
 			package: 'PharoVulkan-Documentation'
 			with: [
 				spec requires:
@@ -108,7 +111,7 @@ BaselineOfPharoVulkan >> baseline: spec [
 				spec requires:
 					#( 'PharoVulkan-Graphics' 'PharoVulkan-Bindings' 'PharoVulkan-Core'
 					   'PharoVulkan-Compute' 'PharoVulkan-Compiler' 'PharoVulkan-SPIRV'
-					   'PharoVulkan-Inspector' ) ];
+					   'PharoVulkan-Inspector' 'PharoVulkan-Generator' ) ];
 			package: 'PharoVulkan-Bindings-Tests'
 			with: [
 				spec requires:
