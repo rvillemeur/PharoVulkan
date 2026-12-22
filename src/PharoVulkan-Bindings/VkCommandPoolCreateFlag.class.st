@@ -19,8 +19,9 @@ VkCommandPoolCreateFlag class >> namedBits [
 
 { #category : 'constants' }
 VkCommandPoolCreateFlag class >> resetCommandBufferBit [
-	"Lets one command buffer be reset on its own, with vkResetCommandBuffer or by beginning it
-	 again. Without it a buffer can only be recycled by resetting the whole pool."
+	"VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT. Lets one command buffer be reset on its
+	 own, with vkResetCommandBuffer or by beginning it again. Without it a buffer can only be
+	 recycled by resetting the whole pool."
 
-	^ 1
+	^ 16r00000002
 ]

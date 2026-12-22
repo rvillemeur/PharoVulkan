@@ -5645,6 +5645,15 @@ VkBindingsTest >> testSynchronization2FeaturesLayoutMatchesTheCLayout [
 		self assert: a second + a third <= b second ]
 ]
 
+{ #category : 'tests - constants' }
+VkBindingsTest >> testTheCommandPoolResetBitIsTheOneTheRegistryDeclares [
+	"vk.xml declares VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT at bit position 1; position
+	 0 is the transient bit. A pool created with the transient bit where the reset bit was meant
+	 may not have one of its command buffers begun again, which every re-recorded dispatch does."
+
+	self assert: VkCommandPoolCreateFlag resetCommandBufferBit equals: (1 bitShift: 1)
+]
+
 { #category : 'tests - depth' }
 VkBindingsTest >> testTheDepthCompareOperationIsNamed [
 	"The one comparison this project's depth test makes: a fragment survives when it is nearer
