@@ -140,7 +140,7 @@ BaselineOfPharoVulkan >> baseline: spec [
 			with: [
 				spec requires:
 					#( 'PharoVulkan-Graphics' 'PharoVulkan-Bindings' 'PharoVulkan-Core'
-					   'PharoVulkan-Compute' 'PharoVulkan-Compiler'
+					   'PharoVulkan-Compute' 'PharoVulkan-Compiler' 'PharoVulkan-SPIRV'
 					   'PharoVulkan-Examples' 'PharoVulkan-Inspector' ) ];
 			package: 'PharoVulkan-Tests'
 			with: [

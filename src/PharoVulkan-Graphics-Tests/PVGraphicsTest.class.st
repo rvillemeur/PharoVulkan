@@ -1561,6 +1561,94 @@ PVGraphicsTest >> testTheImagesOfARealSwapchainAreBorrowedImagesOfItsFormatAndEx
 			self assert: image usage equals: VkSwapchain imageUsage ] ]
 ]
 
+{ #category : 'tests - letter F shaders' }
+PVGraphicsTest >> testTheLetterFFragmentShaderPaintsTheFacesOwnColour [
+	"The fragment shader takes the one colour the vertex half handed on and writes it opaque:
+	 one input, one output and no pushed matrix, since nothing it does depends on the frame.
+	 Nothing is mixed in and nothing is lit, which is what lets a probe read a face's own
+	 colour back out of the rendered image."
+
+	| validator |
+	validator := PVSpirvValidator on: PVLetterFShaders fragmentShaderBytes.
+	self
+		assert: (validator variableCountInStorageClass: SpvStorageClass input)
+		equals: 1.
+	self
+		assert: (validator variableCountInStorageClass: SpvStorageClass output)
+		equals: 1.
+	self
+		assert:
+			(validator variableCountInStorageClass: SpvStorageClass pushConstant)
+		equals: 0.
+	self assert:
+		((PVKernelExamples >> #letterFFragment:) literals includes: 1.0)
+]
+
+{ #category : 'tests - letter F shaders' }
+PVGraphicsTest >> testTheLetterFShaderViewShowsWhatEachHalfDeclares [
+	"The holder's own view, built through the presenter builder as the inspector builds it. It
+	 is on the class side, because the holder has no instances: the two modules are compiled
+	 on the spot."
+
+	| presenter names |
+	presenter := (StInspectionContext new
+		              inspectedObject: PVLetterFShaders;
+		              methodSelector: #inspectorShaders:;
+		              yourself) basicNewInspectionPresenter:
+			             (SpPresenterBuilder newApplication: SpApplication new).
+	names := presenter columns first evaluation.
+	self
+		assert: (presenter items collect: [ :each | names value: each ]) asArray
+		equals: #( 'Vertex inputs' 'Vertex outputs' 'Pushed blocks'
+			   'Vertex bytes' 'Fragment inputs' 'Fragment outputs'
+			   'Fragment bytes' ).
+	self
+		assert: (presenter columns second evaluation value:
+				 (presenter items detect: [ :each |
+					  (names value: each) = 'Pushed blocks' ]))
+		equals: '1'
+]
+
+{ #category : 'tests - letter F shaders' }
+PVGraphicsTest >> testTheLetterFShadersCompileToSpirv [
+	"Both halves of the pair compile, and spirv-val passes on each where the tool is installed."
+
+	self
+		assertValidSpirv: PVLetterFShaders vertexShaderBytes
+		description: 'PVLetterFShaders vertexShaderBytes'.
+	self
+		assertValidSpirv: PVLetterFShaders fragmentShaderBytes
+		description: 'PVLetterFShaders fragmentShaderBytes'
+]
+
+{ #category : 'tests - letter F shaders' }
+PVGraphicsTest >> testTheLetterFVertexShaderReadsTwoAttributesAndOnePushedMatrix [
+	"The vertex shader's interface, read from the words of the module so this holds on a machine
+	 with no spirv-val: the position and the colour the vertex buffer carries are two input
+	 variables, the matrix is one push-constant block, and the pair of outputs is the clip
+	 position and the colour handed on. The attributes it declares and the floats PVLetterF
+	 writes per vertex have to agree, or the solid is read through the wrong stride."
+
+	| validator |
+	validator := PVSpirvValidator on: PVLetterFShaders vertexShaderBytes.
+	self
+		assert: (validator variableCountInStorageClass: SpvStorageClass input)
+		equals: 2.
+	self
+		assert:
+			(validator variableCountInStorageClass: SpvStorageClass pushConstant)
+		equals: 1.
+	self
+		assert: (validator variableCountInStorageClass: SpvStorageClass output)
+		equals: 2.
+	self
+		assert: PVLetterF floatsPerVertex
+		equals: (validator variableCountInStorageClass: SpvStorageClass input) * 3.
+	self
+		assert: validator entryPointInterfaceIds size
+		equals: 5
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testTheMatrixViewShowsTheFourRowsAndThePushConstantSize [
 	"The view builds through the presenter builder Pharo hands it, so it is built here the way

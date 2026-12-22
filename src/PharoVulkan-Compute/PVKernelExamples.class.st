@@ -240,6 +240,34 @@ out0 := position x , position y , 0.0 , 1.0.
 out1 := color normalize
 ]
 
+{ #category : 'shaders' }
+PVKernelExamples >> letterFFragment: faceColour [
+	"The fragment half of the coloured letter F: the face's own colour, opaque. Nothing is
+	 mixed in and nothing is lit, so which face a pixel came from can be read back from the
+	 colour it was painted."
+
+	<gpuFragment>
+	<param: #vec3 named: #faceColour>
+	<output: #vec4 named: #outColour location: 0>
+	out0 := faceColour x , faceColour y , faceColour z , 1.0
+]
+
+{ #category : 'shaders' }
+PVKernelExamples >> letterFVertex: position colour: colour mvp: mvp [
+	"The vertex half of the coloured letter F: the position is placed by the matrix the frame
+	 pushed, and the colour of the face the vertex belongs to is handed to the fragment half
+	 unchanged, so every triangle of one face is flat."
+
+	<gpuVertex>
+	<param: #vec3 named: #position>
+	<param: #vec3 named: #colour>
+	<pushConstant: #mat4 named: #mvp>
+	<output: #vec4 named: #glPosition builtin: #position>
+	<output: #vec3 named: #faceColour location: 0>
+	out0 := mvp * (position x , position y , position z , 1.0).
+	out1 := colour
+]
+
 { #category : 'kernels' }
 PVKernelExamples >> localIndexOf: wi data: data out: output [
 	"Reads the element its position inside the workgroup points at, and writes it to the slot

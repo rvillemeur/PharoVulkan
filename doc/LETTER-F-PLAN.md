@@ -216,7 +216,23 @@ Status: done.
 The vertex and fragment methods on `PVKernelExamples`, beside `glslTriVertex:color:`, and
 `PVLetterFShaders` in `PharoVulkan-Graphics` tag Shaders naming them.
 
-Status: not started.
+Done. `PVKernelExamples >> letterFVertex:colour:mvp:` places a three-dimensional position with the
+pushed matrix and hands the face's colour on unchanged, so every triangle of one face is flat;
+`letterFFragment:` writes that colour opaque, with nothing lit and nothing mixed in, which is what
+lets a probe read back which face a pixel came from. `PVLetterFShaders` names the pair, as
+`PVGlslTriangleShaders` names the triangle's. Four tests hold it: the validator's verdict on both
+halves, which skips here; the vertex shader's interface, read from the module as two inputs, one
+push-constant block and two outputs, with the floats `PVLetterF` writes per vertex held against the
+inputs so the stride cannot drift — a probe that made the matrix an ordinary parameter was checked
+to fail it; the fragment shader's one input, one output and no pushed block; and the holder's
+class-side view. Two examples on `PVValidationExamples` run the validator over each half.
+
+The gates ask the module through `PVSpirvValidator`, which answers how many variables it holds in a
+storage class, rather than reading the words again in a second place. Naming a storage class is what
+gave `PharoVulkan-Graphics-Tests` its first edge to `PharoVulkan-SPIRV`, stated in
+`allowedDependencies` and in `BaselineOfPharoVulkan` in this commit.
+
+Status: done.
 
 ### Unit 6 — depth in the shared graphics classes
 

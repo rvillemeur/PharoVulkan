@@ -49,6 +49,25 @@ PVValidationExamples class >> validatorOnHalfVectorAddKernel [
 ]
 
 { #category : 'examples' }
+PVValidationExamples class >> validatorOnLetterFFragmentShader [
+	"One click: the fragment half of the coloured letter F, which writes the face's own colour
+	 opaque and reads no pushed matrix at all."
+
+	<sampleInstance>
+	^ PVSpirvValidator on: PVLetterFShaders fragmentShaderBytes
+]
+
+{ #category : 'examples' }
+PVValidationExamples class >> validatorOnLetterFVertexShader [
+	"One click: the vertex half of the coloured letter F, the first shader of this project to
+	 read a pushed matrix. The Module tab names the push-constant block, and the verdict says
+	 whether its layout decorations satisfy the specification."
+
+	<sampleInstance>
+	^ PVSpirvValidator on: PVLetterFShaders vertexShaderBytes
+]
+
+{ #category : 'examples' }
 PVValidationExamples class >> validatorOnMatmulKernel [
 	"One click: the Phase 7 baseline matmul. The Entry point tab shows the 16 by 16
 	 workgroup from the kernel's pragma and the numWorkgroups built-in it reads for N."

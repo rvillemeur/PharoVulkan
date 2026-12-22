@@ -75,9 +75,12 @@ PVArchitectureTest class >> allowedDependencies [
 		  'PharoVulkan-Compute-Tests' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
 			   'PharoVulkan-Compiler-Tests' 'PharoVulkan-Compute' 'PharoVulkan-Core'
 			   'PharoVulkan-Examples' 'PharoVulkan-SPIRV' ).
+		  "The edge to SPIRV is the storage classes the letter F shaders' gates name: a test
+		   asking how many variables a module holds in the PushConstant storage class has to
+		   say which class it means, and that constant belongs to SPIR-V."
 		  'PharoVulkan-Graphics-Tests' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
 			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Examples'
-			   'PharoVulkan-Graphics' 'PharoVulkan-Inspector' ).
+			   'PharoVulkan-Graphics' 'PharoVulkan-Inspector' 'PharoVulkan-SPIRV' ).
 		  "The aggregate package holds this test and its fixtures. Its edges are the class the
 		   planted fixture names and the inspector row, which belongs to no layer and so is
 		   covered here rather than in a test package of its own."
