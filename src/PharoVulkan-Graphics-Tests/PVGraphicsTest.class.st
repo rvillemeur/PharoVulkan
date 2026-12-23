@@ -551,6 +551,19 @@ PVGraphicsTest >> testAFaceRefusesAnythingButFourCorners [
 		raise: Error
 ]
 
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testAFaceThatLooksAtTheLightShowsItsOwnColour [
+	"Full brightness changes nothing: the colour the letter declares is the colour predicted."
+
+	| drawing |
+	drawing := PVLitFDrawing new.
+	self
+		assert: (drawing
+				 litColourOf: drawing letterF faces first
+				 atTurn: PVOffscreenLitFScene turnTowardsTheLight)
+		equals: PVLetterF frontColumnColour
+]
+
 { #category : 'tests - vertices' }
 PVGraphicsTest >> testAFloatIsWrittenIntoTheVertexDataAsFourLittleEndianBytes [
 	"The vertex buffer holds IEEE 32-bit floats in device order, which is little endian on every
@@ -633,6 +646,32 @@ PVGraphicsTest >> testAFramebufferRequestCountsTheViewsItWasGiven [
 		self assert: info width equals: VkImage exampleExtent x ] ensure: [
 			info getHandle free.
 			run free ] ]
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testALitRuleAcceptsThePredictedColourAndNoOther [
+	"Without a device: a rule that accepted anything would let every render through. The front of
+	 the column seen square on must show 0.84 of its colour, so its rule refuses the full colour
+	 and the ambient one, and the rule of a notch refuses a lit face. A scene no one turned
+	 stands where every offscreen F does."
+
+	| scene rules front notch middle |
+	scene := PVOffscreenLitFScene new.
+	self assert: scene turn equals: PVOffscreenLitFScene exampleTurn.
+	scene turn: 0.0.
+	rules := scene predictedRulesOn: PVOffscreenLitFScene exampleExtent testingDepth: true.
+	front := rules first.
+	notch := rules last.
+	middle := scene letterF faces first pointAtTextureCoordinates: 0.5 @ 0.5.
+	self assert: front position equals: ((PVProjectedLetterF
+			  letter: scene letterF
+			  matrix: (PVLetterF matrixForTurn: 0.0)
+			  extent: PVOffscreenLitFScene exampleExtent) pixelOf: middle).
+	self assert: (front holdsFor: #( 193 42 50 255 )).
+	self deny: (front holdsFor: #( 230 50 60 255 )).
+	self deny: (front holdsFor: #( 46 10 12 255 )).
+	self assert: (notch holdsFor: #( 0 0 0 255 )).
+	self deny: (notch holdsFor: #( 193 42 50 255 ))
 ]
 
 { #category : 'tests - letter F' }
