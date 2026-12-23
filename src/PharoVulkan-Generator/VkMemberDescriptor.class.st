@@ -1,7 +1,7 @@
 "
 I describe one member of a Vulkan structure, or one parameter of a command, as vk.xml declares it.
 
-isPointer is true when a star follows the type. arrayLength is the number of elements of a fixed array, all its dimensions multiplied, or nil. bitWidth is the width of a bitfield, or nil. requiredValue is the name of the only value the member may hold, which vk.xml gives for sType, or nil.
+pointerDepth is the number of stars that follow the type. arrayLength is the number of elements of a fixed array, all its dimensions multiplied, or nil. bitWidth is the width of a bitfield, or nil. requiredValue is the name of the only value the member may hold, which vk.xml gives for sType, or nil.
 "
 Class {
 	#name : 'VkMemberDescriptor',
@@ -9,7 +9,7 @@ Class {
 	#instVars : [
 		'name',
 		'type',
-		'isPointer',
+		'pointerDepth',
 		'arrayLength',
 		'bitWidth',
 		'requiredValue'
@@ -44,20 +44,22 @@ VkMemberDescriptor >> declaration [
 	"The type as C writes it around the name: float[4], void*, uint32_t:8."
 
 	| text |
-	text := type , (isPointer ifTrue: [ '*' ] ifFalse: [ '' ]).
+	text := type , (String new: pointerDepth withAll: $*).
 	arrayLength ifNotNil: [ text := text , '[' , arrayLength printString , ']' ].
 	bitWidth ifNotNil: [ text := text , ':' , bitWidth printString ].
 	^ text
 ]
 
-{ #category : 'accessing' }
+{ #category : 'testing' }
 VkMemberDescriptor >> isPointer [
-    ^ isPointer
+	^ pointerDepth > 0
 ]
 
-{ #category : 'accessing' }
-VkMemberDescriptor >> isPointer: aValue [
-    isPointer := aValue
+{ #category : 'testing' }
+VkMemberDescriptor >> isStructureType [
+	"True of the sType member a structure of a pNext chain begins with."
+
+	^ name = 'sType'
 ]
 
 { #category : 'accessing' }
@@ -68,6 +70,16 @@ VkMemberDescriptor >> name [
 { #category : 'accessing' }
 VkMemberDescriptor >> name: aValue [
     name := aValue
+]
+
+{ #category : 'accessing' }
+VkMemberDescriptor >> pointerDepth [
+	^ pointerDepth
+]
+
+{ #category : 'accessing' }
+VkMemberDescriptor >> pointerDepth: aValue [
+	pointerDepth := aValue
 ]
 
 { #category : 'accessing' }

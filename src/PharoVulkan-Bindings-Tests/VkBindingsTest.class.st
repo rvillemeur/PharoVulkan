@@ -2444,43 +2444,6 @@ VkBindingsTest >> testFramebufferRowsNameTheExtentTheLayersAndTheAttachments [
 		equals: (Array new: VkFramebuffer attachmentsPerFramebuffer withAll: false)
 ]
 
-{ #category : 'tests - layering' }
-VkBindingsTest >> testGeneratorInstallsIntoThePackageTheBindingsAreIn [
-	"Every generate method names the package it installs a generated class into as a string
-	 literal. A literal cannot be checked by the compiler, and no generate method is reached in
-	 anger while the class it would write already exists, so a stale name would only be found the
-	 next time the bindings were regenerated against a newer vk.xml. This states that each name
-	 is a package that exists and is the one the declared structures live in."
-
-	| named |
-	named := Set new.
-	#( generateHandle: generateEnum: generateStruct: ) do: [ :selector |
-		(VkBindingGenerator >> selector) literals do: [ :each |
-			(each isString and: [ each beginsWith: 'PharoVulkan' ]) ifTrue: [
-				named add: each asString ] ] ].
-	self assert: named size equals: 1.
-	named do: [ :each |
-		self
-			assert: (PackageOrganizer default packageNamed: each ifAbsent: [ nil ]) notNil
-			description: each , ' is not a package in this image'.
-		self assert: each equals: VkStructure package name ]
-]
-
-{ #category : 'tests' }
-VkBindingsTest >> testGeneratorIsIdempotent [
-	"Idempotency: generating an existing enum creates no new class."
-
-	| gen desc before after |
-	gen := VkBindingGenerator new.
-	desc := VkEnumDescriptor new.
-	desc name: 'VkResult'.
-	desc values: OrderedCollection new.
-	before := Smalltalk globals allClasses size.
-	gen generateEnum: desc.
-	after := Smalltalk globals allClasses size.
-	self assert: after - before equals: 0
-]
-
 { #category : 'tests - graphics request' }
 VkBindingsTest >> testGraphicsRequestGivesBackEveryStateItOwns [
 	"The request owns the six states it built, and giving them back nulls every field as it

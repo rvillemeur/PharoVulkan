@@ -19,6 +19,15 @@ VkRegistryExamples class >> arrayMemberRegistry [
 ]
 
 { #category : 'generator' }
+VkRegistryExamples class >> generatorOfARectangle [
+	"One click: the generator over a small registry, before it writes anything. The Structures tab
+	 holds the three bound structures of that registry against the image."
+
+	<sampleInstance>
+	^ VkBindingGenerator on: (self parserOf: self rectangleRegistry)
+]
+
+{ #category : 'generator' }
 VkRegistryExamples class >> imageLayoutFromThreeBlocks [
 	"One click: VkImageLayout as the parser reads it from a small registry — UNDEFINED from its
 	 own block, DEPTH_ATTACHMENT_OPTIMAL from Vulkan 1.2 in the range of the extension it was
@@ -26,12 +35,34 @@ VkRegistryExamples class >> imageLayoutFromThreeBlocks [
 	 promoted value."
 
 	<sampleInstance>
-	| file parser |
+	^ (self parserOf: self threeBlockRegistry) enums at: 'VkImageLayout'
+]
+
+{ #category : 'generator' }
+VkRegistryExamples class >> layoutOfARectangle [
+	"One click: the layout calculator over a small registry. The Sizes tab gives sixteen bytes to
+	 the rectangle, eight for each structure it holds, and says why the bitfield is refused."
+
+	<sampleInstance>
+	^ VkRegistryLayout on: (self parserOf: self rectangleRegistry)
+]
+
+{ #category : 'generator' }
+VkRegistryExamples class >> parserOf: aRegistryString [
+	| file |
 	file := FileSystem memory root / 'vk.xml'.
-	file writeStreamDo: [ :stream | stream nextPutAll: self threeBlockRegistry ].
-	parser := VkXmlParser new.
-	parser parseFile: file.
-	^ parser enums at: 'VkImageLayout'
+	file writeStreamDo: [ :stream | stream nextPutAll: aRegistryString ].
+	^ VkXmlParser new
+		  parseFile: file;
+		  yourself
+]
+
+{ #category : 'generator' }
+VkRegistryExamples class >> rectangleRegistry [
+	"The registry layoutOfARectangle and generatorOfARectangle read: two structures held by value
+	 in a third, and a bitfield, which has no place of its own."
+
+	^ '<registry><types><type category="struct" name="VkOffset2D"><member><type>int32_t</type> <name>x</name></member><member><type>int32_t</type> <name>y</name></member></type><type category="struct" name="VkExtent2D"><member><type>uint32_t</type> <name>width</name></member><member><type>uint32_t</type> <name>height</name></member></type><type category="struct" name="VkRect2D"><member><type>VkOffset2D</type> <name>offset</name></member><member><type>VkExtent2D</type> <name>extent</name></member></type><type category="struct" name="VkSampleMask"><member><type>uint32_t</type> <name>mask</name>:8</member></type></types></registry>'
 ]
 
 { #category : 'generator' }
@@ -40,12 +71,7 @@ VkRegistryExamples class >> structureWithArrayMembers [
 	 array sized by a number and another sized by a constant of the registry."
 
 	<sampleInstance>
-	| file parser |
-	file := FileSystem memory root / 'vk.xml'.
-	file writeStreamDo: [ :stream | stream nextPutAll: self arrayMemberRegistry ].
-	parser := VkXmlParser new.
-	parser parseFile: file.
-	^ parser types at: 'VkSampleProperties'
+	^ (self parserOf: self arrayMemberRegistry) types at: 'VkSampleProperties'
 ]
 
 { #category : 'generator' }

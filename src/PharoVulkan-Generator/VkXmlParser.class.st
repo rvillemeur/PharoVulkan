@@ -104,7 +104,7 @@ VkXmlParser >> declarationFrom: node [
 	desc := VkMemberDescriptor new.
 	desc name: (self textOfChildNamed: 'name' in: node).
 	desc type: (self textOfChildNamed: 'type' in: node).
-	desc isPointer: (node text asString includesSubstring: '*').
+	desc pointerDepth: (node text asString occurrencesOf: $*).
 	desc arrayLength: (self arrayLengthOf: node).
 	desc bitWidth: (self bitWidthOf: node).
 	desc requiredValue: (node at: 'values').

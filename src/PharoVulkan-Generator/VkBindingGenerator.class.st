@@ -1,245 +1,421 @@
 "
-Generates PharoVulkan-Bindings classes from VkXmlParser output.
-Run generateAll to create enums, structs, handles, and command stubs.
-Re-running is idempotent: existing methods are skipped with a Transcript warning.
-Key method: generateAll.
+I write the bindings of PharoVulkan-Bindings from a vk.xml a VkXmlParser has read.
+
+Every method I write is in the protocol generatedProtocol names. A method in any other protocol was written by hand, and I neither replace nor remove it. Generating twice writes nothing the second time; changes lists what was written.
+
+What is bound is a choice, and my class side lists it: structureNames holds the structures. The handles and the structures one of them holds by value come with it.
+
+A structure is checked before it is installed: uFFI must place every member where VkRegistryLayout says C does.
+
+Usage:
+	(VkBindingGenerator on: parser) generateStructures
 "
 Class {
 	#name : 'VkBindingGenerator',
 	#superclass : 'Object',
 	#instVars : [
 		'parser',
-		'targetEnvironment',
-		'newClassCount'
+		'layout',
+		'changes'
 	],
 	#category : 'PharoVulkan-Generator-Vulkan',
 	#package : 'PharoVulkan-Generator',
 	#tag : 'Vulkan'
 }
 
-{ #category : 'generating' }
-VkBindingGenerator >> ffiCallSourceFor: cmdDesc selector: sel [
-    | buf params kws |
-    params := cmdDesc params.
-    buf := WriteStream on: String new.
-    params isEmpty
-        ifTrue: [
-            buf nextPutAll: sel.
-            buf nextPutAll: (String with: Character cr).
-            buf nextPutAll: '    ^ self ffiCall: #( '.
-            buf nextPutAll: cmdDesc returnType , ' ' , cmdDesc name , ' () )' ]
-        ifFalse: [
-            kws := sel substrings: ':'.
-            kws doWithIndex: [ :kw :i |
-                | arg |
-                arg := (params at: i) name.
-                i > 1 ifTrue: [ buf nextPut: $  ].
-                buf nextPutAll: kw , ': a'.
-                arg isEmpty ifFalse: [
-                    buf nextPut: arg first asUppercase.
-                    arg size > 1 ifTrue: [ buf nextPutAll: (arg copyFrom: 2 to: arg size) ] ] ].
-            buf nextPutAll: (String with: Character cr).
-            buf nextPutAll: '    ^ self ffiCall: #( '.
-            buf nextPutAll: cmdDesc returnType , ' ' , cmdDesc name , ' ( '.
-            params doWithIndex: [ :p :i |
-                i > 1 ifTrue: [ buf nextPutAll: ', ' ].
-                buf nextPutAll: p type.
-                p isPointer ifTrue: [ buf nextPut: $* ].
-                buf nextPut: $  .
-                buf nextPutAll: 'a'.
-                p name isEmpty ifFalse: [
-                    buf nextPut: p name first asUppercase.
-                    p name size > 1 ifTrue: [ buf nextPutAll: (p name copyFrom: 2 to: p name size) ] ] ].
-            buf nextPutAll: ' ) )' ].
-    ^ buf contents
+{ #category : 'constants' }
+VkBindingGenerator class >> generatedProtocol [
+	"The protocol of every method the generator writes. A method in any other protocol was written
+	 by hand, and the generator leaves it alone."
+
+	^ #generated
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> ffiTypeFor: aMemberDescriptor [
-    | t |
-    t := aMemberDescriptor type.
-    aMemberDescriptor isPointer ifTrue: [ ^ 'pointer' ].
-    (t = 'uint8_t')  ifTrue: [ ^ 'uint8' ].
-    (t = 'uint16_t') ifTrue: [ ^ 'uint16' ].
-    (t = 'uint32_t') ifTrue: [ ^ 'uint32' ].
-    (t = 'uint64_t') ifTrue: [ ^ 'uint64' ].
-    (t = 'int8_t')   ifTrue: [ ^ 'int8' ].
-    (t = 'int16_t')  ifTrue: [ ^ 'int16' ].
-    (t = 'int32_t')  ifTrue: [ ^ 'int32' ].
-    (t = 'int64_t')  ifTrue: [ ^ 'int64' ].
-    (t = 'float')    ifTrue: [ ^ 'float' ].
-    (t = 'double')   ifTrue: [ ^ 'double' ].
-    (t = 'size_t')   ifTrue: [ ^ 'ulong' ].
-    (t = 'VkBool32')      ifTrue: [ ^ 'uint32' ].
-    (t = 'VkFlags')       ifTrue: [ ^ 'uint32' ].
-    (t = 'VkFlags64')     ifTrue: [ ^ 'uint64' ].
-    (t = 'VkDeviceSize')  ifTrue: [ ^ 'uint64' ].
-    (t = 'VkDeviceAddress') ifTrue: [ ^ 'uint64' ].
-    (t = 'char')          ifTrue: [ ^ 'uint8' ].
-    (t beginsWith: 'Vk') ifTrue: [
-        (#('Flags' 'FlagBits' 'Type' 'Mode' 'Result')
-            anySatisfy: [ :suf | t endsWith: suf ])
-            ifTrue: [ ^ 'uint32' ] ].
-    ^ 'pointer'
+{ #category : 'instance creation' }
+VkBindingGenerator class >> on: aVkXmlParser [
+	^ self new
+		  parser: aVkXmlParser;
+		  yourself
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> fieldsSourceFor: aVkTypeDescriptor [
-    "Build the fieldsDesc source string for a struct."
-    | buf |
-    buf := WriteStream on: String new.
-    buf nextPutAll: '#('.
-    aVkTypeDescriptor members do: [:m |
-        | ffiType |
-        ffiType := self ffiTypeFor: m.
-        buf nextPutAll: '(#'.
-        buf nextPutAll: m name.
-        buf nextPutAll: ' #'.
-        buf nextPutAll: ffiType.
-        buf nextPutAll: ') '].
-    buf nextPut: $).
-    ^ buf contents
+{ #category : 'manifest' }
+VkBindingGenerator class >> structureNames [
+	"The structures bound on purpose. What one of them holds by value is added by itself, see
+	 structuresNeededBy:."
+
+	^ #(
+		'VkApplicationInfo'
+		'VkAttachmentDescription'
+		'VkAttachmentReference'
+		'VkBaseOutStructure'
+		'VkBufferCreateInfo'
+		'VkBufferImageCopy'
+		'VkCommandBufferAllocateInfo'
+		'VkCommandBufferBeginInfo'
+		'VkCommandBufferSubmitInfo'
+		'VkCommandPoolCreateInfo'
+		'VkComponentMapping'
+		'VkComputePipelineCreateInfo'
+		'VkDependencyInfo'
+		'VkDescriptorBufferInfo'
+		'VkDescriptorImageInfo'
+		'VkDescriptorPoolCreateInfo'
+		'VkDescriptorPoolSize'
+		'VkDescriptorSetAllocateInfo'
+		'VkDescriptorSetLayoutBinding'
+		'VkDescriptorSetLayoutCreateInfo'
+		'VkDeviceCreateInfo'
+		'VkDeviceQueueCreateInfo'
+		'VkExtent2D'
+		'VkExtent3D'
+		'VkFenceCreateInfo'
+		'VkFormatProperties'
+		'VkFramebufferCreateInfo'
+		'VkGraphicsPipelineCreateInfo'
+		'VkImageBlit'
+		'VkImageCreateInfo'
+		'VkImageMemoryBarrier2'
+		'VkImageSubresourceLayers'
+		'VkImageSubresourceRange'
+		'VkImageViewCreateInfo'
+		'VkInstanceCreateInfo'
+		'VkMemoryAllocateInfo'
+		'VkMemoryBarrier2'
+		'VkMemoryRequirements'
+		'VkOffset2D'
+		'VkOffset3D'
+		'VkPhysicalDevice16BitStorageFeatures'
+		'VkPhysicalDeviceCooperativeMatrixFeaturesKHR'
+		'VkPhysicalDeviceFeatures'
+		'VkPhysicalDeviceFeatures2'
+		'VkPhysicalDeviceLimits'
+		'VkPhysicalDeviceProperties'
+		'VkPhysicalDeviceProperties2'
+		'VkPhysicalDeviceShaderFloat16Int8Features'
+		'VkPhysicalDeviceSubgroupProperties'
+		'VkPhysicalDeviceSynchronization2Features'
+		'VkPhysicalDeviceVulkanMemoryModelFeatures'
+		'VkPipelineColorBlendAttachmentState'
+		'VkPipelineColorBlendStateCreateInfo'
+		'VkPipelineDepthStencilStateCreateInfo'
+		'VkPipelineDynamicStateCreateInfo'
+		'VkPipelineInputAssemblyStateCreateInfo'
+		'VkPipelineLayoutCreateInfo'
+		'VkPipelineMultisampleStateCreateInfo'
+		'VkPipelineRasterizationStateCreateInfo'
+		'VkPipelineShaderStageCreateInfo'
+		'VkPipelineVertexInputStateCreateInfo'
+		'VkPipelineViewportStateCreateInfo'
+		'VkPresentInfoKHR'
+		'VkPushConstantRange'
+		'VkQueueFamilyProperties'
+		'VkRect2D'
+		'VkRenderPassBeginInfo'
+		'VkRenderPassCreateInfo'
+		'VkSamplerCreateInfo'
+		'VkSemaphoreCreateInfo'
+		'VkSemaphoreSubmitInfo'
+		'VkShaderModuleCreateInfo'
+		'VkStencilOpState'
+		'VkSubmitInfo2'
+		'VkSubpassDescription'
+		'VkSurfaceCapabilitiesKHR'
+		'VkSurfaceFormatKHR'
+		'VkSwapchainCreateInfoKHR'
+		'VkVertexInputAttributeDescription'
+		'VkVertexInputBindingDescription'
+		'VkViewport'
+		'VkWriteDescriptorSet' )
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> generateAll [
-    "Generate all bindings in dependency order: enums first, then structs, then handles, then commands."
-    parser enums  do: [:desc | self generateEnum: desc].
-    parser types  do: [:desc |
-        desc category = #struct  ifTrue: [self generateStruct: desc].
-        desc category = #handle  ifTrue: [self generateHandle: desc].
-        desc category = #union   ifTrue: [self generateStruct: desc]].
-    self generateCommands
+{ #category : 'constants' }
+VkBindingGenerator class >> uffiNames [
+	"The name uFFI gives each C type the registry builds on. A char array is read as bytes, and a
+	 size_t is 64 bits wide on the systems this project runs on."
+
+	^ {
+		  ('char' -> 'uint8').
+		  ('int8_t' -> 'int8').
+		  ('uint8_t' -> 'uint8').
+		  ('int16_t' -> 'int16').
+		  ('uint16_t' -> 'uint16').
+		  ('int32_t' -> 'int32').
+		  ('uint32_t' -> 'uint32').
+		  ('float' -> 'float').
+		  ('int64_t' -> 'int64').
+		  ('uint64_t' -> 'uint64').
+		  ('double' -> 'double').
+		  ('size_t' -> 'uint64') } asDictionary
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> generateAll: aFilePath [
-    | p |
-    p := VkXmlParser new.
-    p parseFile: aFilePath.
-    self parser: p.
-    newClassCount := 0.
-    self generateAll
+{ #category : 'array types' }
+VkBindingGenerator >> arrayTypesSource [
+	"The method that gives every variable of the pool its array type. The name says which: Float_4
+	 is four floats and VkOffset3D_2 two VkOffset3D."
+
+	^ String streamContents: [ :stream |
+		  stream nextPutAll: 'initialize'; cr; tab; nextPutAll: '"The fixed arrays the structures hold, each named after its element and its length."'; cr.
+		  VkTypes classVarNames sorted
+			  do: [ :each |
+				  | element |
+				  element := each copyUpToLast: $_.
+				  stream cr; tab;
+					  nextPutAll: each;
+					  nextPutAll: ' := FFIArray ofType: ';
+					  nextPutAll: ((element beginsWith: 'Vk') ifTrue: [ element ] ifFalse: [ '#' , element uncapitalized ]);
+					  nextPutAll: ' size: ';
+					  nextPutAll: (each copyAfterLast: $_) ]
+			  separatedBy: [ stream nextPut: $. ] ]
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> generateCommands [
-    "Add class-side ffiCall: stub methods to Vk for each parsed command.
-     Skips commands whose selector already exists on Vk class (idempotent)."
-    parser commands do: [:desc |
-        | selector |
-        selector := self pharoSelectorFor: desc.
-        (Vk class includesSelector: selector asSymbol) ifTrue: [
-            Transcript showCr: '[VkBindingGenerator] skipping existing Vk >> ' , selector]
-        ifFalse: [
-            Vk class compile: (self ffiCallSourceFor: desc selector: selector)
-                classified: 'generated-api']]
+{ #category : 'accessing' }
+VkBindingGenerator >> changes [
+	"The methods and the classes this generator wrote, one string each, in order. Generating what
+	 is already there adds none."
+
+	^ changes
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> generateEnum: enumDesc [
-    | className enumClass |
-    className := enumDesc name.
-    (className isNil or: [ className isEmpty ]) ifTrue: [ ^ self ].
-    className first isUppercase ifFalse: [ ^ self ].
-    (className allSatisfy: [ :c | c isAlphaNumeric or: [ c = $_ ] ]) ifFalse: [ ^ self ].
-    (Smalltalk globals includesKey: className asSymbol)
-        ifFalse: [
-            enumClass := Object << className asSymbol
-                package: 'PharoVulkan-Bindings'.
-            enumClass comment: 'Generated Vulkan enum: ' , className.
-            newClassCount := newClassCount + 1 ]
-        ifTrue: [ enumClass := Smalltalk at: className asSymbol ].
-    enumDesc values associationsDo: [ :assoc |
-        | sel val src |
-        sel := self selectorFrom: assoc key.
-        val := assoc value.
-        src := sel , (String with: Character cr) , '    ^ ' , val printString.
-        (enumClass respondsTo: sel asSymbol) ifFalse: [
-            enumClass class compile: src classified: 'constants' ] ]
+{ #category : 'structures' }
+VkBindingGenerator >> checkLayoutOf: aTypeName [
+	"Refuse a structure uFFI would lay out otherwise than C, before anything is installed. The
+	 field list is read by uFFI's own parser, and its sizes and alignments are uFFI's."
+
+	| spec end rows |
+	spec := FFIExternalStructureFieldParser new
+		        parseFields: (self class compiler evaluate: (self fieldsLiteralFor: aTypeName))
+		        structure: VkStructure.
+	end := 0.
+	rows := OrderedCollection new.
+	spec fieldsAndTypesDo: [ :field :type |
+		| offset |
+		offset := end roundUpTo: type typeAlignment.
+		end := offset + type typeSize.
+		rows add: { field asString. offset. type typeSize } ].
+	rows asArray = (layout rowsOf: aTypeName) ifFalse: [
+		self error: 'uFFI does not lay ' , aTypeName , ' out as C does' ]
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> generateHandle: aVkTypeDescriptor [
-    "Create a VkHandle subclass for an opaque handle type.
-     Adds _H suffix to avoid collision with higher-level wrapper classes."
-    | className cls |
-    className := (aVkTypeDescriptor name , '_H') asSymbol.
-    (self targetEnvironment includesKey: className) ifTrue: [^self].
-    cls := (VkHandle << className)
-        slots: #();
-        package: 'PharoVulkan-Bindings';
-        install.
-    cls comment: 'Generated opaque handle for ' , aVkTypeDescriptor name
+{ #category : 'installing' }
+VkBindingGenerator >> classNamed: aName under: aSuperclass [
+	"The class of that name, created beside its superclass when the image has none."
+
+	^ self class environment at: aName asSymbol ifAbsent: [
+		  (aSuperclass << aName asSymbol)
+			  tag: aSuperclass packageTag name;
+			  package: aSuperclass package name;
+			  install ]
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> generateStruct: aVkTypeDescriptor [
-    "Create a VkStructure subclass for a Vulkan struct/union.
-     Skips if class already exists (idempotent)."
-    | className cls fieldsSource |
-    className := aVkTypeDescriptor name asSymbol.
-    (self targetEnvironment includesKey: className) ifTrue: [^self].
-    cls := (VkStructure << className)
-        slots: #();
-        package: 'PharoVulkan-Bindings';
-        install.
-    cls comment: 'Generated Vulkan struct binding for ' , aVkTypeDescriptor name , '.
-Fields match the C struct layout. See VkStructure for base behaviour.'.
-    fieldsSource := self fieldsSourceFor: aVkTypeDescriptor.
-    cls class compile: 'fieldsDesc
-    ^ ' , fieldsSource
-        classified: 'fields'.
-    cls compile: 'initialize
-    self defineFields'
-        classified: 'initialization'
+{ #category : 'installing' }
+VkBindingGenerator >> compile: aSource in: aBehavior [
+	"Write that method in the generated protocol, unless it is there already or was written by
+	 hand. Answer whether anything was written."
+
+	(#( #current #byHand ) includes: (self stateOf: aSource in: aBehavior)) ifTrue: [ ^ false ].
+	changes add: aBehavior name , ' >> ' , (aBehavior compile: aSource classified: self class generatedProtocol).
+	^ true
+]
+
+{ #category : 'array types' }
+VkBindingGenerator >> ensureArrayTypesOf: aTypeName [
+	"A fieldsDesc names a fixed array by a variable of the VkTypes pool, so the variable has to
+	 exist, and hold the array type, before the structure is read."
+
+	((layout typeNamed: aTypeName) members select: [ :each | each arrayLength notNil ]) do: [ :each |
+		| variable |
+		variable := (self uffiTypeOf: each) asSymbol.
+		(VkTypes hasClassVarNamed: variable) ifFalse: [ VkTypes addClassVarNamed: variable ] ].
+	(self compile: self arrayTypesSource in: VkTypes class) ifTrue: [ VkTypes initialize ]
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> fieldsLiteralFor: aTypeName [
+	"The literal array a fieldsDesc answers, one member a line."
+
+	^ String streamContents: [ :stream |
+		  stream nextPutAll: '#('.
+		  (layout typeNamed: aTypeName) members
+			  do: [ :each |
+				  stream cr; tab; tab;
+					  nextPutAll: (self uffiTypeOf: each);
+					  space;
+					  nextPutAll: each name ]
+			  separatedBy: [ stream nextPut: $; ].
+		  stream nextPutAll: ' )' ]
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> fieldsSourceFor: aTypeName [
+	^ 'fieldsDesc' , String cr , String tab , '^ ' , (self fieldsLiteralFor: aTypeName)
+]
+
+{ #category : 'handles' }
+VkBindingGenerator >> generateHandleNamed: aTypeName [
+	"The class a handle is passed as. The _H keeps it apart from the class that wraps the object."
+
+	self classNamed: aTypeName , '_H' under: VkHandle
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> generateStructureNamed: aTypeName [
+	"Write the class of that structure, and its accessors when its fields changed."
+
+	| class |
+	self ensureArrayTypesOf: aTypeName.
+	self checkLayoutOf: aTypeName.
+	class := self classNamed: aTypeName under: VkStructure.
+	(self compile: (self fieldsSourceFor: aTypeName) in: class class) ifTrue: [ self rebuildAccessorsOf: class ].
+	self stampStructureTypeOf: aTypeName in: class
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> generateStructures [
+	"Every structure of the manifest, after the handles and the structures it holds."
+
+	| names |
+	names := self structuresNeededBy: self class structureNames.
+	(self handlesHeldBy: names) do: [ :each | self generateHandleNamed: each ].
+	names do: [ :each | self generateStructureNamed: each ]
+]
+
+{ #category : 'handles' }
+VkBindingGenerator >> handlesHeldBy: someStructureNames [
+	"The handles those structures hold by value, in the order of their names."
+
+	| names |
+	names := Set new.
+	someStructureNames do: [ :structure |
+		(layout typeNamed: structure) members do: [ :each |
+			(each isPointer not and: [ (layout categoryOf: each type) = #handle ]) ifTrue: [ names add: each type ] ] ].
+	^ names sorted
+]
+
+{ #category : 'initialization' }
+VkBindingGenerator >> initialize [
+	super initialize.
+	changes := OrderedCollection new
+]
+
+{ #category : 'inspecting' }
+VkBindingGenerator >> inspectorStructures: aBuilder [
+	"Whether the field list of each bound structure is what this registry gives."
+
+	<inspectorPresentationOrder: 30 title: 'Structures'>
+	^ PVFactRow
+		  tableOf: self structureRows
+		  nameColumn: 'Structure'
+		  valueColumn: 'Field list'
+		  in: aBuilder
 ]
 
 { #category : 'accessing' }
 VkBindingGenerator >> parser: aVkXmlParser [
-    parser := aVkXmlParser
+	parser := aVkXmlParser.
+	layout := VkRegistryLayout on: aVkXmlParser
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> pharoSelectorFor: aCommandDescriptor [
-    "Convert a Vulkan command name to a Pharo keyword selector.
-     vkCreateInstance -> createInstance: (drops vk prefix, adds : per param)."
-    | name base params parts |
-    name := aCommandDescriptor name.
-    base := (name copyFrom: 3 to: name size).
-    base := base first asLowercase asString , (base copyFrom: 2 to: base size).
-    params := aCommandDescriptor params.
-    params isEmpty ifTrue: [^base].
-    parts := WriteStream on: String new.
-    params doWithIndex: [:p :i |
-        i = 1 ifTrue: [parts nextPutAll: base , ':']
-               ifFalse: [parts nextPutAll: p name , ':']].
-    ^ parts contents
+{ #category : 'structures' }
+VkBindingGenerator >> rebuildAccessorsOf: aClass [
+	"Have uFFI write the accessors again, once those of a field that is gone are removed: they
+	 would read an offset nobody maintains."
+
+	| fields |
+	fields := aClass fieldSpec fieldNames.
+	(aClass selectorsInProtocol: aClass generatedFieldProtocolName)
+		reject: [ :each | fields includes: (each copyWithout: $:) asSymbol ]
+		thenDo: [ :each | aClass removeSelector: each ].
+	aClass rebuildFieldAccessors
 ]
 
-{ #category : 'generating' }
-VkBindingGenerator >> selectorFrom: aCommandName [
-    | parts camel first |
-    parts := aCommandName substrings: '_'.
-    parts size < 2 ifTrue: [ ^ aCommandName ].
-    first := (parts at: 2) asLowercase.
-    camel := WriteStream on: String new.
-    camel nextPutAll: first.
-    3 to: parts size do: [ :i |
-        | p |
-        p := parts at: i.
-        p isEmpty ifFalse: [
-            camel nextPut: p first asUppercase.
-            p size > 1 ifTrue: [ camel nextPutAll: (p copyFrom: 2 to: p size) ] ] ].
-    ^ camel contents
+{ #category : 'structures' }
+VkBindingGenerator >> stampStructureTypeOf: aTypeName in: aClass [
+	"A structure of a pNext chain says in its sType which structure it is, and the registry gives
+	 the value. VkStructure sends the method whenever it allocates one."
+
+	(layout typeNamed: aTypeName) members
+		detect: [ :each | each requiredValue notNil ]
+		ifFound: [ :member |
+			self
+				compile: 'initializeConstantFields' , String cr , String tab , '"' , member requiredValue , '"' , String cr , String cr
+					, String tab , 'self ' , member name , ': '
+					, ((parser enums at: member type) values at: member requiredValue) printString
+				in: aClass ]
 ]
 
-{ #category : 'accessing' }
-VkBindingGenerator >> targetEnvironment [
-    ^ targetEnvironment ifNil: [targetEnvironment := Smalltalk globals]
+{ #category : 'installing' }
+VkBindingGenerator >> stateOf: aSource in: aBehavior [
+	"What the image has for the method aSource defines: #absent, #current, #outdated, or #byHand
+	 when its protocol is not the generated one, which puts it out of the generator's reach."
+
+	| method |
+	method := aBehavior compiledMethodAt: (RBParser parseMethod: aSource) selector ifAbsent: [ ^ #absent ].
+	method protocolName = self class generatedProtocol ifFalse: [ ^ #byHand ].
+	^ method sourceCode = aSource
+		  ifTrue: [ #current ]
+		  ifFalse: [ #outdated ]
 ]
 
-{ #category : 'accessing' }
-VkBindingGenerator >> targetEnvironment: anEnvironment [
-    targetEnvironment := anEnvironment
+{ #category : 'inspecting' }
+VkBindingGenerator >> structureRows [
+	"One row a structure of the manifest this registry declares, with the state of its fieldsDesc.
+	 Nothing is written."
+
+	^ (self class structureNames asArray select: [ :each | parser types includesKey: each ]) collect: [ :each |
+		  PVFactRow
+			  name: each
+			  value: (self class environment at: each asSymbol
+					   ifPresent: [ :class | self stateOf: (self fieldsSourceFor: each) in: class class ]
+					   ifAbsent: [ #absent ]) ]
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> structuresNeededBy: someNames [
+	"Those structures and every structure one of them holds by value, each after what it holds."
+
+	| ordered visit |
+	ordered := OrderedCollection new.
+	visit := nil.
+	visit := [ :name |
+	         (ordered includes: name) ifFalse: [
+		         ((layout typeNamed: name) members select: [ :each |
+			          each isPointer not and: [ (layout categoryOf: each type) = #struct ] ])
+			         do: [ :each | visit value: each type ].
+		         ordered add: name ] ].
+	someNames do: visit.
+	^ ordered
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> uffiPointerTypeOf: aMember [
+	"uFFI's getter of a typed pointer initialises the structure pointed at, which stamps its sType.
+	 Reading a field must write nothing, so only a bound structure without an sType is typed."
+
+	aMember pointerDepth = 1 ifFalse: [ ^ 'void*' ].
+	aMember type = 'char' ifTrue: [ ^ 'char*' ].
+	^ ((self class structureNames includes: aMember type) and: [
+		   ((parser types at: aMember type) members anySatisfy: [ :each | each isStructureType ]) not ])
+		  ifTrue: [ aMember type , '*' ]
+		  ifFalse: [ 'void*' ]
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> uffiTypeOf: aMember [
+	"The type a fieldsDesc writes in front of that member."
+
+	| value |
+	aMember isPointer ifTrue: [ ^ self uffiPointerTypeOf: aMember ].
+	value := self uffiValueTypeNamed: aMember type.
+	^ aMember arrayLength
+		  ifNil: [ value ]
+		  ifNotNil: [ :length | value capitalized , '_' , length printString ]
+]
+
+{ #category : 'structures' }
+VkBindingGenerator >> uffiValueTypeNamed: aTypeName [
+	| category |
+	category := layout categoryOf: aTypeName.
+	category = #struct ifTrue: [ ^ aTypeName ].
+	category = #handle ifTrue: [ ^ aTypeName , '_H*' ].
+	^ self class uffiNames at: (layout primitiveNamed: aTypeName)
 ]
