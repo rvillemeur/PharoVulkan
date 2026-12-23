@@ -16,8 +16,8 @@ Class {
 		'handBuiltMilliseconds',
 		'compiledMilliseconds'
 	],
-	#category : 'PharoVulkan-Compute-CooperativeMatrix',
-	#package : 'PharoVulkan-Compute',
+	#category : 'PharoVulkan-Examples-CooperativeMatrix',
+	#package : 'PharoVulkan-Examples',
 	#tag : 'CooperativeMatrix'
 }
 

@@ -11,8 +11,8 @@ Class {
 		'bufferVariables',
 		'tileVariables'
 	],
-	#category : 'PharoVulkan-Compute-Kernels',
-	#package : 'PharoVulkan-Compute',
+	#category : 'PharoVulkan-Examples-Kernels',
+	#package : 'PharoVulkan-Examples',
 	#tag : 'Kernels'
 }
 

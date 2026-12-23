@@ -10,8 +10,8 @@ Class {
 		'benchmarks',
 		'family'
 	],
-	#category : 'PharoVulkan-Compute-Benchmarks',
-	#package : 'PharoVulkan-Compute',
+	#category : 'PharoVulkan-Examples-Benchmarks',
+	#package : 'PharoVulkan-Examples',
 	#tag : 'Benchmarks'
 }
 

@@ -1,9 +1,10 @@
 "
-Runnable examples of this project, one click each.
+Runnable examples of this project, one click each, and the demonstrations they show.
 
-Every class-side <sampleInstance> method of PharoVulkan lives here as an extension method, so the example stays on the class it demonstrates while this package owns it. The helper constants the examples read — exampleExtent, exampleElementCount and the like — came with them, because nothing outside an example or a test reads one. PVGlslTriangleScene is the one class defined here: it is a demonstration scene rather than part of the renderer.
+Every class-side <sampleInstance> method of PharoVulkan lives here, on a class named after its subject and ending in Examples. Beside them stand the classes that exist to demonstrate something rather than to be built on: the comparisons of two kernels, the subgroup reduction, and the module that sends every opcode once.
 
-Nothing in the project may depend on this package. It is the top of the dependency order and may reach into any other package.
+Nothing in the project may depend on this package but the tests. It is the top of the dependency order and may reach into any other package.
+
 "
 Class {
 	#name : 'ManifestPharoVulkanExamples',
