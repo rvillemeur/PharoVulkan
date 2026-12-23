@@ -11,6 +11,20 @@ Class {
 	#tag : 'Graphics'
 }
 
+{ #category : 'camera' }
+PVGeometryExamples class >> cameraAnEighthRoundItsCircle [
+	"One click: a camera an eighth of the way round its circle, looking down at the middle. The
+	 Camera tab says where the eye stands and that its target lands in the middle of the picture.
+	 Pure object memory."
+
+	<sampleInstance>
+	^ PVCamera
+		  circlingAt: Float pi / 4.0
+		  radius: 500.0
+		  height: 150.0
+		  aspectRatio: 1.0
+]
+
 { #category : 'constants' }
 PVGeometryExamples class >> exampleDepthRange [
 	"How far the example projection reaches in front of and behind the origin, in world units.

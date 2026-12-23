@@ -481,6 +481,74 @@ PVGraphicsTest >> testABoundedWindowRunStopsAtTheFirstOSClose [
 	self assert: scene framesDrawn equals: 3
 ]
 
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testACameraAQuarterRoundStandsWhereAQuarterTurnSendsTheFront [
+	"The camera goes round the way the letters turn, so one angle means one direction for both:
+	 a quarter turn sends the front, negative z, to negative x."
+
+	| camera |
+	camera := PVCamera
+		          circlingAt: Float pi / 2.0
+		          radius: 500.0
+		          height: 0.0
+		          aspectRatio: 1.0.
+	self assert: camera eye first closeTo: -500.0.
+	self assert: camera eye third closeTo: 0.0
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testACameraKeepsItsDistanceAllTheWayRound [
+	"The circle is one: at every angle the eye is as far from the middle, as high, and the middle
+	 stays straight ahead at the same distance."
+
+	0 to: 7 do: [ :eighth |
+		| camera eye mapped |
+		camera := PVCamera
+			          circlingAt: Float pi / 4.0 * eighth
+			          radius: 400.0
+			          height: 300.0
+			          aspectRatio: 1.0.
+		eye := camera eye.
+		self assert: (eye first squared + eye third squared) sqrt closeTo: 400.0.
+		self assert: eye second closeTo: -300.0.
+		mapped := camera viewProjection transformX: 0.0 y: 0.0 z: 0.0.
+		self assert: mapped first closeTo: 0.0.
+		self assert: mapped second closeTo: 0.0.
+		self assert: mapped fourth closeTo: 500.0 ]
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testACameraOnItsCircleLooksAtTheMiddleFromTheFrontAtNoAngle [
+	"At no angle the eye stands before the scene, on the side negative z points to, and as high as
+	 it was told. The middle of the circle lands in the middle of the picture."
+
+	| camera mapped |
+	camera := PVCamera circlingAt: 0.0 radius: 500.0 height: 150.0 aspectRatio: 1.0.
+	camera eye with: #( 0.0 -150.0 -500.0 ) do: [ :each :expected |
+		self assert: each closeTo: expected ].
+	self assert: camera target equals: #( 0.0 0.0 0.0 ).
+	mapped := camera viewProjection transformX: 0.0 y: 0.0 z: 0.0.
+	self assert: mapped first closeTo: 0.0.
+	self assert: mapped second closeTo: 0.0
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testACameraReachesFromItsNearPlaneToItsFarOne [
+	"A point straight ahead at the near distance has depth nought, and one at the far distance
+	 depth one."
+
+	| camera |
+	camera := PVCamera circlingAt: 0.0 radius: 500.0 height: 0.0 aspectRatio: 1.0.
+	self
+		assertMatrix: camera viewProjection
+		seesPoint: { 0.0. 0.0. PVCamera nearDistance - 500.0 }
+		at: #( 0.0 0.0 0.0 ).
+	self
+		assertMatrix: camera viewProjection
+		seesPoint: { 0.0. 0.0. PVCamera farDistance - 500.0 }
+		at: #( 0.0 0.0 1.0 )
+]
+
 { #category : 'tests - drawings' }
 PVGraphicsTest >> testADrawingRecordsItsDrawAndPushesAMatrixOnlyIfItsShadersTakeOne [
 	"The scene binds the pipeline and the vertex buffer; the drawing records the rest. The
@@ -2324,6 +2392,24 @@ PVGraphicsTest >> testTheAbstractDrawingLeavesWhatIsDrawnToItsSubclasses [
 	self should: [ PVDrawing shaders ] raise: Error.
 	self should: [ PVDrawing new vertexBytes ] raise: Error.
 	self should: [ PVDrawing new vertexCount ] raise: Error
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testTheCameraViewSaysWhereTheEyeStandsAndWhatItLooksAt [
+	| camera presenter names |
+	camera := PVCamera circlingAt: 0.0 radius: 500.0 height: 150.0 aspectRatio: 1.5.
+	presenter := (StInspectionContext new
+		              inspectedObject: camera;
+		              methodSelector: #inspectorCamera:;
+		              yourself) basicNewInspectionPresenter:
+			             (SpPresenterBuilder newApplication: SpApplication new).
+	names := presenter columns first evaluation.
+	self
+		assert: (presenter items collect: [ :each | names value: each ]) asArray
+		equals: #( 'Eye' 'Target' 'Field of view' 'Aspect ratio' 'Near and far' 'Target lands at' ).
+	self
+		assert: (presenter columns second evaluation value: presenter items fourth)
+		equals: '1.5'
 ]
 
 { #category : 'tests - texture' }
