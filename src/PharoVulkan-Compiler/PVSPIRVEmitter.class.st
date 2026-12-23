@@ -434,6 +434,13 @@ PVSPIRVEmitter class >> storageBufferArrayStrideFor: aBufferTypeSymbol [
 ]
 
 { #category : 'constants' }
+PVSPIRVEmitter class >> uniformMemberIndex [
+	"A uniform block holds one matrix, its first member."
+
+	^ 0
+]
+
+{ #category : 'constants' }
 PVSPIRVEmitter class >> vulkanMemoryModelCapability [
 	"VulkanMemoryModel = 5345. spirv-val refuses a module that declares Shader and
 	 CooperativeMatrixKHR without it, so the two travel together."
@@ -893,11 +900,12 @@ PVSPIRVEmitter >> declareCooperativeMatrixCapabilities [
 
 { #category : 'emitting - shader' }
 PVSPIRVEmitter >> declareInputGlobalOf: aParam at: paramIndex location: aLocation [
-	"The global one parameter the host binds is declared as: a sampled texture in its set and
-	 binding, or an input variable at the next location."
+	"The global one parameter the host binds is declared as: a sampled texture or a uniform matrix
+	 in its set and binding, or an input variable at the next location."
 
 	aParam isCombinedImageSampler ifTrue: [
 		^ self emitCombinedImageSamplerParam: aParam at: paramIndex ].
+	aParam isUniform ifTrue: [ ^ self emitUniformParam: aParam at: paramIndex ].
 	^ self emitInputParam: aParam at: paramIndex location: aLocation
 ]
 
@@ -967,6 +975,31 @@ PVSPIRVEmitter >> declareSharedCapabilitiesFor: aSharedTypeSymbol [
 
 	(self class sharedElementTypeOf: aSharedTypeSymbol) = #f16 ifFalse: [ ^ self ].
 	module addCapability: self class float16Capability
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> declareVariableOfType: aType in: aStorageClass descriptorSet: aSet binding: aBinding [
+	"A global variable the host binds through a descriptor: a storage buffer, a sampled texture or
+	 a uniform matrix. Each is found by its set and its binding, whatever it holds. The pointer
+	 type takes its id first, because the module writes its declarations in the order of ids."
+
+	| pointerType variable |
+	pointerType := module typeRegistry pointerType: aStorageClass type: aType.
+	variable := SpvGlobalVariable new
+		            id: module newId;
+		            type: pointerType;
+		            storageClass: aStorageClass;
+		            yourself.
+	module addGlobalVariable: variable.
+	module
+		addDecoration: variable id
+		decoration: SpvDecoration descriptorSet
+		literals: { aSet }.
+	module
+		addDecoration: variable id
+		decoration: SpvDecoration bindingDecoration
+		literals: { aBinding }.
+	^ variable
 ]
 
 { #category : 'emitting - shader' }
@@ -1041,24 +1074,12 @@ PVSPIRVEmitter >> emitCombinedImageSamplerParam: aParam at: paramIndex [
 	 image, decorated with the set and the binding its annotation carries. It is opaque: the entry
 	 block loads the sampled image from it whole, and a sample reads through what was loaded."
 
-	| pointerType variable |
-	pointerType := module typeRegistry
-		               pointerType: SpvStorageClass uniformConstant
-		               type: (self spvTypeFor: aParam type).
-	variable := SpvGlobalVariable new
-		            id: module newId;
-		            type: pointerType;
-		            storageClass: SpvStorageClass uniformConstant;
-		            yourself.
-	module addGlobalVariable: variable.
-	module
-		addDecoration: variable id
-		decoration: SpvDecoration descriptorSet
-		literals: { aParam descriptorSet }.
-	module
-		addDecoration: variable id
-		decoration: SpvDecoration bindingDecoration
-		literals: { aParam binding }.
+	| variable |
+	variable := self
+		            declareVariableOfType: (self spvTypeFor: aParam type)
+		            in: SpvStorageClass uniformConstant
+		            descriptorSet: aParam descriptorSet
+		            binding: aParam binding.
 	self regMap at: paramIndex put: variable id.
 	^ variable
 ]
@@ -1681,15 +1702,10 @@ PVSPIRVEmitter >> emitPushConstantBlockOf: anAnnotation [
 
 	| pushedParams structT pointerT pushVar |
 	pushedParams := anAnnotation pushedParams.
-	structT := module typeRegistry structType:
-		           (pushedParams collect: [ :each | self spvTypeFor: each type ]) asArray.
-	module addDecoration: structT id decoration: SpvDecoration block literals: #(  ).
-	pushedParams doWithIndex: [ :each :index |
-		self
-			decorateMatrixMember: index - 1
-			of: structT
-			type: each type
-			offset: (anAnnotation pushConstantOffsetOf: each) ].
+	structT := self
+		           matrixBlockOf: pushedParams
+		           offsets: (pushedParams collect: [ :each |
+				            anAnnotation pushConstantOffsetOf: each ]).
 	pointerT := module typeRegistry
 		            pointerType: SpvStorageClass pushConstant
 		            type: structT.
@@ -1963,14 +1979,11 @@ PVSPIRVEmitter >> emitStorageBufferParam: aParam at: paramIndex binding: binding
 	 type registry hands back the same runtime array for two parameters of the same
 	 element type, and a type may carry each decoration once only, hence decoratedRtas."
 
-	| elemType rtaT structT pStructT bVar |
+	| elemType rtaT structT bVar |
 	self declareCapabilitiesFor: aParam type.
 	elemType := self bufferElementTypeFor: aParam type.
 	rtaT := module typeRegistry runtimeArrayType: elemType.
 	structT := module typeRegistry structType: { rtaT }.
-	pStructT := module typeRegistry
-		            pointerType: SpvStorageClass storageBuffer
-		            type: structT.
 	(decoratedRtas includes: rtaT id) ifFalse: [
 		module
 			addDecoration: rtaT id
@@ -1986,21 +1999,12 @@ PVSPIRVEmitter >> emitStorageBufferParam: aParam at: paramIndex binding: binding
 			decoration: SpvDecoration offset
 			literals: { self class bufferMemberOffset }.
 		decoratedRtas add: rtaT id ].
-	bVar := SpvGlobalVariable new
-		        id: module newId;
-		        type: pStructT;
-		        storageClass: SpvStorageClass storageBuffer;
-		        yourself.
-	module addGlobalVariable: bVar.
+	bVar := self
+		        declareVariableOfType: structT
+		        in: SpvStorageClass storageBuffer
+		        descriptorSet: self class computeDescriptorSet
+		        binding: binding.
 	regMap at: paramIndex put: bVar id.
-	module
-		addDecoration: bVar id
-		decoration: SpvDecoration descriptorSet
-		literals: { self class computeDescriptorSet }.
-	module
-		addDecoration: bVar id
-		decoration: SpvDecoration bindingDecoration
-		literals: { binding }.
 	^ bVar
 ]
 
@@ -2037,6 +2041,22 @@ PVSPIRVEmitter >> emitSubgroupReduceSum: op resultTypeSymbol: aTypeSymbol block:
 					 scopeId.
 					 SpvGroupOperation reduce.
 					 (self spvIdFor: op inputs first) })
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> emitUniformParam: aParam at: paramIndex [
+	"A uniform matrix becomes the one member of a Block-decorated struct in the Uniform storage
+	 class, in the set and the binding its annotation carries. The entry block reads the matrix
+	 through that member, as it does for a pushed one."
+
+	| variable |
+	variable := self
+		            declareVariableOfType: (self matrixBlockOf: { aParam } offsets: #( 0 ))
+		            in: SpvStorageClass uniform
+		            descriptorSet: aParam descriptorSet
+		            binding: aParam binding.
+	self regMap at: paramIndex put: variable id.
+	^ variable
 ]
 
 { #category : 'emit' }
@@ -2263,19 +2283,12 @@ PVSPIRVEmitter >> loadParametersOf: ann in: mod into: aBlock [
 	"Read every input global into a register. After this the register map holds values, so the
 	 operations the simulation produced read them as they would read a function parameter.
 
-	 A pushed parameter is read through its block: the chain selects its member, and the load
-	 reads the whole matrix from there."
+	 A pushed or a uniform parameter is read through its block: the chain selects its member, and
+	 the load reads the whole matrix from there."
 
 	ann params doWithIndex: [ :param :index |
 		| loadId sourceId |
-		sourceId := param isPushConstant
-			            ifTrue: [
-				            self
-					            pushConstantMemberPointerOf: param
-					            member: (ann pushedParams indexOf: param) - 1
-					            at: index
-					            block: aBlock ]
-			            ifFalse: [ self regMap at: index ].
+		sourceId := self sourceOf: param at: index of: ann block: aBlock.
 		loadId := mod newId.
 		aBlock addInstruction: (SpvInstruction
 				 opcode: SpvOpcode opLoad
@@ -2312,6 +2325,47 @@ PVSPIRVEmitter >> loopOn: aConditionId in: aHeaderBlock continue: aContinueBlock
 						 aConditionId.
 						 anEnteredBlock id.
 						 aMergeBlock id })
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> matrixBlockOf: someParams offsets: byteOffsets [
+	"The Block-decorated struct holding the matrices of these parameters, each at its byte. Two
+	 blocks of one shape are one type to the module, and a type may carry each decoration once
+	 only, so a struct already laid out is answered as it is. One shape has one layout: the
+	 offsets follow from the types of the members."
+
+	| structT |
+	structT := module typeRegistry structType:
+		           (someParams collect: [ :each | self spvTypeFor: each type ]) asArray.
+	(module decorations anySatisfy: [ :each | each target = structT id ]) ifTrue: [ ^ structT ].
+	module addDecoration: structT id decoration: SpvDecoration block literals: #(  ).
+	someParams doWithIndex: [ :each :index |
+		self
+			decorateMatrixMember: index - 1
+			of: structT
+			type: each type
+			offset: (byteOffsets at: index) ].
+	^ structT
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> memberPointerOf: aParam member: memberIndex in: aStorageClass at: paramIndex block: aBlock [
+	"The pointer to one member of a block, which is what the entry block loads a pushed or a
+	 uniform matrix from."
+
+	| pointerType pointerId |
+	pointerType := module typeRegistry
+		               pointerType: aStorageClass
+		               type: (self spvTypeFor: aParam type).
+	pointerId := module newId.
+	aBlock addInstruction: (SpvInstruction
+			 opcode: SpvOpcode opAccessChain
+			 resultType: pointerType id
+			 resultId: pointerId
+			 operands: {
+					 (self regMap at: paramIndex).
+					 (module constantPool constantUInt32: memberIndex) }).
+	^ pointerId
 ]
 
 { #category : 'emitting compute' }
@@ -2432,26 +2486,6 @@ PVSPIRVEmitter >> prependPhisFor: aLoopLevel [
 						 preBlk id.
 						 ((aLoopLevel at: #latchIds) at: n).
 						 latchBlk id }) ]
-]
-
-{ #category : 'emitting - shader' }
-PVSPIRVEmitter >> pushConstantMemberPointerOf: aParam member: memberIndex at: paramIndex block: aBlock [
-	"The pointer to one member of the push-constant block, which is what the entry block loads
-	 the pushed matrix from."
-
-	| pointerType pointerId |
-	pointerType := module typeRegistry
-		               pointerType: SpvStorageClass pushConstant
-		               type: (self spvTypeFor: aParam type).
-	pointerId := module newId.
-	aBlock addInstruction: (SpvInstruction
-			 opcode: SpvOpcode opAccessChain
-			 resultType: pointerType id
-			 resultId: pointerId
-			 operands: {
-					 (self regMap at: paramIndex).
-					 (module constantPool constantUInt32: memberIndex) }).
-	^ pointerId
 ]
 
 { #category : 'emitting - phis' }
@@ -2588,6 +2622,28 @@ PVSPIRVEmitter >> sharedElementTypeFor: aSharedTypeSymbol [
 	 three answers disagree declares one array and indexes another."
 
 	^ self spvTypeFor: (self class sharedElementTypeOf: aSharedTypeSymbol)
+]
+
+{ #category : 'emitting - shader' }
+PVSPIRVEmitter >> sourceOf: aParam at: paramIndex of: anAnnotation block: aBlock [
+	"What the entry block loads a parameter from: its member of the pushed block, the one member
+	 of its uniform block, or its own variable."
+
+	aParam isPushConstant ifTrue: [
+		^ self
+			  memberPointerOf: aParam
+			  member: (anAnnotation pushedParams indexOf: aParam) - 1
+			  in: SpvStorageClass pushConstant
+			  at: paramIndex
+			  block: aBlock ].
+	aParam isUniform ifTrue: [
+		^ self
+			  memberPointerOf: aParam
+			  member: self class uniformMemberIndex
+			  in: SpvStorageClass uniform
+			  at: paramIndex
+			  block: aBlock ].
+	^ self regMap at: paramIndex
 ]
 
 { #category : 'private' }

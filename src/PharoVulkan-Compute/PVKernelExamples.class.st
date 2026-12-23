@@ -19,6 +19,21 @@ Class {
 }
 
 { #category : 'descriptors' }
+PVKernelExamples class >> cameraBinding [
+	"The binding of the camera's matrix within its set."
+
+	^ 0
+]
+
+{ #category : 'descriptors' }
+PVKernelExamples class >> cameraSet [
+	"The descriptor set the camera's matrix is bound in, named for the same reason as checkerSet:
+	 the uniform pragma names this method, and the host building the set asks it."
+
+	^ 0
+]
+
+{ #category : 'descriptors' }
 PVKernelExamples class >> checkerBinding [
 	"The binding of the checkerboard within its set, named for the same reason as checkerSet."
 
@@ -690,6 +705,20 @@ PVKernelExamples >> triVertex: position color: color [
     <output: #vec3 named: #fragColor location: 0>
     out0 := position x , position y , 0.0 , 1.0.
     out1 := color
+]
+
+{ #category : 'shaders' }
+PVKernelExamples >> uniformPosition: position world: world viewProjection: viewProjection [
+	"The smallest shader that reads a matrix out of a uniform buffer: it places a position with the
+	 matrix the draw pushed, then with the one the frame wrote into the buffer. The two blocks have
+	 the same shape, one matrix each, which is what makes this the shader to check them with."
+
+	<gpuVertex>
+	<param: #vec3 named: #position>
+	<pushConstant: #mat4 named: #world>
+	<uniform: #mat4 named: #viewProjection set: #cameraSet binding: #cameraBinding>
+	<output: #vec4 named: #glPosition builtin: #position>
+	out0 := viewProjection * (world * (position x , position y , position z , 1.0))
 ]
 
 { #category : 'kernels' }

@@ -477,6 +477,38 @@ PVCompilerTest >> testASimulatedBlockNamesItsFiveParts [
 	self assert: sim stack isCollection
 ]
 
+{ #category : 'tests - uniforms' }
+PVCompilerTest >> testAUniformMatrixBecomesABlockInItsSetAndBinding [
+	"The variable is in the Uniform storage class, carries the set and the binding, is read
+	 through its one member, and is named by the entry point. The position keeps the one input
+	 location."
+
+	| bytes uniformId decorationsOf |
+	bytes := PVKernelCompiler compileMethod:
+		         PVKernelExamples >> #uniformPosition:world:viewProjection:.
+	uniformId := ((self operandsOf: SpvOpcode opVariable in: bytes) select: [ :each |
+		              each third = SpvStorageClass uniform ]) asArray.
+	self assert: uniformId size equals: 1.
+	uniformId := uniformId first second.
+	decorationsOf := [ :decoration |
+	                 ((self operandsOf: SpvOpcode opDecorate in: bytes) select: [ :each |
+		                  each second = decoration ]) asArray ].
+	self
+		assert: (decorationsOf value: SpvDecoration descriptorSet)
+		equals: { { uniformId. SpvDecoration descriptorSet. PVKernelExamples cameraSet } }.
+	self
+		assert: (decorationsOf value: SpvDecoration bindingDecoration)
+		equals: { { uniformId. SpvDecoration bindingDecoration. PVKernelExamples cameraBinding } }.
+	self
+		assert: ((decorationsOf value: SpvDecoration location) collect: [ :each | each third ])
+		equals: #( 0 ).
+	self
+		assert: ((self operandsOf: SpvOpcode opAccessChain in: bytes) select: [ :each |
+				 each third = uniformId ]) size
+		equals: 1.
+	self assert: ((self operandsOf: SpvOpcode opEntryPoint in: bytes) first includes: uniformId)
+]
+
 { #category : 'tests' }
 PVCompilerTest >> testAlphaClipFragmentCompiles [
 	| bytes |
@@ -1923,6 +1955,40 @@ PVCompilerTest >> testTheTypesViewNamesEveryRegisterTheInferencerTypedAndThePara
 				 includesSubstring: param name asString) ]
 ]
 
+{ #category : 'tests - uniforms' }
+PVCompilerTest >> testTheUniformMatrixModuleIsValidSpirv [
+	"Only the tool says the module is legal: a uniform block with no layout, or left out of the
+	 entry point's interface, is refused here and nowhere earlier. Skip where the tool is absent
+	 rather than report the compiler broken."
+
+	| validator |
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	validator := PVSpirvValidator on: (PVKernelCompiler compileMethod:
+			              PVKernelExamples >> #uniformPosition:world:viewProjection:).
+	self assert: validator isValid description: validator validationReport
+]
+
+{ #category : 'tests - uniforms' }
+PVCompilerTest >> testTheUniformPragmaIsReadAsAParameterWhoseSetAndBindingTheShaderClassAnswers [
+	"A uniform matrix is a parameter of the method like any other, so the body reads it by name.
+	 It takes no input location, and its set and binding are what the two class-side methods the
+	 pragma names answer."
+
+	| annotation uniform |
+	annotation := PVTypeAnnotation fromMethod:
+		              PVKernelExamples >> #uniformPosition:world:viewProjection:.
+	uniform := annotation params third.
+	self assert: uniform isUniform.
+	self deny: uniform takesInputLocation.
+	self deny: uniform isPushConstant.
+	self deny: annotation params first isUniform.
+	self deny: annotation params second isUniform.
+	self assert: uniform type equals: #mat4.
+	self assert: uniform name equals: #viewProjection.
+	self assert: uniform descriptorSet equals: PVKernelExamples cameraSet.
+	self assert: uniform binding equals: PVKernelExamples cameraBinding
+]
+
 { #category : 'tests - half precision' }
 PVCompilerTest >> testTiledHalfMatmulHoldsHalfTilesAndAccumulatesInFloat [
 	"The tiled kernel in half precision, read back out of the bytes it emits: one shared tile
@@ -1954,6 +2020,22 @@ PVCompilerTest >> testTiledHalfMatmulModuleIsValidSpirv [
 		             (PVKernelCompiler compileMethod:
 			              (PVKernelExamples tiledMatmulFor: #f16)).
 	self assert: validator isValid description: validator validationOutput
+]
+
+{ #category : 'tests - uniforms' }
+PVCompilerTest >> testTwoBlocksOfOneShapeAreLaidOutOnce [
+	"A pushed matrix and a uniform one are each a struct of one matrix, which is one type to the
+	 module. A type carries each decoration once, so its layout is stated once however many
+	 blocks have that shape."
+
+	| bytes |
+	bytes := PVKernelCompiler compileMethod:
+		         PVKernelExamples >> #uniformPosition:world:viewProjection:.
+	self
+		assert: ((self operandsOf: SpvOpcode opDecorate in: bytes) select: [ :each |
+				 each second = SpvDecoration block ]) size
+		equals: 1.
+	self assert: (self operandsOf: SpvOpcode opMemberDecorate in: bytes) size equals: 3
 ]
 
 { #category : 'tests - push constants' }

@@ -138,6 +138,17 @@ PVValidationExamples class >> validatorOnTiledMatmulKernel [
 ]
 
 { #category : 'examples' }
+PVValidationExamples class >> validatorOnUniformMatrixShader [
+	"One click: the vertex shader that reads one matrix pushed with the draw and one out of a
+	 uniform buffer. The verdict is what tells the two blocks, which share one struct type, are
+	 laid out once and both named by the entry point."
+
+	<sampleInstance>
+	^ PVSpirvValidator on: (PVKernelCompiler compileMethod:
+			   PVKernelExamples >> #uniformPosition:world:viewProjection:)
+]
+
+{ #category : 'examples' }
 PVValidationExamples class >> validatorOnVectorAddKernel [
 	"One click: the compute kernel that must pass spirv-val."
 	<sampleInstance>

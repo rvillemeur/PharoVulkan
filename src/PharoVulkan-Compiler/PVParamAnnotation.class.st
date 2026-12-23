@@ -18,20 +18,6 @@ Class {
 }
 
 { #category : 'instance creation' }
-PVParamAnnotation class >> combinedImageSamplerOfType: t named: n descriptorSet: aSet binding: aBinding [
-	"A texture read through a sampler, which the host binds through a descriptor rather than a
-	 vertex attribute: it has to say which set and which binding the pipeline layout puts it at."
-
-	^ self new
-		  kind: PVTypeAnnotation combinedImageSamplerKind;
-		  type: t;
-		  name: n;
-		  descriptorSet: aSet;
-		  binding: aBinding;
-		  yourself
-]
-
-{ #category : 'instance creation' }
 PVParamAnnotation class >> kind: k type: t name: n [
 	^ self new kind: k; type: t; name: n; yourself
 ]
@@ -47,6 +33,21 @@ PVParamAnnotation class >> kind: k type: t name: n count: anInteger [
 		  type: t;
 		  name: n;
 		  count: anInteger;
+		  yourself
+]
+
+{ #category : 'instance creation' }
+PVParamAnnotation class >> kind: k type: t name: n descriptorSet: aSet binding: aBinding [
+	"A parameter the host binds through a descriptor rather than a vertex attribute, a texture
+	 or a uniform buffer: it has to say which set and which binding the pipeline layout puts it
+	 at."
+
+	^ self new
+		  kind: k;
+		  type: t;
+		  name: n;
+		  descriptorSet: aSet;
+		  binding: aBinding;
 		  yourself
 ]
 
@@ -104,6 +105,14 @@ PVParamAnnotation >> isShared [
 	^ kind = PVTypeAnnotation sharedKind
 ]
 
+{ #category : 'testing' }
+PVParamAnnotation >> isUniform [
+	"A uniform matrix is read out of a buffer the host binds through a descriptor: it takes a set
+	 and a binding, and no input location."
+
+	^ kind = PVTypeAnnotation uniformKind
+]
+
 { #category : 'accessing' }
 PVParamAnnotation >> kind [
 ^ kind
@@ -127,9 +136,10 @@ PVParamAnnotation >> name: aSymbol [
 { #category : 'testing' }
 PVParamAnnotation >> takesInputLocation [
 	"Locations number the attributes the host binds or the previous stage hands on. A pushed
-	 parameter and a sampled texture are reached another way, so they take none."
+	 parameter, a sampled texture and a uniform matrix are reached another way, so they take
+	 none."
 
-	^ (self isPushConstant or: [ self isCombinedImageSampler ]) not
+	^ (self isPushConstant or: [ self isCombinedImageSampler or: [ self isUniform ] ]) not
 ]
 
 { #category : 'accessing' }

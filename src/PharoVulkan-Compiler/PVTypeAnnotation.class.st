@@ -70,6 +70,14 @@ PVTypeAnnotation class >> sharedKind [
 	^ #shared
 ]
 
+{ #category : 'constants' }
+PVTypeAnnotation class >> uniformKind [
+	"The kind marking a matrix read out of a uniform buffer. One name, so the annotation and the
+	 emitter cannot disagree."
+
+	^ #uniform
+]
+
 { #category : 'initialization' }
 PVTypeAnnotation >> applyPragma: aPragma [
 	"One pragma of a kernel method. Unknown pragmas are ignored: a method may carry
@@ -92,7 +100,10 @@ PVTypeAnnotation >> applyPragma: aPragma [
 				   type: (aPragma argumentAt: 1)
 				   name: (aPragma argumentAt: 2)) ].
 	keyword = #combinedImageSampler:named:set:binding: ifTrue: [
-		^ params add: (self combinedImageSamplerFrom: aPragma) ].
+		^ params add:
+			  (self boundParamOfKind: self class combinedImageSamplerKind from: aPragma) ].
+	keyword = #uniform:named:set:binding: ifTrue: [
+		^ params add: (self boundParamOfKind: self class uniformKind from: aPragma) ].
 	keyword = #shared:named:count: ifTrue: [
 		^ params add: (PVParamAnnotation
 				   kind: self class sharedKind
@@ -119,7 +130,7 @@ PVTypeAnnotation >> beGpuOfKind: aSymbol [
 ]
 
 { #category : 'initialization' }
-PVTypeAnnotation >> combinedImageSamplerFrom: aPragma [
+PVTypeAnnotation >> boundParamOfKind: aKind from: aPragma [
 	"The set and the binding are named by the pragma and answered by the class side of the
 	 class the shader is written in, because a pragma takes literal arguments only and a bare
 	 number there would be a magic value."
@@ -127,8 +138,9 @@ PVTypeAnnotation >> combinedImageSamplerFrom: aPragma [
 	| shaderClass |
 	shaderClass := aPragma method methodClass instanceSide.
 	^ PVParamAnnotation
-		  combinedImageSamplerOfType: (aPragma argumentAt: 1)
-		  named: (aPragma argumentAt: 2)
+		  kind: aKind
+		  type: (aPragma argumentAt: 1)
+		  name: (aPragma argumentAt: 2)
 		  descriptorSet: (shaderClass perform: (aPragma argumentAt: 3))
 		  binding: (shaderClass perform: (aPragma argumentAt: 4))
 ]
