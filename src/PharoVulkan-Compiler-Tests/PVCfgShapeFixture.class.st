@@ -9,6 +9,26 @@ Class {
 	#tag : 'Fixtures'
 }
 
+{ #category : 'loops assigning in their condition' }
+PVCfgShapeFixture >> computeLoopAssigningInItsCondition: aWorkItem data: aBuffer out: anOutput [
+	"The condition assigns the temporary the body adds and the exit reads."
+
+	<gpu>
+	<param: #workItem named: #aWorkItem>
+	<param: #bufferOf_f32 named: #aBuffer>
+	<param: #bufferOf_f32 named: #anOutput>
+	| i sum element |
+	i := 0.
+	sum := 0.0.
+	element := 0.0.
+	[
+	element := aBuffer at: i.
+	element < 4.0 ] whileTrue: [
+		sum := sum + element.
+		i := i + 1 ].
+	anOutput at: aWorkItem x put: sum + element
+]
+
 { #category : 'loops over shared values' }
 PVCfgShapeFixture >> computeLoopFromAValueItReads: aWorkItem data: aBuffer out: anOutput [
 	"The accumulator starts from the value the body adds to it, so before the loop one value
@@ -86,6 +106,32 @@ PVCfgShapeFixture >> computeNestedLoops: aWorkItem data: aBuffer out: anOutput [
 			j := j + 1 ].
 		i := i + 1 ].
 	anOutput at: aWorkItem x put: acc
+]
+
+{ #category : 'loops assigning in their condition' }
+PVCfgShapeFixture >> computeNestedLoopsAssigningInTheirConditions: aWorkItem data: aBuffer out: anOutput [
+	"Both conditions assign. The inner loop also carries the temporary the outer condition
+	 assigns, and the exit reads that temporary as the outer condition left it."
+
+	<gpu>
+	<param: #workItem named: #aWorkItem>
+	<param: #bufferOf_f32 named: #aBuffer>
+	<param: #bufferOf_f32 named: #anOutput>
+	| i j sum element double |
+	i := 0.
+	sum := 0.0.
+	[
+	element := aBuffer at: i.
+	element < 4.0 ] whileTrue: [
+		j := 0.
+		[
+		double := element * 2.0.
+		j < 2 ] whileTrue: [
+			element := element + double.
+			j := j + 1 ].
+		sum := sum + double.
+		i := i + 1 ].
+	anOutput at: aWorkItem x put: sum + element
 ]
 
 { #category : 'loops over shared values' }

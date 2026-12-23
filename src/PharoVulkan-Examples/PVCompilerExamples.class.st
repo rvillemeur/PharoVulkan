@@ -133,6 +133,22 @@ PVCompilerExamples class >> simulationOfAClampConditionBlock [
 ]
 
 { #category : 'examples' }
+PVCompilerExamples class >> simulationOfALoopConditionThatAssigns [
+	"One click: the header of a loop whose condition loads an element. Open the Temporaries
+	 tab: the element holds the register the condition gave it, which is what the body of the
+	 loop starts from."
+
+	<sampleInstance>
+	| method node |
+	method := PVKernelExamples >> #sumBelowFour:data:out:.
+	node := PVStructuredCFGRecognizer recognizeFrom:
+		        (PVCFGBuilder buildBytecodeBlocks: (PVBytecodeDecoder decode: method)).
+	^ (node
+		   simulationsWith: (PVTypeAnnotation fromMethod: method)
+		   selectorTable: PVSelectorTable standard) at: #header
+]
+
+{ #category : 'examples' }
 PVCompilerExamples class >> simulationOfALoopEntryThatSharesARegister [
 	"One click: the block before the loop of a kernel whose accumulator starts from the value it
 	 adds. Open the Temporaries tab: two temporaries hold one register. Send

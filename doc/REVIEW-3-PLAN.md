@@ -141,12 +141,20 @@ the compute path. Only its parameters and its returned value stay its own.
 - `PVComputeTest >> testLoopsOverSharedValuesOnDevice` compares the numbers the device computes.
   It has not been run yet.
 
+**Found on the way, fixed: defect C.** A temporary assigned in a loop's condition was not seen by
+the body. In `[ t := b at: i. t < 4.0 ] whileTrue: [ s := s + t. ... ]` the body added the value `t`
+had before the loop, and `spirv-val` accepted the module.
+
+- The blocks a header leads to are now simulated from the temporaries the header leaves, in the
+  single and in the nested loop. They were simulated from those of the entry block.
+- In a nested loop, the inner loop takes over no register the outer condition assigned, because the
+  exit reads it: `PVBlockSimulation >> withOneRegisterPerTemporaryKeeping:`.
+- The tests failed first. Both modules were read in `spirv-dis` form, and every other `<gpu>` method
+  loaded in the image, those of VectorGraphics included, compiles to the same bytes as before.
+- `PVComputeTest >> testLoopsAssigningInTheirConditionOnDevice` has not been run yet.
+
 **Found on the way, not fixed.**
 
-- **C. A temporary assigned in a loop's condition is not seen by the body.** In
-  `[ t := b at: i. t < 4.0 ] whileTrue: [ s := s + t. ... ]` the body adds the value `t` had before
-  the loop. `spirv-val` accepts the module. The body and the exit are simulated from the
-  temporaries of the entry block, not from those of the header.
 - **D. A scalar function returns the type of its first parameter**, whatever it answers.
   `valueFunctionFor:in:` declares it so. An `i32` parameter with an `f32` result gives a module
   `spirv-val` refuses.

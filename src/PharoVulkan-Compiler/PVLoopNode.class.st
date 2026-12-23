@@ -98,7 +98,8 @@ PVLoopNode >> preheaderBlock: b [
 { #category : 'simulating' }
 PVLoopNode >> simulationsWith: ann selectorTable: st [
 	"Simulate my four blocks with one shared register numbering, and infer the types over
-	 that numbering. The exit block inherits the preheader's stack residue, because the
+	 that numbering. The latch and the exit are simulated from the definitions the header
+	 leaves: the header runs before both, and its condition may assign a temporary. The exit block inherits the preheader's stack residue, because the
 	 preheader may leave a value on the stack that the code after the loop pops."
 
 	| preheaderSim headerSim latchSim exitSim |
@@ -113,11 +114,11 @@ PVLoopNode >> simulationsWith: ann selectorTable: st [
 		             startingNextReg: preheaderSim nextReg.
 	latchSim := PVBlockSimulator new
 		            simulateBlock: self bodyBlocks first
-		            initialTempDefs: preheaderSim tempDefs
+		            initialTempDefs: headerSim tempDefs
 		            startingNextReg: headerSim nextReg.
 	exitSim := PVBlockSimulator new
 		           simulateBlock: self exitBlock
-		           initialTempDefs: preheaderSim tempDefs
+		           initialTempDefs: headerSim tempDefs
 		           startingNextReg: latchSim nextReg
 		           initialStack: preheaderSim stack.
 	^ Dictionary newFrom: {

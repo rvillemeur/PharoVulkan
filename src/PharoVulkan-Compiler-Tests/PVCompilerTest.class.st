@@ -358,6 +358,20 @@ PVCompilerTest >> testALoopReadsTheValueItsAccumulatorStartedFrom [
 	self assertNoFloatAdditionReadsOneIdTwice: #computeLoopFromAValueItReads:data:out:
 ]
 
+{ #category : 'tests - loops assigning in their condition' }
+PVCompilerTest >> testALoopReadsWhatItsConditionAssigned [
+	"The body and the exit both add the element the condition loaded."
+
+	| spirv loaded additions |
+	spirv := PVKernelCompiler compileMethod:
+		         PVCfgShapeFixture
+		         >> #computeLoopAssigningInItsCondition:data:out:.
+	loaded := (self operandsOf: SpvOpcode opLoad in: spirv) collect: [ :each | each second ].
+	additions := self operandsOf: SpvOpcode opFAdd in: spirv.
+	self assert: additions size equals: 2.
+	additions do: [ :each | self assert: (loaded includes: each fourth) ]
+]
+
 { #category : 'tests - dispatch' }
 PVCompilerTest >> testAMappingAnswersTheEmitterSelectorOfItsOwnOperation [
 	"A mapping knows how it is emitted: that is what moved out of the emitter. An operation
@@ -386,6 +400,27 @@ PVCompilerTest >> testANestedLoopReadsTheValuesItsAccumulatorsStartedFrom [
 
 	self assertNoFloatAdditionReadsOneIdTwice:
 		#computeNestedLoopsFromValuesTheyRead:data:out:
+]
+
+{ #category : 'tests - loops assigning in their condition' }
+PVCompilerTest >> testANestedLoopReadsWhatItsConditionsAssigned [
+	"The inner body and the block after the inner loop add the product the inner condition
+	 made. The exit adds the element the outer condition loaded, not the one the inner loop
+	 carries."
+
+	| spirv loaded products additions |
+	spirv := PVKernelCompiler compileMethod:
+		         PVCfgShapeFixture
+		         >> #computeNestedLoopsAssigningInTheirConditions:data:out:.
+	loaded := (self operandsOf: SpvOpcode opLoad in: spirv) collect: [ :each | each second ].
+	products := (self operandsOf: SpvOpcode opFMul in: spirv) collect: [ :each |
+		            each second ].
+	additions := self operandsOf: SpvOpcode opFAdd in: spirv.
+	self assert: additions size equals: 3.
+	self
+		assert: (additions count: [ :each | products includes: each fourth ])
+		equals: 2.
+	self assert: (additions count: [ :each | loaded includes: each fourth ]) equals: 1
 ]
 
 { #category : 'tests - push constants' }
@@ -537,6 +572,17 @@ PVCompilerTest >> testASimulatedBlockNamesItsFiveParts [
 	self assert: sim resultReg isNumber.
 	self assert: sim nextReg > 1.
 	self assert: sim stack isCollection
+]
+
+{ #category : 'tests - block simulation' }
+PVCompilerTest >> testATemporaryLeavesARegisterThatIsKept [
+	| sim register separated |
+	sim := PVCompilerExamples simulationOfALoopConditionThatAssigns.
+	register := sim tempDefs values max.
+	separated := sim withOneRegisterPerTemporaryKeeping: { register }.
+	self assert: (sim tempDefs values includes: register).
+	self deny: (separated tempDefs values includes: register).
+	self assert: separated regOps size equals: sim regOps size + 1
 ]
 
 { #category : 'tests - block simulation' }
@@ -1308,6 +1354,18 @@ PVCompilerTest >> testLoopKernelCompiles [
 	self assertSpirvMagic: bytes description: 'testLoopKernelCompiles'
 ]
 
+{ #category : 'tests - loops assigning in their condition' }
+PVCompilerTest >> testLoopsAssigningInTheirConditionAreValidSpirv [
+
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	#( #computeLoopAssigningInItsCondition:data:out:
+	   #computeNestedLoopsAssigningInTheirConditions:data:out: ) do: [ :each |
+		| validator |
+		validator := PVSpirvValidator on:
+			             (PVKernelCompiler compileMethod: PVCfgShapeFixture >> each).
+		self assert: validator isValid description: validator validationReport ]
+]
+
 { #category : 'tests - loops over shared values' }
 PVCompilerTest >> testLoopsOverSharedValuesAreValidSpirv [
 
@@ -2008,6 +2066,21 @@ PVCompilerTest >> testThePushedMatrixModuleIsValidSpirv [
 	validator := PVSpirvValidator on: (PVKernelCompiler compileMethod:
 			              PVKernelExamples >> #pushedPosition:mvp:).
 	self assert: validator isValid description: validator validationReport
+]
+
+{ #category : 'tests - block simulation' }
+PVCompilerTest >> testTheRegistersAConditionAssignedAreThoseItsEntryDidNotHold [
+	| method sims |
+	method := PVKernelExamples >> #sumBelowFour:data:out:.
+	sims := (PVStructuredCFGRecognizer recognizeFrom:
+		         (PVCFGBuilder buildBytecodeBlocks: (PVBytecodeDecoder decode: method)))
+		        simulationsWith: (PVTypeAnnotation fromMethod: method)
+		        selectorTable: PVSelectorTable standard.
+	self
+		assert: ((sims at: #header) registersAssignedSince: (sims at: #preheader)) size
+		equals: 1.
+	self assert:
+		((sims at: #preheader) registersAssignedSince: (sims at: #preheader)) isEmpty
 ]
 
 { #category : 'tests - sampling' }

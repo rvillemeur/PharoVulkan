@@ -200,9 +200,11 @@ PVNestedLoopNode >> roleRows [
 { #category : 'simulating' }
 PVNestedLoopNode >> simulationsWith: ann selectorTable: st [
 	"Simulate my seven blocks with one shared register numbering, and infer the types over
-	 that numbering. Every block inside a loop is simulated from the definitions that reach
-	 the loop's entry, not from the block before it: the registers the entry left are the
-	 ones the emitter redirects onto the phi results. The exit block inherits the
+	 that numbering. A header is simulated from the definitions its loop is entered with,
+	 because those registers are the ones the emitter redirects onto the phi results. The
+	 blocks a header leads to are simulated from the definitions it leaves, because its
+	 condition may assign a temporary. The inner loop takes over no register the outer header
+	 assigned, because the exit block reads those after the inner loop. The exit block inherits the
 	 preheader's stack residue, because the preheader may leave a value the code after the
 	 loop pops."
 
@@ -218,24 +220,25 @@ PVNestedLoopNode >> simulationsWith: ann selectorTable: st [
 		                  startingNextReg: preheaderSim nextReg.
 	innerPreSim := (PVBlockSimulator new
 		                simulateBlock: self innerPreheaderBlock
-		                initialTempDefs: preheaderSim tempDefs
+		                initialTempDefs: outerHeaderSim tempDefs
 		                startingNextReg: outerHeaderSim nextReg)
-		               withOneRegisterPerTemporary.
+		               withOneRegisterPerTemporaryKeeping:
+			               (outerHeaderSim registersAssignedSince: preheaderSim).
 	innerHeaderSim := PVBlockSimulator new
 		                  simulateBlock: self innerHeaderBlock
 		                  initialTempDefs: innerPreSim tempDefs
 		                  startingNextReg: innerPreSim nextReg.
 	innerBodySim := PVBlockSimulator new
 		                simulateBlock: self innerBodyBlocks first
-		                initialTempDefs: innerPreSim tempDefs
+		                initialTempDefs: innerHeaderSim tempDefs
 		                startingNextReg: innerHeaderSim nextReg.
 	innerMergeSim := PVBlockSimulator new
 		                 simulateBlock: self innerMergeBlock
-		                 initialTempDefs: innerPreSim tempDefs
+		                 initialTempDefs: innerHeaderSim tempDefs
 		                 startingNextReg: innerBodySim nextReg.
 	exitSim := PVBlockSimulator new
 		           simulateBlock: self exitBlock
-		           initialTempDefs: preheaderSim tempDefs
+		           initialTempDefs: outerHeaderSim tempDefs
 		           startingNextReg: innerMergeSim nextReg
 		           initialStack: preheaderSim stack.
 	^ Dictionary newFrom: {

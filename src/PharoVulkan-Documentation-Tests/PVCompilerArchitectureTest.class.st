@@ -300,15 +300,15 @@ PVCompilerArchitectureTest >> testEveryEntryPointOfTheCompilerPackageNamesAClass
 { #category : 'tests' }
 PVCompilerArchitectureTest >> testEveryExampleTheReadingRunsCanRun [
 	"An example is the only way this library reaches a live object, so one that raises is a hole
-	 in the reading rather than a detail of the examples package. Eleven examples are run and
-	 eleven objects come back, which is what makes the sample half of every other gate real."
+	 in the reading rather than a detail of the examples package. Twelve examples are run and
+	 twelve objects come back, which is what makes the sample half of every other gate real."
 
 	| checker |
 	checker := self checker.
 	self
 		assert: (checker brokenExamples collect: [ :each | each explanation ]) asArray
 		equals: #( ).
-	self assert: checker sampleInstances size equals: 11
+	self assert: checker sampleInstances size equals: 12
 ]
 
 { #category : 'tests' }
@@ -535,7 +535,7 @@ PVCompilerArchitectureTest >> testTheSampleInstancesOfTheCompilerPackageHoldWhat
 	 is no violation; a structural holding that is nil, empty or holds the wrong kind of object
 	 is one.
 
-	 The samples are named, and ten of the eleven have declarations to check, so neither an
+	 The samples are named, and eleven of the twelve have declarations to check, so neither an
 	 empty example class nor a package of undeclared classes can pass this gate in silence."
 
 	| checker declaring |
@@ -543,13 +543,13 @@ PVCompilerArchitectureTest >> testTheSampleInstancesOfTheCompilerPackageHoldWhat
 	self
 		assert: ((checker sampleInstances collect: [ :each | each class name ]) asSortedCollection
 			 collect: [ :each | each asString ]) asArray
-		equals: #( 'PVBlockSimulation' 'PVBlockSimulation' 'PVKernelCompiler' 'PVKernelCompiler'
+		equals: #( 'PVBlockSimulation' 'PVBlockSimulation' 'PVBlockSimulation' 'PVKernelCompiler' 'PVKernelCompiler'
 			   'PVNestedLoopNode' 'PVSelectionNode'
 			   'PVSelectorMapping' 'PVSelectorTable' 'PVStructuredCFGRecognizer'
 			   'PVTypeAnnotation' 'PVTypeInferencer' ).
 	declaring := checker sampleInstances select: [ :each |
 		             (ArchDocRelation declaredBy: each class) isNotEmpty ].
-	self assert: declaring size equals: 10.
+	self assert: declaring size equals: 11.
 	self
 		assert: (checker sampleInstanceViolations collect: [ :each | each explanation ]) asArray
 		equals: #( )

@@ -1026,6 +1026,24 @@ PVComputeTest >> testLocalInvocationIdOnDevice [
 ]
 
 { #category : 'tests - control flow' }
+PVComputeTest >> testLoopsAssigningInTheirConditionOnDevice [
+	"Both kernels stop at 5, the first element that is not below four, and add it last. The
+	 single loop sums 1, 2 and 3. The nested one sums twice the element after the inner loop
+	 has tripled it twice, so 18 times each."
+
+	| input |
+	input := #( 1.0 2.0 3.0 5.0 ).
+	self
+		assertKernel: #computeLoopAssigningInItsCondition:data:out:
+		on: input
+		answers: (Array new: input size withAll: 11.0).
+	self
+		assertKernel: #computeNestedLoopsAssigningInTheirConditions:data:out:
+		on: input
+		answers: (Array new: input size withAll: 113.0)
+]
+
+{ #category : 'tests - control flow' }
 PVComputeTest >> testLoopsOverSharedValuesOnDevice [
 	"What each kernel answers for an element v, worked out from its source: v added four times
 	 to itself; v + 4 beside v doubled four times; and three outer steps of sum := 3 * sum + v.

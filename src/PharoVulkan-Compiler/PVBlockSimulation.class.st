@@ -143,6 +143,13 @@ PVBlockSimulation >> regOps [
 	^ regOps
 ]
 
+{ #category : 'phis' }
+PVBlockSimulation >> registersAssignedSince: anEntrySimulation [
+	"The registers my temporaries hold that no temporary of the entry held."
+
+	^ tempDefs values asSet difference: anEntrySimulation tempDefs values asSet
+]
+
 { #category : 'accessing' }
 PVBlockSimulation >> resultReg [
 	"The register holding the value the block left on the simulated stack, nil when it left none."
@@ -151,13 +158,14 @@ PVBlockSimulation >> resultReg [
 ]
 
 { #category : 'private' }
-PVBlockSimulation >> separateTemporaries [
+PVBlockSimulation >> separateTemporariesFrom: someRegisters [
 	"Sent to a fresh copy only. The temporaries are walked in index order so that compiling a
 	 method twice answers the same bytes, and a parameter keeps the register its position gives
 	 it. A move emits no instruction."
 
 	| taken moves |
 	taken := stack asSet.
+	taken addAll: someRegisters.
 	moves := OrderedCollection new.
 	tempDefs := tempDefs copy.
 	tempDefs keys sorted do: [ :each |
@@ -223,5 +231,13 @@ PVBlockSimulation >> withOneRegisterPerTemporary [
 	 temporaries share a register, and none shares one with the stack the exit block resumes
 	 from."
 
-	^ self copy separateTemporaries
+	^ self withOneRegisterPerTemporaryKeeping: #(  )
+]
+
+{ #category : 'phis' }
+PVBlockSimulation >> withOneRegisterPerTemporaryKeeping: someRegisters [
+	"The same, and no temporary stays in one of the given registers either: a block after the
+	 loop still reads them, so no phi of the loop may take them over."
+
+	^ self copy separateTemporariesFrom: someRegisters
 ]

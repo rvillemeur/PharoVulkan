@@ -564,6 +564,27 @@ PVKernelExamples >> subgroupDotOf: wi a: a b: b out: output lanes: lanes [
 ]
 
 { #category : 'kernels' }
+PVKernelExamples >> sumBelowFour: wi data: data out: output [
+	"A compute kernel whose loop condition assigns a temporary: every invocation sums the
+	 elements of data that come before the first one that is not below four."
+
+	<gpu>
+	<param: #workItem named: #wi>
+	<param: #bufferOf_f32 named: #data>
+	<param: #bufferOf_f32 named: #output>
+	| i sum element |
+	i := 0.
+	sum := 0.0.
+	element := 0.0.
+	[
+	element := data at: i.
+	element < 4.0 ] whileTrue: [
+		sum := sum + element.
+		i := i + 1 ].
+	output at: wi x put: sum
+]
+
+{ #category : 'kernels' }
 PVKernelExamples >> sumFirst16: wi data: data out: output [
 	"A compute kernel whose body is one whileTrue:. Every invocation sums the first
 	 16 elements of data and writes the total to its own slot."
