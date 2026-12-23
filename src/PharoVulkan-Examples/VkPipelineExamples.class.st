@@ -14,6 +14,16 @@ Class {
 }
 
 { #category : 'examples' }
+VkPipelineExamples class >> bindingOfThePlacementsTheCircleOfLettersDraws [
+	"One click: the second buffer binding of the circle of letters, which advances an instance at a
+	 time where the first advances a vertex at a time. Built in object memory, so a click frees
+	 nothing."
+
+	<sampleInstance>
+	^ (VkGraphicsPipeline vertexBindingDescriptionsForShaders: PVPlacedLitFShaders) last
+]
+
+{ #category : 'examples' }
 VkPipelineExamples class >> bindingOfTheVertexThisProjectDraws [
 	<sampleInstance>
 	"One click: the one buffer binding this project's pipeline reads its vertices from, which is
