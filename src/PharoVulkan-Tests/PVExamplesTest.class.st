@@ -253,7 +253,7 @@ PVExamplesTest >> testTheGateSeesTheViewsAndTheExamplesOfThisProject [
 	self assert: views >= 74.
 	self assert: self allExampleMethods size >= 129.
 	self assert: self exampleHolders size >= 21.
-	self assert: self windowExampleMethods size equals: 8.
+	self assert: self windowExampleMethods size equals: 9.
 	self assert: (self windowExampleMethods allSatisfy: [ :each |
 			 (self exampleHolders includes: each methodClass instanceSide)
 				 and: [ each hasPragmaNamed: #sampleInstance ] ]).

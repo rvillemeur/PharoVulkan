@@ -73,3 +73,12 @@ PVDrawingExamples class >> triangle [
 	<sampleInstance>
 	^ PVTriangleDrawing new
 ]
+
+{ #category : 'examples' }
+PVDrawingExamples class >> turningLetterCircle [
+	"One click: the circle of lit letters with each letter turning at its own speed. The Circle
+	 tab says where each starts. Pure object memory."
+
+	<sampleInstance>
+	^ PVTurningLetterCircleDrawing new
+]

@@ -1544,6 +1544,28 @@ PVGraphicsTest >> testDriverInstallDuringRestoresDriverOnException [
 	self assert: OSWindowDriver driverClass equals: original
 ]
 
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testEachTurningLetterKeepsItsPlaceAndGoesRoundAtItsOwnSpeed [
+	"The places are those of the still circle, the turns are not, and no two letters turn alike.
+	 Whole speeds bring every letter back when the camera is back, so the run has no jump."
+
+	| drawing still before after moved |
+	drawing := PVTurningLetterCircleDrawing new.
+	still := PVLetterCircleDrawing new placementsAtTurn: 0.
+	before := drawing placementsAtTurn: 0.
+	after := drawing placementsAtTurn: 0.1.
+	self
+		assert: (after collect: [ :each | each place ])
+		equals: (still collect: [ :each | each place ]).
+	moved := before with: after collect: [ :one :other |
+		         (other turn - one turn roundTo: 1.0e-6) ].
+	self assert: moved asSet size equals: PVLetterCircleDrawing letterCount.
+	self deny: (moved includes: 0.0).
+	(drawing placementsAtTurn: Float twoPi) with: before do: [ :round :start |
+		round floats with: start floats do: [ :one :other |
+			self assert: (one closeTo: other precision: 1.0e-6) ] ]
+]
+
 { #category : 'tests' }
 PVGraphicsTest >> testEveryBoundedWindowRunStopsOnTheOSClose [
 	"A lifecycle that loops over renderFrame itself would draw its full count whatever the
@@ -4221,6 +4243,47 @@ PVGraphicsTest >> testTheTurningFTurnsInItsOwnProcessUntilTheOSClose [
 	self assert: (self waitUntil: [ self watchedWindows isEmpty ]).
 	self assert: scene pipeline isNil ] ensure: [
 		self pressCloseOnEveryWatchedWindow ]
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheTurningLettersDrawFramesInAWindowAndReleaseEverythingOnThisMachine [
+	| scene contents |
+	contents := OrderedCollection new.
+	scene := self
+		         windowScene: PVWindowTurningLetterCircleScene
+		         contextFrom: [ :extensions |
+			         VkContext graphicsContextForExtensions: extensions ]
+		         do: [ :live |
+			         3 timesRepeat: [
+				         live renderFrame.
+				         contents add: live descriptors placementBuffer copyToByteArray ] ].
+	self assertCircleWindowScene: scene draws: 3.
+	self assert: contents asSet size equals: 3
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheTurningLettersKeepTheirPixelRulesOnThisMachine [
+	"The headings of a turned frame reach the shader letter by letter: a heading read for the
+	 wrong letter shows a wrong face or a wrong brightness. Every letter shows a face the rules
+	 name at each turn of the gate."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self
+		rendered: PVOffscreenTurningLetterCircleScene
+		on: context
+		testingDepth: true
+		do: [ :scene |
+			PVOffscreenTurningLetterCircleScene gateTurns do: [ :angle |
+				| probes |
+				scene turn: angle.
+				scene renderOnce.
+				probes := (scene projectedOn: scene target extent) faceProbesTestingDepth: true.
+				self
+					assert: (probes collect: [ :each | each value key ]) asSet size
+					equals: PVLetterCircleDrawing letterCount.
+				self assertEveryPixelRuleOf: scene ] ] ] ensure: [ context destroy ]
 ]
 
 { #category : 'tests' }

@@ -79,6 +79,17 @@ PVSceneExamples class >> openTurningColouredF [
 ]
 
 { #category : 'examples' }
+PVSceneExamples class >> openTurningLetterCircle [
+	"One click: five lit letters on a circle in a window, each turning on its own spot while the
+	 camera goes round them, until you close it. The inspector opens on the live scene while it
+	 runs and shows the released scene once the window is closed. It opens a window and drives
+	 the GPU, so run it alone."
+
+	<sampleInstance>
+	^ PVWindowTurningLetterCircleScene showTheCircle
+]
+
+{ #category : 'examples' }
 PVSceneExamples class >> openTurningLitF [
 	"One click: the letter F turning in a window under one light until you close it. The light
 	 stands beside the viewer, to the left, so a face is brightest a little before or after it
