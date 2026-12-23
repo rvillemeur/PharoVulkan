@@ -74,6 +74,22 @@ VkXmlParser >> enumExtendedBy: entry [
 		  ifAbsent: [ self error: 'vk.xml: ' , (entry at: 'name') printString , ' extends ' , (entry at: 'extends') , ', which no <enums> block declares' ]
 ]
 
+{ #category : 'parsing' }
+VkXmlParser >> enumFrom: enumsNode [
+	"The enum an <enums> block declares, with the values of the block itself, or nil when the
+	 block has no name."
+
+	^ (enumsNode at: 'name') ifNotNil: [ :name |
+		  | desc |
+		  desc := VkEnumDescriptor new.
+		  desc name: name.
+		  desc type: ((enumsNode at: 'type') ifNil: [ #enum ] ifNotNil: [ :type | type asSymbol ]).
+		  desc values: Dictionary new.
+		  (enumsNode childrenNamed: 'enum') do: [ :entry |
+			  self addEntry: entry to: desc extensionNumber: nil ].
+		  desc ]
+]
+
 { #category : 'accessing' }
 VkXmlParser >> enums [    ^ enums
 ]
@@ -142,14 +158,7 @@ VkXmlParser >> parseEnums [
 	 features and extensions extend them with, then give every alias the value it names."
 
 	(xml childrenNamed: 'enums') do: [ :enumsNode |
-		(enumsNode at: 'name') ifNotNil: [ :name |
-			| desc |
-			desc := VkEnumDescriptor new.
-			desc name: name.
-			desc type: ((enumsNode at: 'type') ifNil: [ #enum ] ifNotNil: [ :type | type asSymbol ]).
-			desc values: Dictionary new.
-			enums at: name put: desc.
-			(enumsNode childrenNamed: 'enum') do: [ :entry | self addEntry: entry to: desc extensionNumber: nil ] ] ].
+		(self enumFrom: enumsNode) ifNotNil: [ :desc | enums at: desc name put: desc ] ].
 	self parseRequiredEnums.
 	self resolveAliases
 ]
