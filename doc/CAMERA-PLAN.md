@@ -46,3 +46,27 @@ One local commit each.
 9. The letters that turn, in a window and offscreen.
 10. The mouse.
 11. Documents, counts, mutation analysis, design review.
+
+## Record
+
+Steps 1 to 11 are done, on 2026-12-23. The design review of the feature is a plan of its own, agreed
+before anything is edited.
+
+- **Examples.** `openLetterCircle`, `openTurningLetterCircle` and `openSteeredLetterCircle` of
+  `PVSceneExamples` open the three windows; `renderedLetterCircleOnThisMachine` renders the circle
+  with no window.
+- **The turning letters go round a whole number of times for one of the camera,** so the run ends on
+  the picture it began with. Their offscreen render proves that each heading reaches its own letter,
+  which the still circle cannot: there a heading follows from a place.
+- **The mouse.** A scene class answers the handler of its window from `newWatcher`, and a run hands
+  that handler to the scene. The camera moves on a cylinder, within 500 above and below the letters
+  and between 325 and 1200 from the middle. The tests build the events in memory; no test moves a
+  real mouse.
+- **Existing tests changed, as agreed.** `PVExamplesTest` lists `showTheCircle` and counts ten window
+  examples.
+- **Mutation analysis,** with tests that need no device: 97 on the cameras, the mouse, the placements
+  and the drawings (593 mutants), 96 on the changed compiler methods (232), 90 on
+  `PVProjectedLetters` (238) and 94 on the offscreen scene (71). Eight tests were added for what it
+  found. The kernel, the inspector rows, the descriptors and the pipeline were left out. Most
+  survivors change nothing a caller can see; one real gap is left, that a gap probe lies halfway
+  between its two letters and not merely where nothing stands.

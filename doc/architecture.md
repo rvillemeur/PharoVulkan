@@ -250,6 +250,15 @@ the same SPIR-V words whether or not a recording is running.
 | `PVLitFShaders` | The vertex and fragment halves of the lit F: a position, a normal and a colour a vertex, two pushed matrices, and one directional light over an ambient floor |
 | `PVOffscreenLitFScene` | The lit F drawn at any turn, every pixel rule predicted from the normal of the face the pixel sees |
 | `PVWindowLitFScene` | The lit F turning in a window under a light that stands still |
+| `PVCamera` / `PVCameraOrbit` | The eye, the target and the lens of a perspective, with the one matrix they make; and the place on a cylinder round the letters where a drag and the wheel have put the eye |
+| `PVLetterPlacement` | Where one letter of the circle stands and how far it has turned, as a matrix for the prediction and as five floats for the instance buffer |
+| `PVPlacedLitFShaders` | The vertex half that places a letter from the attributes of its instance and reads the camera's matrix from a uniform block; the fragment half is the lit F's |
+| `PVCameraDescriptors` / `PVPlacedLetterDescriptors` | The uniform buffer of the camera with its descriptor set; and the second vertex buffer beside it, five floats a letter, rewritten before each frame |
+| `PVLetterCircleDrawing` / `PVTurningLetterCircleDrawing` | Five lit letters on a circle in one instanced draw, standing still or each turning at its own whole speed |
+| `PVProjectedLetters` | Every letter of the circle run backwards at once: which letter and which face a pixel sees, and the pixels where one letter hides another or nothing stands |
+| `PVOffscreenLetterCircleScene` / `PVOffscreenTurningLetterCircleScene` | The circle drawn into an image of its own, each pixel rule predicted through the camera |
+| `PVWindowLetterCircleScene` / `PVWindowTurningLetterCircleScene` / `PVWindowSteeredLetterCircleScene` | The circle in a window: the camera going round, the letters turning as well, or the mouse moving the camera |
+| `PVCameraMouseWatcher` | The event handler of the steered window: the close button, the drag of the left button and the wheel |
 
 ### PharoVulkan-SPIRV
 
@@ -293,10 +302,11 @@ the thing it is named after. An example rebuilds its object on every call, asser
 runs from one click in the browser; the inspector views and the tests read them, which is why most
 test packages depend on this one. Every `<sampleInstance>` of the project lives here, the ones that
 open a window included (`PVSceneExamples class >> openRenderTriangle`, `openGlslRenderTriangle`,
-`openTurningColouredF`, `openTurningTexturedF` and `openTurningLitF`); `renderTriangle`, `turnTheF`,
-`turnTheTexturedF` and `turnTheLitF` themselves stay on the scene classes,
-because `doc/glsl-api-tutorial.md` shows a user's own scene inheriting the first, and the other three
-are the same lifecycle for the letter F. All four draw in a process of their own until the OS close button
+`openTurningColouredF`, `openTurningTexturedF`, `openTurningLitF`, `openLetterCircle`,
+`openTurningLetterCircle` and `openSteeredLetterCircle`); `renderTriangle`, `turnTheF`,
+`turnTheTexturedF`, `turnTheLitF` and `showTheCircle` themselves stay on the scene classes,
+because `doc/glsl-api-tutorial.md` shows a user's own scene inheriting the first, and the others
+are the same lifecycle for the letter F. They all draw in a process of their own until the OS close button
 is pressed and answer the live scene at once; `PVWindowCloseWatcher` is the window's event handler
 that turns the close into a request the frame loop reads between frames, so the window is never
 destroyed under a live surface.
@@ -356,6 +366,8 @@ myKernel: workItem
 
 `<gpu>` marks the method as a GPU kernel.
 `<param: type named: name>` declares each parameter's SPIR-V type.
+`<uniform: #mat4 named: name set: selector binding: selector>` declares a matrix read from a uniform
+buffer; the two selectors name class-side methods that answer the set and the binding.
 `PVTypeAnnotation` reads these pragmas and seeds the type inferencer.
 
 ---
