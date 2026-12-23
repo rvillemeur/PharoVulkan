@@ -53,6 +53,36 @@ PVOffscreenLitFScene class >> unownedSlotNames [
 	^ super unownedSlotNames , #( #turn )
 ]
 
+{ #category : 'private' }
+PVOffscreenLitFScene >> faceRulesOn: aProjectedLetterF testingDepth: aBoolean [
+	"A rule for the middle of every face a viewer sees. A face whose middle is hidden, or seen
+	 edge on, has none. The letter builds its faces on every ask, so the face that wins a pixel
+	 is known by its place in the recording and not by its identity."
+
+	^ Array streamContents: [ :rules |
+		  self letterF faces withIndexDo: [ :face :index |
+			  | pixel |
+			  pixel := aProjectedLetterF pixelOf:
+				           (face pointAtTextureCoordinates: 0.5 @ 0.5).
+			  (aProjectedLetterF visibleHitAt: pixel testingDepth: aBoolean)
+				  ifNotNil: [ :hit |
+					  hit recordingIndex = index ifTrue: [
+						  rules nextPut: (self ruleAt: pixel showing: face) ] ] ] ]
+]
+
+{ #category : 'private' }
+PVOffscreenLitFScene >> notchRulesOn: aProjectedLetterF testingDepth: aBoolean [
+	"A rule for the middle of each notch: cleared, or the colour of the face the turn has swung
+	 across it."
+
+	^ self notchProbePositions collect: [ :position |
+		  | pixel |
+		  pixel := aProjectedLetterF pixelOf: position.
+		  (aProjectedLetterF visibleHitAt: pixel testingDepth: aBoolean)
+			  ifNil: [ self clearedRuleAt: pixel ]
+			  ifNotNil: [ :hit | self ruleAt: pixel showing: hit face ] ]
+]
+
 { #category : 'testing' }
 PVOffscreenLitFScene >> pixelRules [
 	^ self predictedRulesOn: target extent testingDepth: testsDepth
@@ -60,29 +90,16 @@ PVOffscreenLitFScene >> pixelRules [
 
 { #category : 'probes' }
 PVOffscreenLitFScene >> predictedRulesOn: anExtent testingDepth: aBoolean [
-	"The rules a render of this extent must keep at the turn I stand at. A face whose middle is
-	 hidden, or seen edge on, has no rule. The letter builds its faces on every ask, so the face
-	 that wins a pixel is known by its place in the recording and not by its identity."
+	"The rules a render of this extent must keep at the turn I stand at: the faces first, then
+	 the notches."
 
-	| projected winnerAt |
+	| projected |
 	projected := PVProjectedLetterF
 		             letter: self letterF
 		             matrix: self matrix
 		             extent: anExtent.
-	winnerAt := [ :pixel | projected visibleHitAt: pixel testingDepth: aBoolean ].
-	^ Array streamContents: [ :rules |
-		  self letterF faces withIndexDo: [ :face :index |
-			  | pixel |
-			  pixel := projected pixelOf: (face pointAtTextureCoordinates: 0.5 @ 0.5).
-			  (winnerAt value: pixel) ifNotNil: [ :hit |
-				  hit recordingIndex = index ifTrue: [
-					  rules nextPut: (self ruleAt: pixel showing: face) ] ] ].
-		  self notchProbePositions do: [ :position |
-			  | pixel |
-			  pixel := projected pixelOf: position.
-			  rules nextPut: ((winnerAt value: pixel)
-					   ifNil: [ self clearedRuleAt: pixel ]
-					   ifNotNil: [ :hit | self ruleAt: pixel showing: hit face ]) ] ]
+	^ (self faceRulesOn: projected testingDepth: aBoolean)
+	  , (self notchRulesOn: projected testingDepth: aBoolean)
 ]
 
 { #category : 'private' }
