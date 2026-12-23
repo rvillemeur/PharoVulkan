@@ -37,7 +37,7 @@ PVLitFShaders class >> brightnessOfNormal: aVector [
 	 away has a negative cosine and gets the ambient part alone."
 
 	| cosine |
-	cosine := (aVector with: self lightDirection collect: [ :a :b | a * b ]) sum.
+	cosine := PVMat4 dot: aVector with: self lightDirection.
 	^ self ambientBrightness + (1.0 - self ambientBrightness * (cosine max: 0.0))
 ]
 

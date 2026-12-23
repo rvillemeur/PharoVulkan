@@ -79,12 +79,6 @@ PVLetterFFace >> corners [
 	^ corners
 ]
 
-{ #category : 'private' }
-PVLetterFFace >> dot: aVector with: anotherVector [
-	^ (1 to: 3) inject: 0.0 into: [ :sum :axis |
-		  sum + ((aVector at: axis) * (anotherVector at: axis)) ]
-]
-
 { #category : 'geometry' }
 PVLetterFFace >> edgeFrom: aCornerIndex to: anotherCornerIndex [
 	"The vector between two corners, which the normal is built from."
@@ -117,7 +111,7 @@ PVLetterFFace >> faceRows [
 PVLetterFFace >> fractionOf: anOffset along: anEdge [
 	"How far along anEdge the offset reaches, as a fraction of the edge's length."
 
-	^ (self dot: anOffset with: anEdge) / (self dot: anEdge with: anEdge)
+	^ (PVMat4 dot: anOffset with: anEdge) / (PVMat4 dot: anEdge with: anEdge)
 ]
 
 { #category : 'inspector' }

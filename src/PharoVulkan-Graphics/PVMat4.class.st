@@ -31,6 +31,15 @@ PVMat4 class >> bytesPerElement [
 	^ 4
 ]
 
+{ #category : 'arithmetic' }
+PVMat4 class >> dot: aVector with: anotherVector [
+	"The dot product of two vectors of three coordinates. A vector is a plain array in this
+	 package, so the sum stands beside the matrix that turns such vectors."
+
+	^ (1 to: 3) inject: 0.0 into: [ :sum :axis |
+		  sum + ((aVector at: axis) * (anotherVector at: axis)) ]
+]
+
 { #category : 'constants' }
 PVMat4 class >> elementCount [
 	"Four columns of four, so sixteen floats and sixty-four push-constant bytes."

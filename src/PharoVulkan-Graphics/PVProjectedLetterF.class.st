@@ -36,12 +36,6 @@ PVProjectedLetterF class >> parallelRayCeiling [
 	^ 1.0e-9
 ]
 
-{ #category : 'private' }
-PVProjectedLetterF >> dot: aVector with: anotherVector [
-	^ (1 to: 3) inject: 0.0 into: [ :sum :axis |
-		  sum + ((aVector at: axis) * (anotherVector at: axis)) ]
-]
-
 { #category : 'accessing' }
 PVProjectedLetterF >> extent [
 	^ extent
@@ -54,9 +48,9 @@ PVProjectedLetterF >> hitOf: aFace recordedAt: anIndex from: aPoint along: aRay 
 
 	| normal across depth point uv |
 	normal := aFace normal.
-	across := self dot: normal with: aRay.
+	across := PVMat4 dot: normal with: aRay.
 	across abs < self class parallelRayCeiling ifTrue: [ ^ nil ].
-	depth := (self
+	depth := (PVMat4
 		          dot: normal
 		          with: (aFace corners first with: aPoint collect: [ :corner :from |
 				           corner - from ])) / across.
