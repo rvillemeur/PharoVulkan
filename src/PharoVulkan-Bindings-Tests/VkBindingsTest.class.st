@@ -5851,6 +5851,15 @@ VkBindingsTest >> testTheParserKeepsOnlyWhatTheVulkanApiDeclares [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserListsTheVendorTagsInTheirOrder [
+	"The generator takes a vendor tag off a name, or keeps it in capitals, by asking this list."
+
+	self
+		assert: (self parserOfRegistry: '<registry><tags><tag name="KHR"/><tag name="EXT"/></tags></registry>') vendorTags asArray
+		equals: #( 'KHR' 'EXT' )
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserNamesAFunctionPointer [
 	"vk.xml writes the name of a function pointer type inside a <proto>, as it does for a command."
 

@@ -73,3 +73,5 @@ All seven phases are done, one commit each from phase 2 to phase 7.
   `sType` is the one the registry requires; one that no constant hides an inherited selector. Its twelve remaining
   exceptions are all still needed. `enumOverrides` could be read from the manifest, and is not: the
   gate finds the enum of a class by its own rule, which is what lets it check the manifest.
+- **The parser.** Its mutation score went from 75 to 89: 828 of 927 mutants killed. The second
+  figure leaves out `resolveAliases`, whose mutants alone take longer than all the others.
