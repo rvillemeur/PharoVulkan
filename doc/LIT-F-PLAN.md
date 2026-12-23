@@ -41,3 +41,24 @@ One local commit each.
 7. Documents, counts, mutation analysis, design review.
 
 ## Record
+
+Steps 1 to 7 are done, on 2026-12-23. The design review of the feature is a plan of its own, agreed
+before anything is edited.
+
+- **The compiler.** Several `<pushConstant:named:>` pragmas become the members of one block, in the
+  order they are written, each with its offset. `PVTypeAnnotation` shows the block in a tab.
+- **The gate.** `PVOffscreenLitFScene` predicts a colour for the middle of every face a viewer sees
+  at the turn it stands at. The suite renders it at four turns: square on (0.84 of its colour),
+  facing the light (1.0), turned away from it but still seen (0.2), and showing its back.
+- **The light is stated twice,** as literals of the kernel and as constants of `PVLitFShaders`,
+  because a kernel cannot ask a class for a constant. A test holds the two sets equal.
+- **Existing tests changed, each agreed first.** The attribute test of the textured pair (step 1),
+  the example counts of `PVCompilerArchitectureTest` (step 3), and the window examples
+  `PVExamplesTest` counts and lists (step 6).
+- **A shared test helper hid three scenes from the coverage test.** It counts a class as reached
+  from a method that both names it and builds a context, so the helper takes the context from its
+  caller.
+- **Mutation analysis,** with tests that need no device: 93 on the new and changed graphics methods
+  (328 of 350 mutants killed, 87 before three tests were added), 99 on the changed compiler methods
+  (one of 154 alive). The two kernels, the inspector rows and the attribute descriptions of
+  `VkGraphicsPipeline` were left out.

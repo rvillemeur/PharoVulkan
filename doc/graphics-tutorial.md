@@ -723,6 +723,22 @@ A scene gets all of this by naming a drawing whose `descriptorsOn:` answers the 
 `PVVertexScene` passes their layouts to the pipeline, binds the set on every frame and releases it
 in `destroy`. `PVSceneExamples class >> openTurningTexturedF` shows the result.
 
+## Lighting a solid
+
+To light a solid, follow the lit letter F, which does every step:
+
+1. Give each vertex the normal of its face, as `PVLetterFFace >> litVertexFloats` does, and declare
+   it in `attributeComponents` of the shader pair. The pipeline lays the vertex out from that list.
+2. Push two matrices: the one that places a vertex, and the turn alone, which turns a normal
+   without moving it. Two `<pushConstant:named:>` pragmas are the members of one block, in order,
+   so the bytes go out in the same order (`PVLitFDrawing >> pushedBytesForTurn:`). They take 128
+   bytes, the least a device may offer: a third matrix needs a uniform buffer.
+3. Hand the turned normal and the colour to the fragment half, one `<output:named:location:>` each.
+4. Normalise the normal there, take its cosine to the light, clamp it, and dim the colour by it
+   over an ambient floor (`PVKernelExamples >> litFFragment:colour:`).
+
+`PVSceneExamples class >> openTurningLitF` shows the result.
+
 ---
 
 ## Synchronisation summary

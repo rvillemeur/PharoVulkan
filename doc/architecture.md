@@ -33,8 +33,8 @@ and they are in the `documentation` group alone.
 │  VkGraphicsPipeline          │  Layout  PVComputeKernel             │
 │  PVVertexScene and its       │  PVCooperativeMatrix                 │
 │  scenes: PVHelloTriangle-    │                                      │
-│  Scene, the coloured and     │                                      │
-│  textured F scenes           │                                      │
+│  Scene, the coloured,        │                                      │
+│  textured and lit F scenes   │                                      │
 │  PVLetterF  PVMat4  VkSampler│                                      │
 │  SDL2 tag: SDL2Vulkan,       │                                      │
 │  PVVulkanDriver,             │                                      │
@@ -241,12 +241,15 @@ the same SPIR-V words whether or not a recording is running.
 | `VkImage` | A device image with its memory and view, its mip levels, the layout transitions and the blit that fills a mip chain |
 | `VkSampler` | Linear filtering across every level of a texture, clamped at the edges |
 | `PVCheckerTexture` | The checkerboard the textured F samples, built in Pharo: 256 texels square, 8 squares a side, a mip level per halving |
-| `PVDrawing` / `PVLetterFDrawing` / `PVTexturedFDrawing` | What a scene draws: the shaders, the vertices and the descriptors; `PVLetterFDrawing` holds the turning letter both F drawings share, and the textured drawing brings the checkerboard |
+| `PVDrawing` / `PVLetterFDrawing` / `PVTexturedFDrawing` / `PVLitFDrawing` | What a scene draws: the shaders, the vertices and the descriptors; `PVLetterFDrawing` holds the turning letter every F drawing shares, the textured drawing brings the checkerboard, and the lit one pushes the turn alone after the matrix of the letter |
 | `PVTextureDescriptors` / `PVNoDescriptors` | The uploaded texture, its sampler and the one descriptor set it is bound through; the null object of a drawing that samples nothing |
 | `PVTexturedFShaders` | The vertex and fragment halves of the textured F, the fragment one sampling a combined image sampler |
 | `PVProjectedLetterF` / `PVFaceHit` | The F run backwards through the inverse of its matrix: which face, at which texture coordinate, a pixel of a render sees |
 | `PVOffscreenTexturedFScene` / `PVOffscreenSteepTexturedFScene` | The textured F drawn once, every pixel rule predicted through the inverse projection; and turned nearly edge on, where the mip chain averages the checkerboard |
 | `PVWindowTexturedFScene` | The textured F turning in a window until the OS close button |
+| `PVLitFShaders` | The vertex and fragment halves of the lit F: a position, a normal and a colour a vertex, two pushed matrices, and one directional light over an ambient floor |
+| `PVOffscreenLitFScene` | The lit F drawn at any turn, every pixel rule predicted from the normal of the face the pixel sees |
+| `PVWindowLitFScene` | The lit F turning in a window under a light that stands still |
 
 ### PharoVulkan-SPIRV
 
@@ -290,10 +293,10 @@ the thing it is named after. An example rebuilds its object on every call, asser
 runs from one click in the browser; the inspector views and the tests read them, which is why most
 test packages depend on this one. Every `<sampleInstance>` of the project lives here, the ones that
 open a window included (`PVSceneExamples class >> openRenderTriangle`, `openGlslRenderTriangle`,
-`openTurningColouredF` and `openTurningTexturedF`); `renderTriangle`, `turnTheF` and
-`turnTheTexturedF` themselves stay on the scene classes,
-because `doc/glsl-api-tutorial.md` shows a user's own scene inheriting the first, and the other two
-are the same lifecycle for the letter F. All three draw in a process of their own until the OS close button
+`openTurningColouredF`, `openTurningTexturedF` and `openTurningLitF`); `renderTriangle`, `turnTheF`,
+`turnTheTexturedF` and `turnTheLitF` themselves stay on the scene classes,
+because `doc/glsl-api-tutorial.md` shows a user's own scene inheriting the first, and the other three
+are the same lifecycle for the letter F. All four draw in a process of their own until the OS close button
 is pressed and answer the live scene at once; `PVWindowCloseWatcher` is the window's event handler
 that turns the close into a request the frame loop reads between frames, so the window is never
 destroyed under a live surface.

@@ -75,7 +75,7 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Compiler` | 25 | Pharo bytecode → SPIR-V: decode, register IR, type inference, blocks, recogniser, emit, the DSL selector table, and the `spirv-val` wrapper |
 | `PharoVulkan-Core` | 18 | `VkContext`, `VkDevice`, `VkPhysicalDevice`, `VkQueue`, `VkBuffer`, command pool and buffer, `VkShaderModule`, `VkPipelineLayout`, the device capability survey |
 | `PharoVulkan-Compute` | 19 | Descriptor set layout, descriptor pool and set, compute pipeline, `PVComputeKernel`, the cooperative matrix path, the benchmarks |
-| `PharoVulkan-Graphics` | 45 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
+| `PharoVulkan-Graphics` | 49 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
 | `PharoVulkan-Generator` | 15 | Reads `vk.xml` and `spirv.core.grammar.json`, and writes the bindings and the SPIR-V builder from them |
 | `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding every `<sampleInstance>` example |
 | `PharoVulkan-Documentation` | 4 | The architecture of the project declared to ArchDoc, in the `documentation` group alone |
@@ -85,14 +85,14 @@ the browser and carry no meaning beyond that.
 |---|---|
 | `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (339), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) |
-| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (111), `PVSpirvValidatorTest` (33) |
+| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (114), `PVSpirvValidatorTest` (33) |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) |
 | `PharoVulkan-Compute-Tests` | `PVComputeTest` (64) |
-| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (151), `VkImageTest` (28) |
+| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (168), `VkImageTest` (28) |
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
 
-981 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
+1001 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
 the `Tests` tag holds test classes and nothing else.
 
 Which package may depend on which is stated as a test, not as a paragraph:
@@ -502,8 +502,9 @@ temporarily to get driver-level error messages.
   `PVTypeError signal: 'Unrecognized CFG shape'`. The sequential cases were
   silently miscompiled before 2026-10-09; `PVCfgShapeFixture` pins every shape
   with its expected verdict.
-- **No scalars passed to a kernel.** There are no push constants and no
-  specialisation constants. A kernel learns its geometry from `wi gridWidth` or
+- **No scalars passed to a kernel.** A compute kernel has no push constants
+  and no specialisation constants; `<pushConstant:named:>` belongs to the vertex
+  half of a shader pair. A kernel learns its geometry from `wi gridWidth` or
   reads the value out of a `#bufferOf_i32`. This is why the matmul kernels take
   no order argument.
 - **A kernel body may not send a message the selector table does not map**,
