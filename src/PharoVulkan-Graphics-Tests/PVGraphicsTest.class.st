@@ -214,9 +214,13 @@ PVGraphicsTest >> assertValidSpirv: bytes description: aDescription [
 
 { #category : 'running' }
 PVGraphicsTest >> colouredFWindowSceneDo: aBlock [
-	"A window scene of the turning F, through windowScene:do:."
+	"A window scene of the turning F, on a context of its own, released before it is answered."
 
-	^ self windowScene: PVWindowColouredFScene do: aBlock
+	^ self
+		  windowScene: PVWindowColouredFScene
+		  contextFrom: [ :extensions |
+			  VkContext graphicsContextForExtensions: extensions ]
+		  do: aBlock
 ]
 
 { #category : 'helpers - geometry' }
@@ -226,6 +230,17 @@ PVGraphicsTest >> faceStep [
 	 that no float lands back on the face."
 
 	^ 1.0
+]
+
+{ #category : 'running' }
+PVGraphicsTest >> litFWindowSceneDo: aBlock [
+	"A window scene of the lit F, on a context of its own, released before it is answered."
+
+	^ self
+		  windowScene: PVWindowLitFScene
+		  contextFrom: [ :extensions |
+			  VkContext graphicsContextForExtensions: extensions ]
+		  do: aBlock
 ]
 
 { #category : 'helpers - matrix' }
@@ -2609,7 +2624,7 @@ PVGraphicsTest >> testTheLitFDrawsFramesInAWindowAndReleasesEverythingOnThisMach
 	 nothing behind."
 
 	| scene |
-	scene := self windowScene: PVWindowLitFScene do: [ :live |
+	scene := self litFWindowSceneDo: [ :live |
 		         3 timesRepeat: [ live renderFrame ].
 		         self assert: live framesDrawn equals: 3 ].
 	self assert: (scene lifecycleReport allSatisfy: [ :each |
@@ -3743,11 +3758,13 @@ PVGraphicsTest >> testWithoutTheDepthTestTheTexturedRenderShowsTheFarFaceAtTheDe
 
 { #category : 'running' }
 PVGraphicsTest >> texturedFWindowSceneDo: aBlock [
-	"A window scene of the textured F, through windowScene:do:. It names its scene class rather
-	 than taking one, because a device test must name the class it reaches for the coverage test
-	 to see it."
+	"A window scene of the textured F, on a context of its own, released before it is answered."
 
-	^ self windowScene: PVWindowTexturedFScene do: aBlock
+	^ self
+		  windowScene: PVWindowTexturedFScene
+		  contextFrom: [ :extensions |
+			  VkContext graphicsContextForExtensions: extensions ]
+		  do: aBlock
 ]
 
 { #category : 'private - helpers' }
@@ -3787,12 +3804,15 @@ PVGraphicsTest >> windowRunPollInterval [
 ]
 
 { #category : 'running' }
-PVGraphicsTest >> windowScene: aSceneClass do: aBlock [
-	"Open a real window, build a context and a scene of this class against it, pass the scene to
-	 the block, and answer the scene once everything is released: scene, context, window, driver,
-	 each by its own ensure:, because a raise that strands a live VkInstance or an SDL window
-	 still registered with the driver resurfaces as a segfault on the next run with the
-	 validation layers off."
+PVGraphicsTest >> windowScene: aSceneClass contextFrom: contextBlock do: aBlock [
+	"Open a real window, build a scene of this class against it on the context the block answers
+	 for the extensions the window needs, pass the scene to the last block, and answer the scene
+	 once everything is released: scene, context, window, driver, each by its own ensure:,
+	 because a raise that strands a live VkInstance or an SDL window still registered with the
+	 driver resurfaces as a segfault on the next run with the validation layers off.
+
+	 The caller builds the context because the coverage test counts a class as reached only from
+	 a method that both names it and builds one."
 
 	| attributes |
 	attributes := PVWindowAttributes newVulkan.
@@ -3806,8 +3826,7 @@ PVGraphicsTest >> windowScene: aSceneClass do: aBlock [
 		  [
 		  | backendWindow context |
 		  backendWindow := window backendWindow.
-		  context := VkContext graphicsContextForExtensions:
-			             backendWindow requiredInstanceExtensions.
+		  context := contextBlock value: backendWindow requiredInstanceExtensions.
 		  [
 		  | scene |
 		  scene := aSceneClass prepare: context backendWindow: backendWindow.
