@@ -4,7 +4,7 @@ Written 2026-12-23, against `bce2a17`. The review read PharoVulkan and VectorGra
 document holds the PharoVulkan findings, the rules both projects share, and the order of work for
 both. The VectorGraphics findings are in `VectorGraphics/doc/REVIEW-2-PLAN.md`.
 
-Points are executed one at a time, each on the user's word. Points 1 and 2 are done.
+Points are executed one at a time, each on the user's word. Points 1 to 3 are done.
 
 ## Verdict
 
@@ -101,7 +101,7 @@ For PharoVulkan:
 |---|---|---|---|---|
 | 1 | Failing tests, then fix defects A and B | very high | medium | done |
 | 2 | Commit `VectorGraphics-Vulkan`, add the extension gate | high | low | done |
-| 3 | Correct false documentation; add licence, `.gitignore`, CI for driver-free groups | high | low | |
+| 3 | Correct false documentation; add licence, `.gitignore`, CI for driver-free groups | high | low | done |
 | 4 | Change the rules, archive finished plans | high | low | |
 | 5 | Delete dead code, narrow the broad handler | medium | low | |
 | 6 | Cover `VectorGraphics-Engine` and the SVG commands | medium | low | |
@@ -158,3 +158,23 @@ had before the loop, and `spirv-val` accepted the module.
 - **D. A scalar function returns the type of its first parameter**, whatever it answers.
   `valueFunctionFor:in:` declares it so. An `i32` parameter with an `f32` result gives a module
   `spirv-val` refuses.
+
+## Point 3 — documentation, licence, continuous integration
+
+**Status.** Done. The VectorGraphics half is in the other plan.
+
+- `README.md` names the published repository, the two Pharo libraries it fetches and the
+  `documentation` group. `LICENSE` is MIT.
+- `.smalltalk.ston` runs the suites that open no window and dispatch nothing. It was run locally with
+  smalltalkCI on Pharo 14 and Mesa's software driver. The GitHub workflow itself has not run before
+  the first push.
+
+**Found on the way, fixed.** `VkStructure class >> layoutRows` raised an error in a freshly loaded
+image for a structure nothing had instantiated: uFFI writes the offsets only when it compiles the
+specification.
+
+**Found on the way, not fixed.** Both are why the two architecture suites are not in the CI list.
+
+- `PVCompilerArchitectureTest >> testEveryDeclaredOppositeOfTheCompilerPackageIsReciprocal` compares
+  a list whose order changes from one image to another. It failed in one load and passed in the next.
+- Two tests of `PVSpirvArchitectureTest` need a device that reports cooperative matrices.

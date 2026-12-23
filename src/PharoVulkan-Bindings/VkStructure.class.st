@@ -106,9 +106,11 @@ VkStructure class >> layoutRows [
 	 answers the pointed to structure's size for externalTypeSize, which would report a
 	 pointer to a twenty four byte struct as twenty four bytes wide and overlap the field after
 	 it. Every structure declared field by field answers this, so a layout test and the Layout
-	 tab both read what uFFI really compiled."
+	 tab both read what uFFI really compiled. compiledSpec is sent first because uFFI writes the
+	 offsets when it compiles the specification, and until an instance is made nothing else asks."
 
 	| spec |
+	self compiledSpec.
 	spec := self fieldSpec.
 	^ spec fieldNames with: spec types collect: [ :fieldName :type |
 		  {

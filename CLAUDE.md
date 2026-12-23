@@ -3,7 +3,8 @@
 ## Project overview
 
 PharoVulkan is a Vulkan binding and DSL for Pharo Smalltalk. It has two goals:
-(1) expose the full Vulkan API via uFFI with no third-party Pharo packages, and
+(1) expose the full Vulkan API via uFFI, with no third-party Pharo package but the two
+documentation libraries the coding conventions below allow, and
 (2) provide a DSL that compiles Pharo methods to SPIR-V, targeting both compute
 (AI/ML) and graphics workloads. SDL2 surface creation extends OSWindow via the
 existing `OSSDL2BackendWindow` infrastructure.
@@ -12,7 +13,7 @@ existing `OSSDL2BackendWindow` infrastructure.
 
 Phases 1 to 7, the graphics items G-0 to G-6, `DEFECTS-PLAN.md`, `LAYOUT-PLAN.md`,
 `PACKAGE-PLAN.md`, `doc/LETTER-F-PLAN.md`, `doc/TEXTURED-F-PLAN.md`, `doc/REGISTRY-GATE-PLAN.md`,
-`doc/GENERATOR-PLAN.md`, `doc/LIT-F-PLAN.md` and `doc/CAMERA-PLAN.md` are all done. The suite is 1072
+`doc/GENERATOR-PLAN.md`, `doc/LIT-F-PLAN.md` and `doc/CAMERA-PLAN.md` are all done. The suite is 1073
 tests over seventeen concrete test classes.
 `doc/REVIEW-PLAN.md` holds the first architecture and code review; all twelve of its points are
 done, and each section records what was decided and how it was verified. `doc/REVIEW-2-PLAN.md`
@@ -42,7 +43,7 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 
 | Test package | Test classes | Fixtures |
 |---|---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (340), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) | `VkRegistryResource` |
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (341), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) | `VkRegistryResource` |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) | — |
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (135), `PVSpirvValidatorTest` (33) | `PVBoundParamFixture`, `PVCfgShapeFixture`, `PVMissingToolValidatorStub`, `PVUninferableTypeFixture` |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) | `PVQueueFamilyStub` |
@@ -58,7 +59,7 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 The class counts are what `package definedClasses size` answers, so a manifest class counts. The
 test counts are `testSelectors size` asked of each concrete class, which is the figure that does not
 double-count an abstract `TestCase` through its subclasses; `PVArchDocReadingTest` is the one
-abstract class here, which is why seventeen classes carry the 1072 tests and the table names seventeen.
+abstract class here, which is why seventeen classes carry the 1073 tests and the table names seventeen.
 
 ### Which package may depend on which
 

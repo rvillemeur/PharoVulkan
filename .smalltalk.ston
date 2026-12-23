@@ -1,0 +1,25 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'PharoVulkan',
+      #directory : 'src',
+      #load : [
+        'tests',
+        'documentation'
+      ],
+      #registerInIceberg : true,
+      #platforms : [ #pharo ]
+    }
+  ],
+  #testing : {
+    #packages : [
+      'PharoVulkan-SPIRV-Tests',
+      'PharoVulkan-Compiler-Tests',
+      'PharoVulkan-Bindings-Tests',
+      'PharoVulkan-Tests'
+    ],
+    #classes : [
+      #PVCompileRecordingTest
+    ]
+  }
+}

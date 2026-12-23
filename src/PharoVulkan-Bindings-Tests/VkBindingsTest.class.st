@@ -3172,6 +3172,22 @@ VkBindingsTest >> testInstanceCreateInfoInitializesOnlyWhatIsConstantForTheType 
 	self assert: setters asArray equals: #( #sType: )
 ]
 
+{ #category : 'tests - structures' }
+VkBindingsTest >> testLayoutRowsOfAStructureNothingHasInstantiatedYetGivesItsOffsets [
+	"uFFI writes the offsets when it compiles the specification, which the first instance asks
+	 for. A freshly loaded image holds structures nobody has instantiated, and their layout must
+	 read the same there."
+
+	| structure |
+	structure := VkStructure newAnonymousSubclass.
+	structure class
+		compile: 'fieldsDesc ^ #( uint32 first ; uint64 second ; )'
+		classified: 'fields description'.
+	self
+		assert: (structure layoutRows collect: [ :each | each asArray ]) asArray
+		equals: #( #( first 0 4 ) #( second 8 8 ) )
+]
+
 { #category : 'tests' }
 VkBindingsTest >> testLayoutRowsReportEveryPointerFieldAsOnePointerWide [
 	"A pointer field occupies a pointer, not the thing it points at. FFIExternalStructureType

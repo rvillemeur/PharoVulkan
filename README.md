@@ -1,7 +1,8 @@
 # PharoVulkan
 
-Vulkan uFFI bindings and SPIR-V DSL for Pharo 13. No third-party Pharo
-packages — only the system Vulkan loader and SDL2.
+Vulkan uFFI bindings and SPIR-V DSL for Pharo 13 and later. The bindings use only the system Vulkan
+loader and SDL2. Two Pharo libraries are fetched: AlgoTrace, by the compiler and so by the default
+load, and ArchDoc, by the `documentation` group alone.
 
 Two goals:
 1. **Full Vulkan API** exposed via uFFI with named constants (no magic numbers)
@@ -15,7 +16,7 @@ Two goals:
 
 | Dependency | Minimum version | Notes |
 |---|---|---|
-| Pharo | 13.1.0 | Tested on 13.1.0 SNAPSHOT |
+| Pharo | 13.1.0 | Developed on Pharo 14, which is what continuous integration runs |
 | libvulkan.so.1 | Vulkan 1.3 | Or 1.2 + VK_KHR_synchronization2 |
 | libSDL2.so | 2.0.6+ | Graphics path only |
 | GPU | Any with Vulkan 1.3 compute | Developed against an Intel Iris Plus (ICL GT2) and Mesa lavapipe on Linux |
@@ -27,20 +28,20 @@ Linux only at this stage (uFFI library paths are Linux-specific).
 
 ## Loading
 
-There is no published repository yet, so load from a clone on disk:
-
 ```smalltalk
 Metacello new
 	baseline: 'PharoVulkan';
-	repository: 'tonel:///path/to/PharoVulkan/src';
+	repository: 'github://rvillemeur/PharoVulkan:main/src';
 	load.
 
 "or one group only:"
 Metacello new
 	baseline: 'PharoVulkan';
-	repository: 'tonel:///path/to/PharoVulkan/src';
+	repository: 'github://rvillemeur/PharoVulkan:main/src';
 	load: 'compiler'.
 ```
+
+To load from a clone on disk, give `'tonel:///path/to/PharoVulkan/src'` as the repository.
 
 `load` with no argument loads the `default` group: bindings, core, compute and graphics — enough
 to open a device, dispatch a kernel and draw. Named groups load less, or more:
@@ -56,7 +57,8 @@ to open a device, dispatch a kernel and draw. Named groups load less, or more:
 | `default` | bindings, core, compute, graphics | yes |
 | `examples` | the `<Subject>Examples` classes | depends on the example |
 | `generator` | the readers of `vk.xml` and the grammar, and the generators that write the bindings and the builder from them | no |
-| `tests` | everything, including all eight test packages | yes for most of the suite |
+| `documentation` | the architecture declared to ArchDoc, and its tests | only for two of its tests, which want cooperative matrices |
+| `tests` | everything but the `documentation` group, with seven test packages | yes for most of the suite |
 
 The `compiler` group is the one that loads on a machine with no `libvulkan.so.1`: nothing in it
 reaches the bindings, which is a rule `PVArchitectureTest` enforces rather than a claim.
@@ -83,7 +85,7 @@ the browser and carry no meaning beyond that.
 
 | Test package | Test classes (tests) |
 |---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (340), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) |
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (341), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) |
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (135), `PVSpirvValidatorTest` (33) |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) |
@@ -92,7 +94,7 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
 
-1072 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
+1073 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
 the `Tests` tag holds test classes and nothing else.
 
 Which package may depend on which is stated as a test, not as a paragraph:
@@ -577,3 +579,16 @@ temporarily to get driver-level error messages.
   `vkCreateComputePipelines` are called with a null pipeline cache. Shader
   compilation happens every session startup. This is fine for development
   but would be slow for many pipelines in production.
+
+---
+
+## Continuous integration
+
+`.github/workflows/tests.yml` runs `.smalltalk.ston` on Pharo 14 at every push. It runs the suites that open no
+window and dispatch nothing; the binding tests that create an instance use Mesa's software driver.
+The device and graphics suites are not part of it: run them in a development image.
+
+## Licence
+
+MIT, see `LICENSE`. `vk.xml` is the Khronos Vulkan registry, copyright The Khronos Group Inc., under
+`Apache-2.0 OR MIT` as its header states.
