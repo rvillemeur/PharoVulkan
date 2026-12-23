@@ -93,20 +93,6 @@ PVOffscreenColouredFScene >> notchProbePositions [
 ]
 
 { #category : 'geometry' }
-PVOffscreenColouredFScene >> overlapBackPosition [
-	"The point of the column's back face that lands on the same pixel as overlapFrontPosition.
-	 It is the farther of the two, so a pass that tests depth never shows its colour, and a
-	 pass that does not shows it instead: the back faces are recorded after the front ones."
-
-	| column |
-	column := PVLetterF columnRectangle.
-	^ {
-		  (column center x - self overlapSideways) asFloat.
-		  self overlapHeight asFloat.
-		  PVLetterF thickness asFloat }
-]
-
-{ #category : 'geometry' }
 PVOffscreenColouredFScene >> overlapFrontPosition [
 	"The point of the column's front face the turn puts straight in front of the column's back
 	 face. Both lie on the middle row of the column, one step across either side of its middle,

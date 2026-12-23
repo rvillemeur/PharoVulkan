@@ -57,13 +57,6 @@ PVLetterFFace class >> triangleCornerIndices [
 	^ #( 1 2 3 1 3 4 )
 ]
 
-{ #category : 'constants' }
-PVLetterFFace class >> verticesPerFace [
-	"Two triangles of three vertices, since nothing here uses an index buffer."
-
-	^ 6
-]
-
 { #category : 'accessing' }
 PVLetterFFace >> colour [
 	"The three channels the shader reads, each from 0.0 to 1.0."

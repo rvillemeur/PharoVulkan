@@ -703,10 +703,6 @@ PVSPIRVEmitter >> compileSelection: selNode annotation: ann [
 ]
 
 { #category : 'emitting - shader' }
-PVSPIRVEmitter >> compileShaderKernel: reg [
-]
-
-{ #category : 'emitting - shader' }
 PVSPIRVEmitter >> compileShaderKernel: regOps annotation: ann executionModel: execModel [
 	"A straight-line shader: the body runs in the one block the route hands over, and a
 	 fall-through ends in OpReturn because the entry point answers nothing."
