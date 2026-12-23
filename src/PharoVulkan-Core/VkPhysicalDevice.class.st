@@ -261,21 +261,25 @@ VkPhysicalDevice >> fetchSubgroupProperties [
 
 { #category : 'querying' }
 VkPhysicalDevice >> findComputeQueueFamily [
-    "VK_QUEUE_COMPUTE_BIT = 2"
-    queueFamilyProps doWithIndex: [ :flags :i |
-        (flags bitAnd: 2) ~= 0 ifTrue: [ ^ i - 1 ] ].
-    ^ nil
+	"The index of the first family that computes, or nil."
+
+	queueFamilyProps doWithIndex: [ :flags :i |
+		(flags bitAnd: VkQueueFlag computeBit) ~= 0 ifTrue: [ ^ i - 1 ] ].
+	^ nil
 ]
 
 { #category : 'querying' }
 VkPhysicalDevice >> findGraphicsQueueFamily [
-    "VK_QUEUE_GRAPHICS_BIT=1, VK_QUEUE_COMPUTE_BIT=2. Prefer a family with both."
-    queueFamilyProps doWithIndex: [ :flags :i |
-        ((flags bitAnd: 3) = 3) ifTrue: [ ^ i - 1 ] ].
-    "Fall back: graphics only"
-    queueFamilyProps doWithIndex: [ :flags :i |
-        ((flags bitAnd: 1) ~= 0) ifTrue: [ ^ i - 1 ] ].
-    ^ nil
+	"The index of the first family that both draws and computes, else of the first that draws,
+	 else nil."
+
+	| graphicsAndCompute |
+	graphicsAndCompute := VkQueueFlag graphicsBit bitOr: VkQueueFlag computeBit.
+	queueFamilyProps doWithIndex: [ :flags :i |
+		(flags bitAnd: graphicsAndCompute) = graphicsAndCompute ifTrue: [ ^ i - 1 ] ].
+	queueFamilyProps doWithIndex: [ :flags :i |
+		(flags bitAnd: VkQueueFlag graphicsBit) ~= 0 ifTrue: [ ^ i - 1 ] ].
+	^ nil
 ]
 
 { #category : 'querying' }
