@@ -1,7 +1,7 @@
 "
-PVMat4 is a four-by-four matrix of floats, stored column by column, which is the order SPIR-V's ColMajor decoration and a Vulkan push constant expect. Key methods: the class-side identity, translationX:y:z:, rotationX:, rotationY:, rotationZ: and orthographicLeft:right:bottom:top:near:far:, the instance-side * whose right-hand operand maps a point first, transformX:y:z:, which answers the four homogeneous coordinates a vertex shader would compute, and writeInto:at:, which writes the sixty-four bytes vkCmdPushConstants reads. The class-side dot:with: is the dot product of two plain arrays of three coordinates.
+PVMat4 is a four-by-four matrix of floats, stored column by column, which is the order SPIR-V's ColMajor decoration, a Vulkan push constant and a uniform block expect. Key methods: the class-side identity, translationX:y:z:, rotationX:, rotationY:, rotationZ:, orthographicLeft:right:bottom:top:near:far:, perspectiveFieldOfView:aspectRatio:near:far: and lookAtFrom:to:up:, the instance-side * whose right-hand operand maps a point first, transformX:y:z:, which answers the four homogeneous coordinates a vertex shader would compute, and writeInto:at:, which writes the sixty-four bytes the driver reads. The class-side dot:with:, cross:with: and unit: work on plain arrays of three coordinates.
 
-The projection writes Vulkan's clip space, not WebGL's: depth spans 0 to 1 rather than -1 to 1, and no y flip is applied, because Vulkan's y already points down the screen. The rotations are right-handed, each sending one axis towards the next. Sixteen elements are required, since a shorter array would be read past its end and would write fewer than sixty-four bytes without raising anything.
+Both projections write Vulkan's clip space, not WebGL's: depth spans 0 to 1 rather than -1 to 1, and no y flip is applied, because Vulkan's y already points down the screen. The rotations are right-handed, each sending one axis towards the next. Sixteen elements are required, since a shorter array would be read past its end and would write fewer than sixty-four bytes without raising anything.
 "
 Class {
 	#name : 'PVMat4',
@@ -29,6 +29,16 @@ PVMat4 class >> bytesPerElement [
 	 push constant block holds."
 
 	^ 4
+]
+
+{ #category : 'arithmetic' }
+PVMat4 class >> cross: aVector with: anotherVector [
+	"The vector square to both, right-handed: x crossed with y is z."
+
+	^ {
+		  ((aVector at: 2) * (anotherVector at: 3)) - ((aVector at: 3) * (anotherVector at: 2)).
+		  ((aVector at: 3) * (anotherVector at: 1)) - ((aVector at: 1) * (anotherVector at: 3)).
+		  ((aVector at: 1) * (anotherVector at: 2)) - ((aVector at: 2) * (anotherVector at: 1)) }
 ]
 
 { #category : 'arithmetic' }
@@ -64,6 +74,26 @@ PVMat4 class >> identity [
 ]
 
 { #category : 'instance creation' }
+PVMat4 class >> lookAtFrom: eye to: target up: up [
+	"The matrix that moves the world in front of an eye standing at one point and looking at
+	 another: the target lies straight ahead along z, and up points to the top of the picture,
+	 which is negative y. The rows are the axes of the picture as the world sees them, and the
+	 fourth column brings the eye to the origin."
+
+	| ahead across down |
+	ahead := self unit: (target with: eye collect: [ :to :from | to - from ]).
+	across := self unit: (self cross: (up collect: [ :each | each negated ]) with: ahead).
+	down := self cross: ahead with: across.
+	^ self elements: { across first. down first. ahead first. 0.0.
+			across second. down second. ahead second. 0.0.
+			across third. down third. ahead third. 0.0.
+			(self dot: across with: eye) negated.
+			(self dot: down with: eye) negated.
+			(self dot: ahead with: eye) negated.
+			1.0 }
+]
+
+{ #category : 'instance creation' }
 PVMat4 class >> orthographicLeft: left right: right bottom: bottom top: top near: near far: far [
 	"The box in world units that fills Vulkan's clip space: x and y span -1 to 1 and z spans 0
 	 to 1, which is where Vulkan puts depth and where the WebGL lesson this F comes from puts
@@ -81,6 +111,23 @@ PVMat4 class >> orthographicLeft: left right: right bottom: bottom top: top near
 			(bottom + top) / height * -1.0.
 			near / depth * -1.0.
 			1.0 }
+]
+
+{ #category : 'instance creation' }
+PVMat4 class >> perspectiveFieldOfView: radians aspectRatio: aRatio near: near far: far [
+	"What an eye at the origin sees along z, squeezed into Vulkan's clip space: the fourth
+	 coordinate is the distance ahead, so what the hardware divides by it shrinks with it, and
+	 depth runs from 0 on the near plane to 1 on the far one. The field of view is the vertical
+	 one, and the ratio is the width of the picture over its height. As in the orthographic
+	 matrix, y points down on both sides and nothing is flipped."
+
+	| scale depth |
+	scale := 1.0 / (radians / 2.0) tan.
+	depth := far / (far - near).
+	^ self elements: { scale / aRatio. 0.0. 0.0. 0.0.
+			0.0. scale. 0.0. 0.0.
+			0.0. 0.0. depth. 1.0.
+			0.0. 0.0. near * depth * -1.0. 0.0 }
 ]
 
 { #category : 'instance creation' }
@@ -137,6 +184,18 @@ PVMat4 class >> translationX: x y: y z: z [
 			0.0. 1.0. 0.0. 0.0.
 			0.0. 0.0. 1.0. 0.0.
 			x asFloat. y asFloat. z asFloat. 1.0 }
+]
+
+{ #category : 'arithmetic' }
+PVMat4 class >> unit: aVector [
+	"The vector of length one that points the same way. One of no length points nowhere, which
+	 is what a view along its own up or onto its own eye comes down to."
+
+	| length |
+	length := (self dot: aVector with: aVector) sqrt.
+	length < self singularPivot ifTrue: [
+		^ self error: 'A vector of no length has no direction' ].
+	^ aVector collect: [ :each | each / length ]
 ]
 
 { #category : 'arithmetic' }

@@ -114,8 +114,9 @@ PVProjectedLetterF >> matrix [
 { #category : 'projecting' }
 PVProjectedLetterF >> pixelOf: aPoint [
 	"The pixel a point of the letter, in its own units, lands in: clip space runs from -1 to 1
-	 across the whole target in both axes with y pointing down. A point on the far edge would
-	 index one past the last pixel, so the result is clamped."
+	 across the whole target in both axes with y pointing down, once the hardware has divided by
+	 the fourth coordinate, which is one unless the matrix is a perspective. A point on the far
+	 edge would index one past the last pixel, so the result is clamped."
 
 	| clip coordinates |
 	clip := matrix transformX: (aPoint at: 1) y: (aPoint at: 2) z: (aPoint at: 3).
@@ -124,7 +125,8 @@ PVProjectedLetterF >> pixelOf: aPoint [
 		               size := axis = 1
 			                       ifTrue: [ extent x ]
 			                       ifFalse: [ extent y ].
-		               ((((clip at: axis) + 1) / 2 * size) floor max: 0) min: size - 1 ].
+		               (((clip at: axis) / clip fourth + 1 / 2 * size) floor max: 0) min:
+			               size - 1 ].
 	^ coordinates first @ coordinates second
 ]
 

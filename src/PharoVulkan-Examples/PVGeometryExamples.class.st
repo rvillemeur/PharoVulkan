@@ -73,6 +73,19 @@ PVGeometryExamples class >> orthographicProjectionOfAnExampleExtent [
 		  far: self exampleDepthRange
 ]
 
+{ #category : 'camera' }
+PVGeometryExamples class >> perspectiveOfASixthOfATurn [
+	"One click: a perspective of sixty degrees in a square picture. The fourth row reads 0 0 1 0,
+	 so a point is divided by how far ahead it lies. Pure object memory."
+
+	<sampleInstance>
+	^ PVMat4
+		  perspectiveFieldOfView: Float pi / 3.0
+		  aspectRatio: 1.0
+		  near: 10.0
+		  far: 1000.0
+]
+
 { #category : 'textured F' }
 PVGeometryExamples class >> projectedLetterFTurnedASixth [
 	"One click: the letter F as the textured gate's render sees it, a sixth of a turn round at
@@ -102,4 +115,16 @@ PVGeometryExamples class >> solidLetterF [
 
 	<sampleInstance>
 	^ PVLetterF new
+]
+
+{ #category : 'camera' }
+PVGeometryExamples class >> viewFromTheRight [
+	"One click: the world as an eye a hundred to the right of the origin sees it, looking back at
+	 the origin. The origin maps to a hundred straight ahead. Pure object memory."
+
+	<sampleInstance>
+	^ PVMat4
+		  lookAtFrom: #( 100.0 0.0 0.0 )
+		  to: #( 0.0 0.0 0.0 )
+		  up: #( 0.0 -1.0 0.0 )
 ]

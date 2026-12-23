@@ -198,6 +198,23 @@ PVGraphicsTest >> assertMatrix: aMatrix maps: aPoint to: expectedPoint [
 	self assert: (mapped at: 4) equals: 1.0
 ]
 
+{ #category : 'helpers - matrix' }
+PVGraphicsTest >> assertMatrix: aMatrix seesPoint: aPoint at: expectedPoint [
+	"Where the point lands once divided by the fourth coordinate, which is what the hardware
+	 does between the vertex half and the picture."
+
+	| mapped |
+	mapped := aMatrix
+		          transformX: aPoint first
+		          y: aPoint second
+		          z: aPoint third.
+	(mapped first: 3) with: expectedPoint do: [ :each :expected |
+		self
+			assert: each / mapped fourth
+			closeTo: expected
+			precision: self matrixPrecision ]
+]
+
 { #category : 'private' }
 PVGraphicsTest >> assertValidSpirv: bytes description: aDescription [
 	"A magic-number check only proves the first four bytes. Ask spirv-val for the verdict
@@ -674,6 +691,37 @@ PVGraphicsTest >> testALitRuleAcceptsThePredictedColourAndNoOther [
 	self deny: (notch holdsFor: #( 193 42 50 255 ))
 ]
 
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testALookAtMatrixPutsTheTargetStraightAheadAndKeepsUpUp [
+	"From a hundred to the right of the origin, the origin lies a hundred straight ahead. What
+	 the world calls up, negative y, stays up in the picture. Away along z in the world is then on
+	 the right, since the eye looks to the left."
+
+	| view |
+	view := PVMat4
+		        lookAtFrom: #( 100.0 0.0 0.0 )
+		        to: #( 0.0 0.0 0.0 )
+		        up: #( 0.0 -1.0 0.0 ).
+	self assertMatrix: view maps: #( 0.0 0.0 0.0 ) to: #( 0.0 0.0 100.0 ).
+	self assertMatrix: view maps: #( 0.0 -5.0 0.0 ) to: #( 0.0 -5.0 100.0 ).
+	self assertMatrix: view maps: #( 0.0 0.0 7.0 ) to: #( 7.0 0.0 100.0 )
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testALookAtMatrixRefusesAViewAlongItsOwnUp [
+	"Straight up or straight down, no direction of the picture is up, so there is no matrix."
+
+	self
+		should: [
+			PVMat4
+				lookAtFrom: #( 0.0 -100.0 0.0 )
+				to: #( 0.0 0.0 0.0 )
+				up: #( 0.0 -1.0 0.0 ) ]
+		raise: Error
+		withExceptionDo: [ :error |
+		self assert: (error messageText includesSubstring: 'no direction') ]
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testAMatrixAnswersItsPushConstantBytesInTheOrderItWritesThem [
 	"The bytes a frame pushes are the same sixty-four the matrix writes into a block of its
@@ -782,6 +830,38 @@ PVGraphicsTest >> testAPassWithADepthAttachmentIsAcceptedOnThisMachineAndSaysItH
 		plain destroy ] ] ensure: [ context destroy ]
 ]
 
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testAPerspectiveMatrixNarrowsTheWidthByTheAspectRatio [
+	"The field of view is the vertical one. In a picture twice as wide as it is high, a point
+	 must stand twice as far to the side to reach the edge, and just as far up."
+
+	| projection |
+	projection := PVMat4
+		              perspectiveFieldOfView: Float pi / 2.0
+		              aspectRatio: 2.0
+		              near: 10.0
+		              far: 1000.0.
+	self assertMatrix: projection seesPoint: #( 20.0 10.0 10.0 ) at: #( 1.0 1.0 0.0 )
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testAPerspectiveMatrixPutsTheNearPlaneAtZeroAndTheFarPlaneAtOne [
+	"The eye stands at the origin and looks along z, away from the viewer, which is the way depth
+	 grows in every scene here. A point on the near plane lands at depth nought once its
+	 coordinates are divided by the fourth, and one on the far plane at one. A quarter turn of
+	 view puts a point as far to the side as it is away on the edge of the picture."
+
+	| projection |
+	projection := PVMat4
+		              perspectiveFieldOfView: Float pi / 2.0
+		              aspectRatio: 1.0
+		              near: 10.0
+		              far: 1000.0.
+	self assertMatrix: projection seesPoint: #( 0.0 0.0 10.0 ) at: #( 0.0 0.0 0.0 ).
+	self assertMatrix: projection seesPoint: #( 0.0 0.0 1000.0 ) at: #( 0.0 0.0 1.0 ).
+	self assertMatrix: projection seesPoint: #( 10.0 -10.0 10.0 ) at: #( 1.0 -1.0 0.0 )
+]
+
 { #category : 'tests - pipeline' }
 PVGraphicsTest >> testAPipelineForTheLetterFIsAcceptedOnThisMachineAndCarriesItsPushConstantRange [
 	"The whole tree the letter F is drawn through, on whatever device this machine offers: a
@@ -882,6 +962,33 @@ PVGraphicsTest >> testAPixelRuleSaysWhereItLooksWhatItExpectsAndWhetherAPixelHol
 	self assert: rule description equals: 'cleared'.
 	self assert: (rule holdsFor: #( 10 20 30 0 )).
 	self deny: (rule holdsFor: #( 10 20 30 255 ))
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testAPixelUnderAPerspectiveDividesByTheFourthCoordinate [
+	"The pixel a point lands in and the ray sent back through that pixel must meet on the same
+	 face when the matrix is a perspective, where the fourth coordinate is no longer one."
+
+	| letter projected face |
+	letter := PVLetterF new.
+	face := letter frontFaces first.
+	projected := PVProjectedLetterF
+		             letter: letter
+		             matrix: (PVMat4
+				              perspectiveFieldOfView: Float pi / 3.0
+				              aspectRatio: 1.0
+				              near: 10.0
+				              far: 1000.0)
+			             * (PVMat4
+					              lookAtFrom: #( 50.0 75.0 -300.0 )
+					              to: #( 50.0 75.0 0.0 )
+					              up: #( 0.0 -1.0 0.0 ))
+		             extent: PVOffscreenLitFScene exampleExtent.
+	self
+		assert: (projected
+				 visibleHitAt: (projected pixelOf: (face pointAtTextureCoordinates: 0.5 @ 0.5))
+				 testingDepth: true) face corners
+		equals: face corners
 ]
 
 { #category : 'tests - matrix' }
