@@ -2345,6 +2345,24 @@ PVGraphicsTest >> testTheFaceViewShowsItsFourCornersAndItsNormal [
 		equals: face normal printString
 ]
 
+{ #category : 'tests - geometry' }
+PVGraphicsTest >> testTheFacesOfTheSolidFAreToldApartAtAGlance [
+	"No shadow is painted into a colour, since a light is what darkens a face: every face is as
+	 bright as the darkest side of the outline, on its brightest channel. Any two faces stand at
+	 least forty apart, out of two hundred and fifty-five, on some channel."
+
+	| colours darkestSide |
+	colours := PVLetterF frontColours , PVLetterF backColours , PVLetterF sideColours.
+	darkestSide := (PVLetterF sideColours collect: [ :each | each max ]) min.
+	colours do: [ :each |
+		self assert: each max >= darkestSide description: each printString , ' is painted dark' ].
+	colours combinations: 2 atATimeDo: [ :pair |
+		self
+			assert: ((1 to: 3) anySatisfy: [ :channel |
+					 ((pair first at: channel) - (pair second at: channel)) abs >= 40 ])
+			description: pair printString , ' look alike' ]
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testTheIdentityMatrixLeavesAPointWhereItIs [
 	"The identity is the matrix every other one is built from, so it is the first fact."

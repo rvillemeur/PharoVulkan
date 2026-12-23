@@ -3,7 +3,7 @@ PVLetterF is the solid letter F the two Vulkan examples draw, computed from the 
 
 The flat letter is three rectangles — columnRectangle, topRungRectangle and middleRungRectangle — in the lesson's units, with the origin at the top left and y increasing down the screen, which is the direction Vulkan's y already points. Extruded by thickness, that is a front and a back face for each rectangle and one face for each of the ten edges of outlinePoints, so sixteen quads, thirty-two triangles and ninety-six vertices. Key methods: faces, which builds them all; vertexFloats, the whole vertex buffer as a position and a colour per vertex; and quadCount, vertexCount and triangleCount, counted from the outline and from the faces so the two can be held against each other.
 
-Each face carries its own colour and no two are alike, which is what lets a probe in the offscreen gate say which face it hit. The front of the column carries the colour the lesson gives the F's first face.
+Each face carries its own colour and no two are alike, which is what lets a probe in the offscreen gate say which face it hit. No shadow is painted into a colour: a light darkens a face, so the front and the back are as bright as the sides.
 "
 Class {
 	#name : 'PVLetterF',
@@ -25,23 +25,23 @@ PVLetterF class >> backColours [
 
 { #category : 'colours - back' }
 PVLetterF class >> backColumnColour [
-	"The back of the column: the lesson colour at half strength, so the far side of the solid reads as the same letter in shadow. Channels count from 0 to 255."
+	"Orange, the back of the column. Channels count from 0 to 255."
 
-	^ #( 100 35 60 )
+	^ #( 250 120 20 )
 ]
 
 { #category : 'colours - back' }
 PVLetterF class >> backMiddleRungColour [
-	"The back of the middle rung, the darkest of the six faces of the letter's flat sides. Channels count from 0 to 255."
+	"Hot pink, the back of the middle rung. Channels count from 0 to 255."
 
-	^ #( 70 20 40 )
+	^ #( 240 60 180 )
 ]
 
 { #category : 'colours - back' }
 PVLetterF class >> backTopRungColour [
-	"The back of the top rung, a shade lighter than the column's back. Channels count from 0 to 255."
+	"Cyan, the back of the top rung. Channels count from 0 to 255."
 
-	^ #( 130 60 90 )
+	^ #( 30 230 230 )
 ]
 
 { #category : 'constants - outline' }
@@ -100,23 +100,23 @@ PVLetterF class >> frontColours [
 
 { #category : 'colours - front' }
 PVLetterF class >> frontColumnColour [
-	"The colour the WebGL lesson gives the F's first face, and the one the front of the column carries here. Channels count from 0 to 255."
+	"Red, the front of the column. Channels count from 0 to 255."
 
-	^ #( 200 70 120 )
+	^ #( 230 50 60 )
 ]
 
 { #category : 'colours - front' }
 PVLetterF class >> frontMiddleRungColour [
-	"A darker variant of the lesson colour, for the middle rung's front. Channels count from 0 to 255."
+	"Indigo, the front of the middle rung. Channels count from 0 to 255."
 
-	^ #( 170 40 90 )
+	^ #( 80 60 240 )
 ]
 
 { #category : 'colours - front' }
 PVLetterF class >> frontTopRungColour [
-	"A lighter variant of the lesson colour, so a probe tells the top rung's front from the column's. Channels count from 0 to 255."
+	"Lime, the front of the top rung. Channels count from 0 to 255."
 
-	^ #( 230 100 150 )
+	^ #( 170 230 40 )
 ]
 
 { #category : 'geometry' }
