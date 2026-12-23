@@ -298,6 +298,14 @@ PVGraphicsTest >> middleOfFace: aFace [
 			   sum + (corner at: axis) ]) / aFace corners size ]
 ]
 
+{ #category : 'helpers - geometry' }
+PVGraphicsTest >> mouseButton: aNumber event: anEventClass at: aPoint [
+	^ anEventClass new
+		  button: aNumber;
+		  position: aPoint;
+		  yourself
+]
+
 { #category : 'private' }
 PVGraphicsTest >> offscreenTargetExtent: aPoint do: aBlock [
 	"A colour attachment needs a device that can draw, which the compute context does not ask
@@ -595,6 +603,28 @@ PVGraphicsTest >> testACommandBufferTakesASecondVertexBufferOnThisMachine [
 		ensure: [
 			buffer destroy.
 			pool destroy ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testADragMovesThePictureTheWayTheHandGoes [
+	"Asked of the projection itself: a point in front of the middle lands further right after a
+	 drag to the right, and further down after a drag down."
+
+	| orbit pixelOf before after |
+	pixelOf := [ :camera |
+		           (PVProjectedLetters
+			            camera: camera
+			            placements: { (PVLetterPlacement at: #( 0.0 0.0 -200.0 ) turn: 0.0) }
+			            extent: 800 @ 600) letters first pixelOf: #( 50.0 75.0 0.0 ) ].
+	orbit := PVCameraOrbit new.
+	before := pixelOf value: (orbit cameraOfAspectRatio: 4 / 3).
+	orbit dragBy: 40 @ 0.
+	after := pixelOf value: (orbit cameraOfAspectRatio: 4 / 3).
+	self assert: after x > before x.
+	orbit := PVCameraOrbit new.
+	orbit dragBy: 0 @ 40.
+	after := pixelOf value: (orbit cameraOfAspectRatio: 4 / 3).
+	self assert: after y > before y
 ]
 
 { #category : 'tests - drawings' }
@@ -1190,6 +1220,20 @@ PVGraphicsTest >> testAQuarterTurnAboutEachAxisSendsAnAxisToTheNextOne [
 		to: #( 0.0 1.0 0.0 )
 ]
 
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testARunHandsTheSceneTheWatcherItsWindowDeliversTo [
+	"Both runs go through the hook, and a scene with nothing to steer ignores it."
+
+	self
+		assert: PVWindowSteeredLetterCircleScene newWatcher class
+		equals: PVCameraMouseWatcher.
+	self assert: PVWindowLetterCircleScene newWatcher class equals: PVWindowCloseWatcher.
+	{
+		(PVWindowScene class >> #run).
+		(PVWindowScene class >> #runBoundedWith:) } do: [ :method |
+		self assert: (method sendsSelector: #prepare:backendWindow:watcher:) ]
+]
+
 { #category : 'tests - scenes' }
 PVGraphicsTest >> testASceneNamesTheShaderPairItsPipelineIsBuiltFrom [
 	"How a scene says what it draws with: its class answers the shader pair, and the shared
@@ -1334,6 +1378,15 @@ PVGraphicsTest >> testAnOpenEndedWindowRunDrawsUntilTheOSClose [
 	self
 		assert: pressed framesDrawn equals: 3;
 		assert: early framesDrawn equals: 0
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testAnOrbitNobodyHasTouchedIsTheCameraTheCircleStartsWith [
+	| still |
+	still := PVLetterCircleDrawing new cameraAtTurn: 0 aspectRatio: 1.
+	self
+		assert: (PVCameraOrbit new cameraOfAspectRatio: 1) viewProjection pushConstantBytes
+		equals: still viewProjection pushConstantBytes
 ]
 
 { #category : 'tests - textured F' }
@@ -2189,6 +2242,28 @@ PVGraphicsTest >> testOneRequestServesSeveralFramebuffersOnThisMachine [
 			image destroy ] ] ensure: [ context destroy ]
 ]
 
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testOnlyAMoveWithTheLeftButtonDownTurnsTheCamera [
+	"The events are built in memory and handed over the way OSWindow does; no window is open."
+
+	| watcher angle turned |
+	watcher := PVCameraMouseWatcher new.
+	angle := watcher orbit angle.
+	watcher handleEvent: (OSMouseMoveEvent new position: 100 @ 100).
+	self assert: watcher orbit angle equals: angle.
+	watcher handleEvent: (self mouseButton: 3 event: OSMouseButtonPressEvent at: 100 @ 100).
+	watcher handleEvent: (OSMouseMoveEvent new position: 160 @ 100).
+	self assert: watcher orbit angle equals: angle.
+	watcher handleEvent: (self mouseButton: 1 event: OSMouseButtonPressEvent at: 160 @ 100).
+	watcher handleEvent: (OSMouseMoveEvent new position: 180 @ 100).
+	watcher handleEvent: (OSMouseMoveEvent new position: 200 @ 100).
+	turned := PVCameraOrbit new dragBy: 40 @ 0; yourself.
+	self assert: (watcher orbit angle closeTo: turned angle precision: 1.0e-9).
+	watcher handleEvent: (self mouseButton: 1 event: OSMouseButtonReleaseEvent at: 200 @ 100).
+	watcher handleEvent: (OSMouseMoveEvent new position: 400 @ 300).
+	self assert: (watcher orbit angle closeTo: turned angle precision: 1.0e-9)
+]
+
 { #category : 'tests - driver lifecycle' }
 PVGraphicsTest >> testPrepareReleasesSceneWhenInitialisationFails [
 
@@ -2575,6 +2650,22 @@ PVGraphicsTest >> testTheCameraDescriptorsHoldTheMatrixTheVertexStageReadsOnThis
 	self assert: (descriptors lifecycleReport allSatisfy: [ :each |
 			 each value = PVVertexScene releasedLabel ]).
 	descriptors destroy ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testTheCameraOfAnOrbitNeverGoesOverTheTopNorPastItsFarPlane [
+	"At the ends of both ranges the farthest letter is still in front of the far plane."
+
+	| orbit reach |
+	orbit := PVCameraOrbit new.
+	orbit dragBy: 0 @ 100000.
+	self assert: orbit height equals: PVCameraOrbit highestHeight.
+	orbit dragBy: 0 @ -200000.
+	self assert: orbit height equals: PVCameraOrbit highestHeight negated.
+	orbit zoomBy: -1000.
+	reach := (orbit radius squared + orbit height squared) sqrt
+	         + PVLetterCircleDrawing circleRadius + PVLetterF new extent r.
+	self assert: reach < PVCamera farDistance
 ]
 
 { #category : 'tests - camera' }
@@ -3343,6 +3434,22 @@ PVGraphicsTest >> testTheMatrixViewShowsTheFourRowsAndThePushConstantSize [
 		equals: (matrix transformX: 0.0 y: 0.0 z: 0.0) printString
 ]
 
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testTheMouseWatcherReadsTheWheelAndStillHearsTheClose [
+	| watcher window radius |
+	watcher := PVCameraMouseWatcher new.
+	radius := watcher orbit radius.
+	watcher handleEvent: (OSMouseWheelEvent new
+			 scrollHorizontal: 0;
+			 scrollVertical: 1;
+			 yourself).
+	self assert: watcher orbit radius < radius.
+	window := PVRecordingWindowStub new.
+	watcher handleEvent: (OSWindowCloseEvent new window: window; yourself).
+	self assert: watcher isCloseRequested.
+	self assert: window destroyCount equals: 0
+]
+
 { #category : 'tests - letter circle' }
 PVGraphicsTest >> testTheNearestOfSeveralLettersWinsAPixelAndTheLastDrawnWinsItWithoutDepth [
 	"Two letters one behind the other on the camera's axis: the near one wins whichever is drawn
@@ -3805,6 +3912,34 @@ PVGraphicsTest >> testTheSteepTurnSqueezesTheFrontColumnIntoAStripTheTextureIsAv
 		assert: ((projected visibleHitAt: (projected pixelOf: scene meanProbePosition)
 				  testingDepth: true) recordingIndex)
 		equals: 1
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheSteeredSceneIsSeenFromTheOrbitItsMouseTurnsOnThisMachine [
+	"The letters stand still and the frames do not move the camera: only the watcher does, and the
+	 next frame's matrix is the one of the orbit it turned."
+
+	| scene watcher |
+	watcher := PVWindowSteeredLetterCircleScene newWatcher.
+	scene := self
+		         windowScene: PVWindowSteeredLetterCircleScene
+		         contextFrom: [ :extensions |
+			         VkContext graphicsContextForExtensions: extensions ]
+		         do: [ :live |
+			         | written |
+			         written := [
+			                    live renderFrame.
+			                    live descriptors uniformBuffer copyToByteArray ].
+			         live followWatcher: watcher.
+			         self assert: written value equals: written value.
+			         watcher handleEvent:
+				         (self mouseButton: 1 event: OSMouseButtonPressEvent at: 0 @ 0).
+			         watcher handleEvent: (OSMouseMoveEvent new position: 50 @ 30).
+			         self
+				         assert: written value
+				         equals: (watcher orbit cameraOfAspectRatio: live aspectRatio)
+						         viewProjection pushConstantBytes ].
+	self assertCircleWindowScene: scene draws: 3
 ]
 
 { #category : 'tests - window' }
@@ -4303,6 +4438,25 @@ PVGraphicsTest >> testTheUnboundedAcquireIsTheBoundedAcquireWithTheUnboundedTime
 	self deny: (unbounded sendsSelector: driverSelector).
 	self assert: (unbounded sendsSelector: #acquireNextImage:fence:timeout:).
 	self assert: (unbounded sendsSelector: #noTimeout)
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testTheWheelBringsTheCameraNearerAndNeverInsideTheLetters [
+	| orbit start |
+	orbit := PVCameraOrbit new.
+	start := orbit radius.
+	orbit zoomBy: 1.
+	self assert: orbit radius < start.
+	orbit zoomBy: -1.
+	self assert: orbit radius equals: start.
+	orbit zoomBy: 1000.
+	self assert: orbit radius equals: PVCameraOrbit nearestRadius.
+	self
+		assert: PVCameraOrbit nearestRadius
+		> (PVLetterCircleDrawing circleRadius + (PVLetterF new extent x / 2)
+			 + PVCamera nearDistance).
+	orbit zoomBy: -1000.
+	self assert: orbit radius equals: PVCameraOrbit farthestRadius
 ]
 
 { #category : 'tests - letter F' }

@@ -120,6 +120,15 @@ PVWindowScene class >> prepare: aVkContext backendWindow: aBackendWindow [
 	^ scene
 ]
 
+{ #category : 'instance creation' }
+PVWindowScene class >> prepare: aVkContext backendWindow: aBackendWindow watcher: aWatcher [
+	"The scene of a run, which also learns who hears the events of its window."
+
+	^ (self prepare: aVkContext backendWindow: aBackendWindow)
+		  followWatcher: aWatcher;
+		  yourself
+]
+
 { #category : 'running' }
 PVWindowScene class >> run [
 	"Open a window and draw in a process of its own until the OS close button is pressed,
@@ -129,8 +138,8 @@ PVWindowScene class >> run [
 	^ self
 		  runWindowTitled: self windowTitle
 		  extent: self exampleExtent
-		  preparing: [ :context :backendWindow |
-		  self prepare: context backendWindow: backendWindow ]
+		  preparing: [ :context :backendWindow :watcher |
+		  self prepare: context backendWindow: backendWindow watcher: watcher ]
 ]
 
 { #category : 'running' }
@@ -144,7 +153,7 @@ PVWindowScene class >> runBoundedWith: aBlock [
 		  extent: self exampleExtent
 		  during: [ :context :backendWindow :watcher |
 			  | scene |
-			  scene := self prepare: context backendWindow: backendWindow.
+			  scene := self prepare: context backendWindow: backendWindow watcher: watcher.
 			  [
 			  self
 				  renderFramesOf: scene
@@ -251,6 +260,12 @@ PVWindowScene >> destroySwapchainChain [
 	surface ifNotNil: [
 		surface destroy.
 		surface := nil ]
+]
+
+{ #category : 'initialization' }
+PVWindowScene >> followWatcher: aWatcher [
+	"Hook for a scene the events of its window steer. Most scenes hear only the close button,
+	 which the frame loop reads for them."
 ]
 
 { #category : 'accessing' }

@@ -72,6 +72,18 @@ PVGeometryExamples class >> matrixPushedForAQuarterTurnedF [
 ]
 
 { #category : 'examples' }
+PVGeometryExamples class >> orbitDraggedAndZoomed [
+	"One click: the camera's orbit after a drag to the right and down and two steps of the wheel.
+	 The Orbit tab gives its limits beside where it stands."
+
+	<sampleInstance>
+	^ PVCameraOrbit new
+		  dragBy: 120 @ 40;
+		  zoomBy: 2;
+		  yourself
+]
+
+{ #category : 'examples' }
 PVGeometryExamples class >> orthographicProjectionOfAnExampleExtent [
 	"One click: the projection that fills Vulkan's clip space from a box the size of the
 	 offscreen target, with depth spanning the F's own thickness and the room a turn needs.

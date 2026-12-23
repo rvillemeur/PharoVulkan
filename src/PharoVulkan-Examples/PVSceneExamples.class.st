@@ -67,6 +67,17 @@ PVSceneExamples class >> openRenderTriangle [
 ]
 
 { #category : 'examples' }
+PVSceneExamples class >> openSteeredLetterCircle [
+	"One click: five lit letters on a circle in a window, seen from where you put the camera. Drag
+	 with the left button to go round and up or down, turn the wheel to come nearer. The
+	 inspector opens on the live scene while it runs and shows the released scene once the window
+	 is closed. It opens a window and drives the GPU, so run it alone."
+
+	<sampleInstance>
+	^ PVWindowSteeredLetterCircleScene showTheCircle
+]
+
+{ #category : 'examples' }
 PVSceneExamples class >> openTurningColouredF [
 	"One click: the solid letter F turning in a window of its own until you close it, which is
 	 what makes the extruded sides and the depth test visible. The inspector opens on the live

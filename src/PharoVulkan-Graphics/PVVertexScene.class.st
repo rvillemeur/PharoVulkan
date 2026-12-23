@@ -81,6 +81,14 @@ PVVertexScene class >> liveLabel [
 	^ 'live'
 ]
 
+{ #category : 'hooks' }
+PVVertexScene class >> newWatcher [
+	"The handler the window of a run delivers its events to. A scene the mouse steers answers one
+	 that hears the mouse as well."
+
+	^ PVWindowCloseWatcher new
+]
+
 { #category : 'constants' }
 PVVertexScene class >> opaqueAlpha [
 	^ self fullChannel
@@ -107,7 +115,7 @@ PVVertexScene class >> openWindowTitled: aString extent: aPoint during: aBlock [
 		windowCentered: true.
 	^ PVVulkanDriver installDuring: [
 		  | watcher window |
-		  watcher := PVWindowCloseWatcher new.
+		  watcher := self newWatcher.
 		  window := OSWindow
 			            createWithAttributes: attributes
 			            eventHandler: watcher.
@@ -147,8 +155,8 @@ PVVertexScene class >> renderFramesOf: aScene until: aWatcher [
 
 { #category : 'window' }
 PVVertexScene class >> runWindowTitled: aString extent: aPoint preparing: aBlock [
-	"Open a window in a process of its own, build the scene aBlock answers from the context
-	 and the backend window, and draw it until the OS close button is pressed; the same process
+	"Open a window in a process of its own, build the scene aBlock answers from the context,
+	 the backend window and the watcher, and draw it until the OS close button is pressed; the same process
 	 then releases scene, context, window and driver. Answer the live scene as soon as it is
 	 built, so the caller gets it back while it turns. The semaphore is signalled again if the
 	 run fails before the scene exists, so the caller is never left waiting on a process that
@@ -160,7 +168,7 @@ PVVertexScene class >> runWindowTitled: aString extent: aPoint preparing: aBlock
 	[
 	[
 	self openWindowTitled: aString extent: aPoint during: [ :context :backendWindow :watcher |
-		scene := aBlock value: context value: backendWindow.
+		scene := aBlock value: context value: backendWindow value: watcher.
 		ready signal.
 		[ self renderFramesOf: scene until: watcher ] ensure: [ scene destroy ] ] ]
 		on: Error

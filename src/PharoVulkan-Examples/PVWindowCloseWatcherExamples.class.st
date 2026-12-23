@@ -21,6 +21,23 @@ PVWindowCloseWatcherExamples class >> closeRequested [
 ]
 
 { #category : 'examples' }
+PVWindowCloseWatcherExamples class >> steeringTheCamera [
+	"One click: the watcher of a window the mouse steers, after a drag of a hundred pixels and
+	 one step of the wheel. The events are built in memory. The Orbit tab says where they put the
+	 camera."
+
+	<sampleInstance>
+	^ PVCameraMouseWatcher new
+		  handleEvent: (OSMouseButtonPressEvent new
+				   button: PVCameraMouseWatcher leftButton;
+				   position: 0 @ 0;
+				   yourself);
+		  handleEvent: (OSMouseMoveEvent new position: 100 @ 20);
+		  handleEvent: (OSMouseWheelEvent new scrollVertical: 1);
+		  yourself
+]
+
+{ #category : 'examples' }
 PVWindowCloseWatcherExamples class >> watching [
 	"One click: a watcher no close has reached yet, the state a window run starts in."
 
