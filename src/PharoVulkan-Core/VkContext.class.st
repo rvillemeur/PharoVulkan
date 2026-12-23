@@ -393,7 +393,7 @@ VkContext >> createDeviceFromCreateInfo: aCreateInfo [
 			            createDevice: physicalDevice handle
 			            createInfo: aCreateInfo getHandle
 			            allocator: ExternalAddress null
-			            deviceOut: devBuf.
+			            device: devBuf.
 		  Vk checkResult: result.
 		  devHandle := VkDevice_H fromHandle: (devBuf pointerAt: 1).
 		  device := VkDevice on: devHandle physicalDevice: physicalDevice ]
@@ -424,9 +424,9 @@ VkContext >> createInstanceFromCreateInfo: aCreateInfo [
 	buf := ExternalAddress allocate: self class pointerSize.
 	^ [
 	  result := Vk
-		            primCreateInstance: aCreateInfo getHandle
+		            createInstance: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            instanceOut: buf.
+		            instance: buf.
 	  Vk checkResult: result.
 	  instance := VkInstance_H fromHandle: (buf pointerAt: 1) ] ensure: [
 		  buf free ]

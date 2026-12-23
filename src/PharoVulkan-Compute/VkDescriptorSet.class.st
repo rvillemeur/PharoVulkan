@@ -92,9 +92,9 @@ VkDescriptorSet >> updateBinding: aBindingIndex fromBufferInfo: aBufferInfo [
 	  Vk
 		  updateDescriptorSets: device handle
 		  descriptorWriteCount: self class writesPerUpdate
-		  pDescriptorWrites: write getHandle
+		  descriptorWrites: write getHandle
 		  descriptorCopyCount: self class copiesPerUpdate
-		  pDescriptorCopies: ExternalAddress null ] ensure: [ write getHandle free ]
+		  descriptorCopies: ExternalAddress null ] ensure: [ write getHandle free ]
 ]
 
 { #category : 'updating' }
@@ -121,9 +121,9 @@ VkDescriptorSet >> updateCombinedImageSampler: aSampler view: anImageView atBind
 	  Vk
 		  updateDescriptorSets: device handle
 		  descriptorWriteCount: self class writesPerUpdate
-		  pDescriptorWrites: write getHandle
+		  descriptorWrites: write getHandle
 		  descriptorCopyCount: self class copiesPerUpdate
-		  pDescriptorCopies: ExternalAddress null ] ensure: [
+		  descriptorCopies: ExternalAddress null ] ensure: [
 		  write getHandle free.
 		  info getHandle free ]
 ]

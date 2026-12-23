@@ -196,10 +196,10 @@ VkPhysicalDevice >> fetchExtensionNames [
 	countBuf := ExternalAddress allocate: 4.
 	extensionNames := [
 	                  Vk checkResult: (Vk
-			                   primEnumerateDeviceExtensionProperties: handle
+			                   enumerateDeviceExtensionProperties: handle
 			                   layerName: ExternalAddress null
-			                   count: countBuf
-			                   props: ExternalAddress null).
+			                   propertyCount: countBuf
+			                   properties: ExternalAddress null).
 	                  self readExtensionNames: (countBuf unsignedLongAt: 1) count: countBuf ]
 		                  ensure: [ countBuf free ].
 	^ extensionNames
@@ -231,16 +231,16 @@ VkPhysicalDevice >> fetchQueueFamilyProperties [
 	countBuf := ExternalAddress allocate: 4.
 	queueFamilyProps := [
 	                   Vk
-		                   primGetQueueFamilyProperties: handle
-		                   count: countBuf
-		                   props: ExternalAddress null.
+		                   getPhysicalDeviceQueueFamilyProperties: handle
+		                   queueFamilyPropertyCount: countBuf
+		                   queueFamilyProperties: ExternalAddress null.
 	                   count := countBuf unsignedLongAt: 1.
 	                   propsBuf := ExternalAddress allocate: count * propSize.
 	                   [
 	                   Vk
-		                   primGetQueueFamilyProperties: handle
-		                   count: countBuf
-		                   props: propsBuf.
+		                   getPhysicalDeviceQueueFamilyProperties: handle
+		                   queueFamilyPropertyCount: countBuf
+		                   queueFamilyProperties: propsBuf.
 	                   (1 to: count) collect: [ :i |
 		                   | base |
 		                   base := i - 1 * propSize.
@@ -470,7 +470,7 @@ VkPhysicalDevice >> optimalTilingFeaturesOf: aFormat [
 	  Vk
 		  getPhysicalDeviceFormatProperties: handle
 		  format: aFormat
-		  into: formatProperties getHandle.
+		  formatProperties: formatProperties getHandle.
 	  formatProperties optimalTilingFeatures ] ensure: [
 		  formatProperties getHandle free ]
 ]
@@ -533,10 +533,10 @@ VkPhysicalDevice >> readExtensionNames: aCount count: countBuf [
 	propsBuf := ExternalAddress allocate: aCount * stride.
 	^ [
 	  Vk checkResult: (Vk
-			   primEnumerateDeviceExtensionProperties: handle
+			   enumerateDeviceExtensionProperties: handle
 			   layerName: ExternalAddress null
-			   count: countBuf
-			   props: propsBuf).
+			   propertyCount: countBuf
+			   properties: propsBuf).
 	  (1 to: aCount) collect: [ :i |
 		  self class extensionNameIn: propsBuf at: i - 1 * stride ] ]
 		  ensure: [ propsBuf free ]

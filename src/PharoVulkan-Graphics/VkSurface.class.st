@@ -57,7 +57,7 @@ VkSurface >> capabilities [
 	  result := Vk
 		            getPhysicalDeviceSurfaceCapabilitiesKHR: physicalDevice handle
 		            surface: handle
-		            pSurfaceCapabilities: capabilities getHandle.
+		            surfaceCapabilities: capabilities getHandle.
 	  Vk checkResult: result.
 	  capabilities copyIntoObjectMemory ] ensure: [ capabilities getHandle free ]
 ]
@@ -84,8 +84,8 @@ VkSurface >> formatCountInto: aCountBuffer [
 	result := Vk
 		          getPhysicalDeviceSurfaceFormatsKHR: physicalDevice handle
 		          surface: handle
-		          pSurfaceFormatCount: aCountBuffer
-		          pSurfaceFormats: ExternalAddress null.
+		          surfaceFormatCount: aCountBuffer
+		          surfaceFormats: ExternalAddress null.
 	Vk checkResult: result.
 	^ aCountBuffer unsignedLongAt: 1
 ]
@@ -117,8 +117,8 @@ VkSurface >> formatsCountedBy: aCountBuffer [
 	  result := Vk
 		            getPhysicalDeviceSurfaceFormatsKHR: physicalDevice handle
 		            surface: handle
-		            pSurfaceFormatCount: aCountBuffer
-		            pSurfaceFormats: run first getHandle.
+		            surfaceFormatCount: aCountBuffer
+		            surfaceFormats: run first getHandle.
 	  Vk checkResult: result.
 	  run collect: [ :each | each copyIntoObjectMemory ] ] ensure: [
 		  run first getHandle free ]
@@ -220,7 +220,7 @@ VkSurface >> supportsPresentation: queueFamilyIndex [
         result := Vk getPhysicalDeviceSurfaceSupportKHR: physicalDevice handle
             queueFamilyIndex: queueFamilyIndex
             surface: handle
-            pSupported: pSupported.
+            supported: pSupported.
         Vk checkResult: result.
         ^ (pSupported unsignedLongAt: 1) = 1
     ] ensure: [ pSupported free ]

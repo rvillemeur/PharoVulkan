@@ -49,7 +49,7 @@ VkCommandPool class >> handleForCreateInfo: aCreateInfo on: aDevice [
 		            createCommandPool: aDevice handle
 		            createInfo: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            poolOut: out.
+		            commandPool: out.
 	  Vk checkResult: result.
 	  VkCommandPool_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]

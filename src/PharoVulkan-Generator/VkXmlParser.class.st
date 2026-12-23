@@ -109,6 +109,7 @@ VkXmlParser >> declarationFrom: node [
 	desc arrayLength: (self arrayLengthOf: node).
 	desc bitWidth: (self bitWidthOf: node).
 	desc requiredValue: (node at: 'values').
+	desc isOptional: ((node at: 'optional') notNil and: [ (node at: 'optional') beginsWith: 'true' ]).
 	^ desc
 ]
 
@@ -191,9 +192,13 @@ VkXmlParser >> isSupportedByVulkan: extension [
 
 { #category : 'parsing' }
 VkXmlParser >> nameOfType: node [
-	"A type is named by its name attribute or, for most of them, by a child <name> element."
+	"A type is named by its name attribute or by a child <name> element, which a function pointer
+	 holds in a <proto>."
 
-	^ (node at: 'name') ifNil: [ (node firstChildNamed: 'name') ifNotNil: [ :element | element text trimBoth ] ]
+	| holder |
+	(node at: 'name') ifNotNil: [ :name | ^ name ].
+	holder := (node firstChildNamed: 'proto') ifNil: [ node ].
+	^ (holder firstChildNamed: 'name') ifNotNil: [ :element | element text trimBoth ]
 ]
 
 { #category : 'parsing' }

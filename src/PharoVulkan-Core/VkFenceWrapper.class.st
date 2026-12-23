@@ -85,7 +85,7 @@ VkFenceWrapper >> handleForCreateInfo: aCreateInfo [
 		            createFence: device handle
 		            createInfo: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            pFence: out.
+		            fence: out.
 	  Vk checkResult: result.
 	  VkFence_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]
@@ -139,7 +139,7 @@ VkFenceWrapper >> reset [
     | buf result |
     buf := ExternalAddress allocate: 8.
     [ buf pointerAt: 1 put: handle getHandle.
-      result := Vk resetFences: device handle fenceCount: 1 pFences: buf.
+      result := Vk resetFences: device handle fenceCount: 1 fences: buf.
       Vk checkResult: result
     ] ensure: [ buf free ]
 ]
@@ -149,7 +149,7 @@ VkFenceWrapper >> waitTimeout: nanoseconds [
     | buf result |
     buf := ExternalAddress allocate: 8.
     [ buf pointerAt: 1 put: handle getHandle.
-      result := Vk waitForFences: device handle fenceCount: 1 pFences: buf waitAll: 1 timeout: nanoseconds.
+      result := Vk waitForFences: device handle fenceCount: 1 fences: buf waitAll: 1 timeout: nanoseconds.
       Vk checkResult: result
     ] ensure: [ buf free ]
 ]

@@ -27,7 +27,7 @@ VkExtensionCommand class >> on: anInstanceHandle named: aCommandName [
 	^ [
 	  self new
 		  setName: aCommandName
-		  address: (Vk primGetInstanceProcAddr: anInstanceHandle name: cString) ]
+		  address: (Vk getInstanceProcAddr: anInstanceHandle name: cString) ]
 		  ensure: [ cString free ]
 ]
 

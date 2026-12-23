@@ -3346,7 +3346,7 @@ PVGraphicsTest >> testTheUnboundedAcquireIsTheBoundedAcquireWithTheUnboundedTime
 	| unbounded bounded driverSelector |
 	unbounded := VkSwapchain >> #acquireNextImage:fence:.
 	bounded := VkSwapchain >> #acquireNextImage:fence:timeout:.
-	driverSelector := #acquireNextImageKHR:swapchain:timeout:semaphore:fence:pImageIndex:.
+	driverSelector := #acquireNextImageKHR:swapchain:timeout:semaphore:fence:imageIndex:.
 	self assert: (bounded sendsSelector: driverSelector).
 	self deny: (unbounded sendsSelector: driverSelector).
 	self assert: (unbounded sendsSelector: #acquireNextImage:fence:timeout:).

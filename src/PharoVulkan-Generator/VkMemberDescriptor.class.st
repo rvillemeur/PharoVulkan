@@ -1,7 +1,7 @@
 "
 I describe one member of a Vulkan structure, or one parameter of a command, as vk.xml declares it.
 
-pointerDepth is the number of stars that follow the type. arrayLength is the number of elements of a fixed array, all its dimensions multiplied, or nil. bitWidth is the width of a bitfield, or nil. requiredValue is the name of the only value the member may hold, which vk.xml gives for sType, or nil.
+pointerDepth is the number of stars that follow the type. arrayLength is the number of elements of a fixed array, all its dimensions multiplied, or nil. bitWidth is the width of a bitfield, or nil. requiredValue is the name of the only value the member may hold, which vk.xml gives for sType, or nil. isOptional says whether it may be null or zero.
 "
 Class {
 	#name : 'VkMemberDescriptor',
@@ -12,7 +12,8 @@ Class {
 		'pointerDepth',
 		'arrayLength',
 		'bitWidth',
-		'requiredValue'
+		'requiredValue',
+		'isOptional'
 	],
 	#category : 'PharoVulkan-Generator-Vulkan',
 	#package : 'PharoVulkan-Generator',
@@ -48,6 +49,19 @@ VkMemberDescriptor >> declaration [
 	arrayLength ifNotNil: [ text := text , '[' , arrayLength printString , ']' ].
 	bitWidth ifNotNil: [ text := text , ':' , bitWidth printString ].
 	^ text
+]
+
+{ #category : 'testing' }
+VkMemberDescriptor >> isOptional [
+	"True of an argument that may be null or zero, which is what vk.xml says of a handle nobody
+	 has to give."
+
+	^ isOptional
+]
+
+{ #category : 'accessing' }
+VkMemberDescriptor >> isOptional: aBoolean [
+	isOptional := aBoolean
 ]
 
 { #category : 'testing' }

@@ -128,7 +128,7 @@ VkImage class >> handleForCreateInfo: aCreateInfo on: aDevice [
 		           createImage: aDevice handle
 		           createInfo: aCreateInfo getHandle
 		           allocator: ExternalAddress null
-		           pImage: out.
+		           image: out.
 	  Vk checkResult: result.
 	  VkImage_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]
@@ -145,7 +145,7 @@ VkImage class >> handleForViewRequest: aCreateInfo on: aDevice [
 		           createImageView: aDevice handle
 		           createInfo: aCreateInfo getHandle
 		           allocator: ExternalAddress null
-		           pView: out.
+		           view: out.
 	  Vk checkResult: result.
 	  VkImageView_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]

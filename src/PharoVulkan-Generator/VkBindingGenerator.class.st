@@ -3,14 +3,15 @@ I write the bindings of PharoVulkan-Bindings from a vk.xml a VkXmlParser has rea
 
 Every method I write is in the protocol generatedProtocol names. A method in any other protocol was written by hand, and I neither replace nor remove it. Generating twice writes nothing the second time; changes lists what was written.
 
-What is bound is a choice, and my class side lists it: structureNames holds the structures and enumNames the enums. The handles and the structures one of them holds by value come with it.
+What is bound is a choice, and my class side lists it: structureNames holds the structures, enumNames the enums and commandNames the commands. The handles they name and the structures one of them holds by value come with it.
 
-A structure is checked before it is installed: uFFI must place every member where VkRegistryLayout says C does. An enum is written whole, one constant a value, named after its entry without what the enum name already says. An alias is left out, so a value has one name.
+A structure is checked before it is installed: uFFI must place every member where VkRegistryLayout says C does. An enum is written whole, one constant a value, named after its entry without what the enum name already says. An alias is left out, so a value has one name. A command becomes a class-side method of Vk, named after its arguments.
 
 Usage:
 	(VkBindingGenerator on: parser)
 		generateStructures;
-		generateEnums
+		generateEnums;
+		generateCommands
 "
 Class {
 	#name : 'VkBindingGenerator',
@@ -24,6 +25,100 @@ Class {
 	#package : 'PharoVulkan-Generator',
 	#tag : 'Vulkan'
 }
+
+{ #category : 'manifest' }
+VkBindingGenerator class >> commandNames [
+	"The commands bound on purpose. The handles they take are added by themselves."
+
+	^ #(
+		'vkAcquireNextImageKHR'
+		'vkAllocateCommandBuffers'
+		'vkAllocateDescriptorSets'
+		'vkAllocateMemory'
+		'vkBeginCommandBuffer'
+		'vkBindBufferMemory'
+		'vkBindImageMemory'
+		'vkCmdBeginRenderPass'
+		'vkCmdBindDescriptorSets'
+		'vkCmdBindPipeline'
+		'vkCmdBindVertexBuffers'
+		'vkCmdBlitImage'
+		'vkCmdCopyBufferToImage'
+		'vkCmdCopyImageToBuffer'
+		'vkCmdDispatch'
+		'vkCmdDraw'
+		'vkCmdEndRenderPass'
+		'vkCmdFillBuffer'
+		'vkCmdPipelineBarrier2'
+		'vkCmdPushConstants'
+		'vkCmdSetScissor'
+		'vkCmdSetViewport'
+		'vkCreateBuffer'
+		'vkCreateCommandPool'
+		'vkCreateComputePipelines'
+		'vkCreateDescriptorPool'
+		'vkCreateDescriptorSetLayout'
+		'vkCreateDevice'
+		'vkCreateFence'
+		'vkCreateFramebuffer'
+		'vkCreateGraphicsPipelines'
+		'vkCreateImage'
+		'vkCreateImageView'
+		'vkCreateInstance'
+		'vkCreatePipelineLayout'
+		'vkCreateRenderPass'
+		'vkCreateSampler'
+		'vkCreateSemaphore'
+		'vkCreateShaderModule'
+		'vkCreateSwapchainKHR'
+		'vkDestroyBuffer'
+		'vkDestroyCommandPool'
+		'vkDestroyDescriptorPool'
+		'vkDestroyDescriptorSetLayout'
+		'vkDestroyDevice'
+		'vkDestroyFence'
+		'vkDestroyFramebuffer'
+		'vkDestroyImage'
+		'vkDestroyImageView'
+		'vkDestroyInstance'
+		'vkDestroyPipeline'
+		'vkDestroyPipelineLayout'
+		'vkDestroyRenderPass'
+		'vkDestroySampler'
+		'vkDestroySemaphore'
+		'vkDestroyShaderModule'
+		'vkDestroySurfaceKHR'
+		'vkDestroySwapchainKHR'
+		'vkDeviceWaitIdle'
+		'vkEndCommandBuffer'
+		'vkEnumerateDeviceExtensionProperties'
+		'vkEnumeratePhysicalDevices'
+		'vkFreeMemory'
+		'vkGetBufferMemoryRequirements'
+		'vkGetDeviceQueue'
+		'vkGetImageMemoryRequirements'
+		'vkGetInstanceProcAddr'
+		'vkGetPhysicalDeviceFeatures2'
+		'vkGetPhysicalDeviceFormatProperties'
+		'vkGetPhysicalDeviceMemoryProperties'
+		'vkGetPhysicalDeviceProperties'
+		'vkGetPhysicalDeviceProperties2'
+		'vkGetPhysicalDeviceQueueFamilyProperties'
+		'vkGetPhysicalDeviceSurfaceCapabilitiesKHR'
+		'vkGetPhysicalDeviceSurfaceFormatsKHR'
+		'vkGetPhysicalDeviceSurfacePresentModesKHR'
+		'vkGetPhysicalDeviceSurfaceSupportKHR'
+		'vkGetSwapchainImagesKHR'
+		'vkMapMemory'
+		'vkQueuePresentKHR'
+		'vkQueueSubmit2'
+		'vkQueueWaitIdle'
+		'vkResetCommandPool'
+		'vkResetFences'
+		'vkUnmapMemory'
+		'vkUpdateDescriptorSets'
+		'vkWaitForFences' )
+]
 
 { #category : 'manifest' }
 VkBindingGenerator class >> enumNames [
@@ -201,6 +296,32 @@ VkBindingGenerator class >> uffiNames [
 		  ('size_t' -> 'uint64') } asDictionary
 ]
 
+{ #category : 'commands' }
+VkBindingGenerator >> argumentNameOf: aParameter [
+	"The variable a parameter is given in. Vk class has variables of its own, and an argument of
+	 the same name would hide one: layout becomes aLayout."
+
+	| word |
+	word := self keywordOf: aParameter.
+	^ (Vk class allInstVarNames includes: word asSymbol)
+		  ifTrue: [ 'a' , word capitalized ]
+		  ifFalse: [ word ]
+]
+
+{ #category : 'commands' }
+VkBindingGenerator >> argumentTypeOf: aParameter [
+	"The type an ffiCall writes in front of an argument. uFFI reads the handle variable of an
+	 argument typed as a handle class, which a null address has not, so a handle that may be null
+	 is an address: void* takes both."
+
+	(self isAddress: aParameter) ifTrue: [ ^ 'void*' ].
+	(layout categoryOf: aParameter type) = #handle ifFalse: [
+		^ self class uffiNames at: (layout primitiveNamed: aParameter type) ].
+	^ aParameter isOptional
+		  ifTrue: [ 'void*' ]
+		  ifFalse: [ aParameter type , '_H' ]
+]
+
 { #category : 'array types' }
 VkBindingGenerator >> arrayTypesSource [
 	"The method that gives every variable of the pool its array type. The name says which: Float_4
@@ -258,6 +379,44 @@ VkBindingGenerator >> classNamed: aName under: aSuperclass [
 			  tag: aSuperclass packageTag name;
 			  package: aSuperclass package name;
 			  install ]
+]
+
+{ #category : 'inspecting' }
+VkBindingGenerator >> commandRows [
+	"One row a command of the manifest this registry declares, with the state of its method.
+	 Nothing is written."
+
+	^ (self class commandNames asArray select: [ :each | parser commands includesKey: each ]) collect: [ :each |
+		  PVFactRow name: each value: (self stateOf: (self commandSourceOf: each) in: Vk class) ]
+]
+
+{ #category : 'commands' }
+VkBindingGenerator >> commandSelectorOf: aCommandName [
+	"vkCreateBuffer is createBuffer:createInfo:allocator:buffer:. The first argument is the object
+	 the command belongs to, and the command name is its keyword."
+
+	^ (self keywordsOf: aCommandName) inject: '' into: [ :selector :each | selector , each , ':' ]
+]
+
+{ #category : 'commands' }
+VkBindingGenerator >> commandSourceOf: aCommandName [
+	"The class-side method of Vk that calls that command."
+
+	| params |
+	params := (parser commands at: aCommandName) params.
+	^ String streamContents: [ :stream |
+		  (self keywordsOf: aCommandName) with: params asArray do: [ :word :each |
+			  stream nextPutAll: word; nextPutAll: ': '; nextPutAll: (self argumentNameOf: each); space ].
+		  stream skip: -1; cr; cr; tab;
+			  nextPutAll: '^ self ffiCall: #( '; nextPutAll: (self returnTypeOf: aCommandName); space;
+			  nextPutAll: aCommandName; nextPutAll: ' ('.
+		  params
+			  do: [ :each |
+				  stream cr; tab; tab;
+					  nextPutAll: (self argumentTypeOf: each); space;
+					  nextPutAll: (self argumentNameOf: each) ]
+			  separatedBy: [ stream nextPut: $, ].
+		  stream nextPutAll: ' ) )' ]
 ]
 
 { #category : 'installing' }
@@ -361,6 +520,16 @@ VkBindingGenerator >> fieldsSourceFor: aTypeName [
 	^ 'fieldsDesc' , String cr , String tab , '^ ' , (self fieldsLiteralFor: aTypeName)
 ]
 
+{ #category : 'commands' }
+VkBindingGenerator >> generateCommands [
+	"Every command of the manifest, after the handles they take, and none the manifest no longer
+	 names."
+
+	self handlesTakenByCommands do: [ :each | self generateHandleNamed: each ].
+	self class commandNames do: [ :each | self compile: (self commandSourceOf: each) in: Vk class ].
+	self remove: self leftoverCommands from: Vk class
+]
+
 { #category : 'constants' }
 VkBindingGenerator >> generateEnum: anEnumName as: aClassName [
 	"Write one constant a value, and take away the constants the registry no longer has. Only the
@@ -373,9 +542,7 @@ VkBindingGenerator >> generateEnum: anEnumName as: aClassName [
 				          ifTrue: [ VkFlagConstants ]
 				          ifFalse: [ VkValueConstants ]).
 	(self constantSourcesOf: anEnumName) do: [ :each | self compile: each in: class class ].
-	(self leftoverConstantsOf: anEnumName in: class) do: [ :each |
-		class class removeSelector: each.
-		changes add: class class name , ' >> ' , each , ' removed' ]
+	self remove: (self leftoverConstantsOf: anEnumName in: class) from: class class
 ]
 
 { #category : 'constants' }
@@ -431,10 +598,35 @@ VkBindingGenerator >> handlesHeldBy: someStructureNames [
 	^ names sorted
 ]
 
+{ #category : 'commands' }
+VkBindingGenerator >> handlesTakenByCommands [
+	"The handles the bound commands take by class. One that may always be null is passed as an
+	 address and needs no class."
+
+	| names |
+	names := Set new.
+	self class commandNames do: [ :command |
+		(parser commands at: command) params do: [ :each |
+			((self argumentTypeOf: each) endsWith: '_H') ifTrue: [ names add: each type ] ] ].
+	^ names sorted
+]
+
 { #category : 'initialization' }
 VkBindingGenerator >> initialize [
 	super initialize.
 	changes := OrderedCollection new
+]
+
+{ #category : 'inspecting' }
+VkBindingGenerator >> inspectorCommands: aBuilder [
+	"Whether the method of each bound command is what this registry gives."
+
+	<inspectorPresentationOrder: 50 title: 'Commands'>
+	^ PVFactRow
+		  tableOf: self commandRows
+		  nameColumn: 'Command'
+		  valueColumn: 'Method'
+		  in: aBuilder
 ]
 
 { #category : 'inspecting' }
@@ -461,6 +653,13 @@ VkBindingGenerator >> inspectorStructures: aBuilder [
 		  in: aBuilder
 ]
 
+{ #category : 'commands' }
+VkBindingGenerator >> isAddress: aParameter [
+	"C passes an array as the address of its first element."
+
+	^ aParameter isPointer or: [ aParameter arrayLength notNil ]
+]
+
 { #category : 'constants' }
 VkBindingGenerator >> isTaken: aSelector [
 	"A constant of that name would hide what every class understands, or could not be compiled."
@@ -470,11 +669,38 @@ VkBindingGenerator >> isTaken: aSelector [
 			  #( 'nil' 'true' 'false' 'self' 'super' 'thisContext' 'thisProcess' ) includes: aSelector ] ]
 ]
 
+{ #category : 'commands' }
+VkBindingGenerator >> keywordOf: aParameter [
+	"The parameter name without the p of a pointer, two of them for a pointer to a pointer. The p
+	 is a prefix only in front of a capital: pointCount is a word."
+
+	| start |
+	start := aParameter name findFirst: [ :each | each ~= $p ].
+	^ (start > 1 and: [ (self isAddress: aParameter) and: [ (aParameter name at: start) isUppercase ] ])
+		  ifTrue: [ (aParameter name allButFirst: start - 1) uncapitalized ]
+		  ifFalse: [ aParameter name ]
+]
+
+{ #category : 'commands' }
+VkBindingGenerator >> keywordsOf: aCommandName [
+	^ { (aCommandName allButFirst: 2) uncapitalized }
+	  , ((parser commands at: aCommandName) params allButFirst collect: [ :each | self keywordOf: each ]) asArray
+]
+
 { #category : 'constants' }
 VkBindingGenerator >> lastWordOfStem: aStem [
 	"Count for VkSampleCount and Access for VkAccess2."
 
 	^ (aStem copyFrom: (aStem findLast: [ :each | each isUppercase ]) to: aStem size) reject: [ :each | each isDigit ]
+]
+
+{ #category : 'commands' }
+VkBindingGenerator >> leftoverCommands [
+	"The generated commands of Vk the manifest does not name."
+
+	| selectors |
+	selectors := self class commandNames collect: [ :each | (self commandSelectorOf: each) asSymbol ].
+	^ (Vk class selectorsInProtocol: self class generatedProtocol) reject: [ :each | selectors includes: each ]
 ]
 
 { #category : 'constants' }
@@ -503,6 +729,25 @@ VkBindingGenerator >> rebuildAccessorsOf: aClass [
 		reject: [ :each | fields includes: (each copyWithout: $:) asSymbol ]
 		thenDo: [ :each | aClass removeSelector: each ].
 	aClass rebuildFieldAccessors
+]
+
+{ #category : 'installing' }
+VkBindingGenerator >> remove: someSelectors from: aBehavior [
+	someSelectors do: [ :each |
+		aBehavior removeSelector: each.
+		changes add: aBehavior name , ' >> ' , each , ' removed' ]
+]
+
+{ #category : 'commands' }
+VkBindingGenerator >> returnTypeOf: aCommandName [
+	"A command answers nothing, a number, or the address of a function."
+
+	| type |
+	type := (parser commands at: aCommandName) returnType.
+	type = 'void' ifTrue: [ ^ type ].
+	^ (layout categoryOf: type) = #funcpointer
+		  ifTrue: [ 'void*' ]
+		  ifFalse: [ self class uffiNames at: (layout primitiveNamed: type) ]
 ]
 
 { #category : 'constants' }

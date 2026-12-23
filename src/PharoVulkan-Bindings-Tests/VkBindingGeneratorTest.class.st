@@ -12,6 +12,13 @@ Class {
 }
 
 { #category : 'helpers' }
+VkBindingGeneratorTest >> generatorOfCommands: aString [
+	"A generator over a registry of those <command> elements and the types they name."
+
+	^ VkBindingGenerator on: (VkRegistryExamples parserOf: '<registry><types><type category="basetype">typedef <type>uint32_t</type> <name>VkFlags</name>;</type><type category="handle"><type>VK_DEFINE_HANDLE</type>(<name>VkDevice</name>)</type><type category="handle"><type>VK_DEFINE_HANDLE</type>(<name>VkFence</name>)</type><type category="handle"><type>VK_DEFINE_HANDLE</type>(<name>VkPipelineLayout</name>)</type><type name="VkResult" category="enum"/></types><commands>' , aString , '</commands><enums name="VkResult" type="enum"><enum value="0" name="VK_SUCCESS"/></enums></registry>')
+]
+
+{ #category : 'helpers' }
 VkBindingGeneratorTest >> generatorOfEnums: aString [
 	"A generator over a registry of those <enums> blocks and two vendor tags."
 
@@ -73,6 +80,39 @@ VkBindingGeneratorTest >> testABitfieldAUnionAndAnUnknownTypeAreRefused [
 		raise: Error
 		whoseDescriptionIncludes: 'VkClearColorValue'
 		description: 'a union was laid out'
+]
+
+{ #category : 'tests - commands' }
+VkBindingGeneratorTest >> testACommandIsNamedAfterItsArguments [
+	"A pointer loses the p the registry puts in front of it, ppData both of them. A name that only
+	 begins with p keeps it: pointCount and path are words."
+
+	| generator |
+	generator := self generatorOfCommands: '<command><proto><type>VkResult</type> <name>vkMapSample</name></proto><param><type>VkDevice</type> <name>device</name></param><param><type>uint32_t</type> <name>pointCount</name></param><param>const <type>void</type>* <name>pNext</name></param><param><type>void</type>** <name>ppData</name></param><param><type>char</type>* <name>path</name></param></command>'.
+	self
+		assert: (generator commandSelectorOf: 'vkMapSample')
+		equals: #mapSample:pointCount:next:data:path:
+]
+
+{ #category : 'tests - commands' }
+VkBindingGeneratorTest >> testACommandPassesEachArgumentAsTheRegistryTypesIt [
+	"A handle goes by its class, a number by its width, a pointer or an array as an address. A
+	 handle that may be null goes as an address too: uFFI reads the handle variable of whatever
+	 it is given as a class, and a null address has none."
+
+	| generator |
+	generator := self generatorOfCommands: '<command><proto><type>VkResult</type> <name>vkSample</name></proto><param><type>VkDevice</type> <name>device</name></param><param optional="true"><type>VkFence</type> <name>fence</name></param><param optional="true"><type>VkFlags</type> <name>flags</name></param><param optional="false,true"><type>uint32_t</type>* <name>pCount</name></param><param>const <type>float</type> <name>blend</name>[4]</param></command>'.
+	self
+		assert: (generator commandSourceOf: 'vkSample')
+		equals: (String cr join: {
+				 'sample: device fence: fence flags: flags count: count blend: blend'.
+				 ''.
+				 String tab , '^ self ffiCall: #( int32 vkSample ('.
+				 String tab , String tab , 'VkDevice_H device,'.
+				 String tab , String tab , 'void* fence,'.
+				 String tab , String tab , 'uint32 flags,'.
+				 String tab , String tab , 'void* count,'.
+				 String tab , String tab , 'void* blend ) )' })
 ]
 
 { #category : 'tests - constants' }
@@ -222,6 +262,19 @@ VkBindingGeneratorTest >> testAPointerIsTypedOnlyWhereReadingItWritesNothing [
 		equals: #( 'VkDescriptorPoolSize*' 'void*' 'void*' 'char*' 'void*' )
 ]
 
+{ #category : 'tests - commands' }
+VkBindingGeneratorTest >> testAnArgumentNeverHidesAVariableOfTheClass [
+	"Vk class has variables of its own, layout and name among them, and an argument of the same
+	 name would shadow one."
+
+	| generator source |
+	generator := self generatorOfCommands: '<command><proto><type>void</type> <name>vkSample</name></proto><param><type>VkPipelineLayout</type> <name>layout</name></param><param>const <type>char</type>* <name>pName</name></param></command>'.
+	source := generator commandSourceOf: 'vkSample'.
+	self assert: source lines first equals: 'sample: aLayout name: aName'.
+	self assert: (source includesSubstring: 'VkPipelineLayout_H aLayout').
+	self assert: (source includesSubstring: 'void* aName')
+]
+
 { #category : 'tests - layout' }
 VkBindingGeneratorTest >> testAnArrayAndANestedStructureKeepTheAlignmentOfWhatTheyHold [
 	"Five bytes and a structure aligned on eight: the structure starts at 8 and not at 5. An
@@ -271,6 +324,18 @@ VkBindingGeneratorTest >> testAnEnumIsGeneratedWithOneConstantAValue [
 		written := generator changes size.
 		generator generateEnum: 'VkSampleFlagBits' as: 'VkGeneratedSample'.
 		self assert: generator changes size equals: written ]
+]
+
+{ #category : 'tests - views' }
+VkBindingGeneratorTest >> testTheCommandRowsTellWhatIsCurrent [
+	"One row a command of the manifest this registry declares. Reading writes nothing."
+
+	| generator |
+	generator := self generatorOfCommands: '<command><proto><type>void</type> <name>vkQueueWaitIdle</name></proto><param><type>VkDevice</type> <name>device</name></param></command><command><proto><type>void</type> <name>vkNeverBound</name></proto><param><type>VkDevice</type> <name>device</name></param></command>'.
+	self assert: (generator commandRows collect: [ :each | each name ]) asArray equals: #( 'vkQueueWaitIdle' ).
+	self deny: generator commandRows first value equals: #current.
+	self assert: generator changes isEmpty.
+	self assert: (generator inspectorCommands: SpPresenter new) items size equals: 1
 ]
 
 { #category : 'tests - constants' }

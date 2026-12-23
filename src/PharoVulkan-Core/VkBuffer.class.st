@@ -141,7 +141,7 @@ VkBuffer >> createHandle [
 		          createBuffer: device handle
 		          createInfo: info getHandle
 		          allocator: ExternalAddress null
-		          bufferOut: buf.
+		          buffer: buf.
 	Vk checkResult: result.
 	handle := VkBuffer_H fromHandle: (buf pointerAt: 1) ] ensure: [ buf free ] ]
 		ensure: [ info getHandle free ]
@@ -242,7 +242,7 @@ VkBuffer >> inspectorCapacity: aBuilder [
 VkBuffer >> map [
     | ptrBuf result |
     ptrBuf := ExternalAddress allocate: 8.
-    [ result := Vk mapMemory: device handle memory: memory offset: 0 size: size flags: 0 ppData: ptrBuf.
+    [ result := Vk mapMemory: device handle memory: memory offset: 0 size: size flags: 0 data: ptrBuf.
       Vk checkResult: result.
       mappedPointer := ptrBuf pointerAt: 1.
       ^ mappedPointer

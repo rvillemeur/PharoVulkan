@@ -203,7 +203,7 @@ VkDescriptorPool >> handleForCreateInfo: aCreateInfo [
 		            createDescriptorPool: device handle
 		            createInfo: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            descriptorPoolOut: poolBuf.
+		            descriptorPool: poolBuf.
 	  Vk checkResult: result.
 	  VkDescriptorPool_H fromHandle: (poolBuf pointerAt: 1) ]
 		  ensure: [ poolBuf free ]

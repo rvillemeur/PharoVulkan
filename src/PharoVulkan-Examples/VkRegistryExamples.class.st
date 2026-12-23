@@ -19,6 +19,23 @@ VkRegistryExamples class >> arrayMemberRegistry [
 ]
 
 { #category : 'generator' }
+VkRegistryExamples class >> commandRegistry [
+	"The registry generatorOfACommand reads: a command that takes a handle, one that may be null
+	 and a pointer."
+
+	^ '<registry><types><type name="VkResult" category="enum"/><type category="handle"><type>VK_DEFINE_HANDLE</type>(<name>VkQueue</name>)</type><type category="handle"><type>VK_DEFINE_HANDLE</type>(<name>VkFence</name>)</type></types><commands><command><proto><type>VkResult</type> <name>vkQueueSubmit2</name></proto><param><type>VkQueue</type> <name>queue</name></param><param optional="true"><type>uint32_t</type> <name>submitCount</name></param><param>const <type>VkSubmitInfo2</type>* <name>pSubmits</name></param><param optional="true"><type>VkFence</type> <name>fence</name></param></command></commands><enums name="VkResult" type="enum"><enum value="0" name="VK_SUCCESS"/></enums></registry>'
+]
+
+{ #category : 'generator' }
+VkRegistryExamples class >> generatorOfACommand [
+	"One click: the generator over a registry of one command, declared as vk.xml declares it. The
+	 Commands tab says the method of Vk is current."
+
+	<sampleInstance>
+	^ VkBindingGenerator on: (self parserOf: self commandRegistry)
+]
+
+{ #category : 'generator' }
 VkRegistryExamples class >> generatorOfARectangle [
 	"One click: the generator over a small registry, before it writes anything. The Structures tab
 	 holds the three bound structures of that registry against the image."

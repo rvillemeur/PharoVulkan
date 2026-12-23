@@ -90,7 +90,7 @@ VkFramebuffer class >> handleForCreateInfo: aCreateInfo on: aDevice [
 		           createFramebuffer: aDevice handle
 		           createInfo: aCreateInfo getHandle
 		           allocator: ExternalAddress null
-		           pFramebuffer: out.
+		           framebuffer: out.
 	  Vk checkResult: result.
 	  VkFramebuffer_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]

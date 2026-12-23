@@ -1,7 +1,7 @@
 "
 VkFormatProperties: what one device can do with one format, in three feature words — as a linearly tiled image, as an optimally tiled image and as a buffer. Three four-byte fields, so the structure is twelve bytes, and VkFormatFeature names the bits.
 
-The driver writes it and nothing here does, so there is no structure type to stamp. A scene asks for it through Vk class >> getPhysicalDeviceFormatProperties:format:into: before it picks a depth format: the specification guarantees VK_FORMAT_D16_UNORM as a depth-stencil attachment and promises VK_FORMAT_D32_SFLOAT only together with VK_FORMAT_X8_D24_UNORM_PACK32, so the preferred format has to be asked for rather than assumed.
+The driver writes it and nothing here does, so there is no structure type to stamp. A scene asks for it through Vk class >> getPhysicalDeviceFormatProperties:format:formatProperties: before it picks a depth format: the specification guarantees VK_FORMAT_D16_UNORM as a depth-stencil attachment and promises VK_FORMAT_D32_SFLOAT only together with VK_FORMAT_X8_D24_UNORM_PACK32, so the preferred format has to be asked for rather than assumed.
 
 Layout: What a device can do with one format, in three feature words: as a linearly tiled image, as an optimally tiled image, and as a buffer. The driver writes this structure and nothing here writes it, so there is no structure type to stamp.
 "

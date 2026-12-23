@@ -112,7 +112,7 @@ VkDescriptorSetLayout >> handleForCreateInfo: aCreateInfo [
 		            createDescriptorSetLayout: device handle
 		            createInfo: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            setLayoutOut: out.
+		            setLayout: out.
 	  Vk checkResult: result.
 	  VkDescriptorSetLayout_H fromHandle: (out pointerAt: 1) ] ensure: [
 		  out free ]

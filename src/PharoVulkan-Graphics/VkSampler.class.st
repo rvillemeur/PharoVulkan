@@ -69,7 +69,7 @@ VkSampler >> handleForCreateInfo: aCreateInfo [
 			   createSampler: device handle
 			   createInfo: aCreateInfo getHandle
 			   allocator: ExternalAddress null
-			   pSampler: out).
+			   sampler: out).
 	  VkSampler_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]
 

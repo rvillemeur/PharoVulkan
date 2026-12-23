@@ -39,7 +39,7 @@ VkPhysicalDeviceProperties2 class >> of: aVkPhysicalDevice_H chainedWith: aStruc
 	  head sType: self structureType.
 	  head pNext: chained getHandle.
 	  chained sType: aStructureClass structureType.
-	  Vk getPhysicalDeviceProperties2: aVkPhysicalDevice_H into: head getHandle.
+	  Vk getPhysicalDeviceProperties2: aVkPhysicalDevice_H properties: head getHandle.
 	  aBlock value: head value: chained ] ensure: [ chained getHandle free ] ]
 		  ensure: [ head getHandle free ]
 ]

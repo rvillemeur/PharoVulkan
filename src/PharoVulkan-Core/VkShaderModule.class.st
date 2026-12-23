@@ -97,7 +97,7 @@ VkShaderModule >> handleForCreateInfo: aCreateInfo [
 		            createShaderModule: device handle
 		            createInfo: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            shaderModuleOut: out.
+		            shaderModule: out.
 	  Vk checkResult: result.
 	  VkShaderModule_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]

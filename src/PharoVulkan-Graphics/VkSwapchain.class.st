@@ -273,7 +273,7 @@ VkSwapchain >> acquireNextImage: semaphore fence: fence timeout: nanoseconds [
 		            timeout: nanoseconds
 		            semaphore: semaphore
 		            fence: fence
-		            pImageIndex: indexBlock.
+		            imageIndex: indexBlock.
 	  Vk checkResult: result acceptable: self class acceptablePresentResults.
 	  indexBlock unsignedLongAt: 1 ] ensure: [ indexBlock free ]
 ]
@@ -374,8 +374,8 @@ VkSwapchain >> imagesFromDriver [
 	  result := Vk
 		            getSwapchainImagesKHR: device handle
 		            swapchain: handle
-		            pSwapchainImageCount: countBuffer
-		            pSwapchainImages: ExternalAddress null.
+		            swapchainImageCount: countBuffer
+		            swapchainImages: ExternalAddress null.
 	  Vk checkResult: result.
 	  count := countBuffer unsignedLongAt: 1.
 	  run := ExternalAddress allocate:
@@ -384,8 +384,8 @@ VkSwapchain >> imagesFromDriver [
 	  result := Vk
 		            getSwapchainImagesKHR: device handle
 		            swapchain: handle
-		            pSwapchainImageCount: countBuffer
-		            pSwapchainImages: run.
+		            swapchainImageCount: countBuffer
+		            swapchainImages: run.
 	  Vk checkResult: result.
 	  (1 to: count) collect: [ :index |
 		  VkBorrowedImage
@@ -450,7 +450,7 @@ VkSwapchain >> present: imageIndex queue: aVkQueue waitSemaphore: semaphore [
 		        imageIndex: imageIndex
 		        waitSemaphore: semaphore.
 	[
-	result := Vk queuePresentKHR: aVkQueue handle pPresentInfo: info getHandle.
+	result := Vk queuePresentKHR: aVkQueue handle presentInfo: info getHandle.
 	Vk checkResult: result acceptable: self class acceptablePresentResults ]
 		ensure: [ self class freePresentInfo: info ]
 ]

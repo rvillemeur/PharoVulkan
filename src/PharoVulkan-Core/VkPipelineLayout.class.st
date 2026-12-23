@@ -46,7 +46,7 @@ VkPipelineLayout class >> handleForCreateInfo: aCreateInfo on: aDevice [
 		            createPipelineLayout: aDevice handle
 		            createInfo: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            pipelineLayoutOut: out.
+		            pipelineLayout: out.
 	  Vk checkResult: result.
 	  VkPipelineLayout_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]

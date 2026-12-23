@@ -566,9 +566,9 @@ VkCommandBuffer >> bindDescriptorSets: setsArray pipelineLayout: aLayout at: aBi
 		layout: aLayout handle
 		firstSet: 0
 		descriptorSetCount: setsArray size
-		pDescriptorSets: setsBuf
+		descriptorSets: setsBuf
 		dynamicOffsetCount: 0
-		pDynamicOffsets: ExternalAddress null ] ensure: [ setsBuf free ]
+		dynamicOffsets: ExternalAddress null ] ensure: [ setsBuf free ]
 ]
 
 { #category : 'binding' }
@@ -595,7 +595,7 @@ VkCommandBuffer >> bindVertexBuffer: aVkBuffer [
     [ pOffsets := ExternalAddress allocate: 8.
       [ pBufs pointerAt: 1 put: aVkBuffer handle getHandle.
         pOffsets unsignedLongLongAt: 1 put: 0.
-        Vk cmdBindVertexBuffers: handle firstBinding: 0 bindingCount: 1 pBuffers: pBufs pOffsets: pOffsets
+        Vk cmdBindVertexBuffers: handle firstBinding: 0 bindingCount: 1 buffers: pBufs offsets: pOffsets
       ] ensure: [ pOffsets free ]
     ] ensure: [ pBufs free ]
 ]
@@ -770,7 +770,7 @@ VkCommandBuffer >> pushConstants: aByteArray layout: aPipelineLayout [
 		stageFlags: self class pushConstantStages
 		offset: self class pushConstantOffset
 		size: aByteArray size
-		pValues: bytes ] ensure: [ bytes free ]
+		values: bytes ] ensure: [ bytes free ]
 ]
 
 { #category : 'recording' }
@@ -794,7 +794,7 @@ VkCommandBuffer >> recordBlitWithin: anImage region: aBlit filter: aFilter [
 		dstImage: anImage handle
 		dstImageLayout: VkImageLayout transferDstOptimal
 		regionCount: self class regionsPerCopy
-		pRegions: aBlit getHandle
+		regions: aBlit getHandle
 		filter: aFilter
 ]
 
@@ -809,7 +809,7 @@ VkCommandBuffer >> recordCopyOf: anImage layout: layout toBuffer: aBuffer region
 		srcImageLayout: layout
 		dstBuffer: aBuffer handle
 		regionCount: self class regionsPerCopy
-		pRegions: aRegion getHandle
+		regions: aRegion getHandle
 ]
 
 { #category : 'recording' }
@@ -824,7 +824,7 @@ VkCommandBuffer >> recordCopyOfBuffer: aBuffer toImage: anImage layout: layout r
 		dstImage: anImage handle
 		dstImageLayout: layout
 		regionCount: self class regionsPerCopy
-		pRegions: aRegion getHandle
+		regions: aRegion getHandle
 ]
 
 { #category : 'recording' }
@@ -833,7 +833,7 @@ VkCommandBuffer >> recordDependency: aDependencyInfo [
 	 barriers it points at during this call, so both must still be alive here; the dependency is
 	 freed once the call has returned and the barriers are freed by whoever built them."
 
-	[ Vk cmdPipelineBarrier2: handle pDependencyInfo: aDependencyInfo getHandle ] ensure: [
+	[ Vk cmdPipelineBarrier2: handle dependencyInfo: aDependencyInfo getHandle ] ensure: [
 		aDependencyInfo getHandle free ]
 ]
 
@@ -866,7 +866,7 @@ VkCommandBuffer >> recordRenderPassBeginWith: aBeginInfo [
 
 	Vk
 		cmdBeginRenderPass: handle
-		pRenderPassBegin: aBeginInfo getHandle
+		renderPassBegin: aBeginInfo getHandle
 		contents: self class subpassContents
 ]
 
@@ -879,7 +879,7 @@ VkCommandBuffer >> recordScissor: aRect [
 		cmdSetScissor: handle
 		firstScissor: self class firstScissorIndex
 		scissorCount: self class scissorsPerCommand
-		pScissors: aRect getHandle
+		scissors: aRect getHandle
 ]
 
 { #category : 'recording' }
@@ -891,7 +891,7 @@ VkCommandBuffer >> recordViewport: aViewport [
 		cmdSetViewport: handle
 		firstViewport: self class firstViewportIndex
 		viewportCount: self class viewportsPerCommand
-		pViewports: aViewport getHandle
+		viewports: aViewport getHandle
 ]
 
 { #category : 'recording' }

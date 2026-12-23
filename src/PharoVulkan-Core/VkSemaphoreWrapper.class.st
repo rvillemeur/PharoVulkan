@@ -50,7 +50,7 @@ VkSemaphoreWrapper >> handleForCreateInfo: aCreateInfo [
 		            createSemaphore: device handle
 		            createInfo: aCreateInfo getHandle
 		            allocator: ExternalAddress null
-		            pSemaphore: out.
+		            semaphore: out.
 	  Vk checkResult: result.
 	  VkSemaphore_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]

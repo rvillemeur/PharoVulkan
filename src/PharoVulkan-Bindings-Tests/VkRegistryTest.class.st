@@ -548,6 +548,19 @@ VkRegistryTest >> testNoGeneratedConstantHidesAnInheritedSelector [
 ]
 
 { #category : 'tests' }
+VkRegistryTest >> testTheCommandsAreWhatTheGeneratorWrites [
+	"Regenerating from this vk.xml would write no command and remove none."
+
+	| generator |
+	generator := VkBindingGenerator on: registry parser.
+	self
+		assert: (generator commandRows reject: [ :each | each value = #current ] thenCollect: [ :each | each name -> each value ]) asArray
+		equals: #(  ).
+	self assert: generator commandRows size equals: VkBindingGenerator commandNames size.
+	self assert: generator leftoverCommands asArray equals: #(  )
+]
+
+{ #category : 'tests' }
 VkRegistryTest >> testTheEnumsAreWhatTheGeneratorWrites [
 	"Regenerating from this vk.xml would write no constant and remove none, and every class of
 	 constants the registry knows is in the manifest: one bound without an entry would be missed

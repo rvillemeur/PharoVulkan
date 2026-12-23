@@ -235,7 +235,7 @@ VkRenderPass class >> handleForCreateInfo: aCreateInfo on: aDevice [
 		           createRenderPass: aDevice handle
 		           createInfo: aCreateInfo getHandle
 		           allocator: ExternalAddress null
-		           pRenderPass: out.
+		           renderPass: out.
 	  Vk checkResult: result.
 	  VkRenderPass_H fromHandle: (out pointerAt: 1) ] ensure: [ out free ]
 ]

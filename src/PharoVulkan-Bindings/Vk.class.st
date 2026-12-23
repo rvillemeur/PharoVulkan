@@ -1,8 +1,16 @@
 "
-Entry point for all Vulkan function calls. All methods are class-side FFI wrappers
-mirroring the Vulkan C API. Mirrors the pattern of Pharo's SDL2 class.
-Do not instantiate — use class-side methods only.
-Key methods: checkResult: (raises VkError on non-success), ffiLibrary (class-side).
+Entry point for all Vulkan function calls: every method is class-side, and nobody instantiates me.
+
+The commands in the generated protocol are written by VkBindingGenerator from vk.xml, one ffiCall each; VkBindingGenerator class >> commandNames says which are bound. A command is named after its arguments: vkCreateBuffer is createBuffer:createInfo:allocator:buffer:. An argument that would hide a variable of my class is given an a in front: aLayout, aName. A handle that may be null is typed void*, which takes a handle and a null address alike. The rest is written by hand over those commands: createInstance:, enumeratePhysicalDevices:, getPhysicalDeviceProperties: and getQueueFamilyProperties: allocate what the driver writes into and free it, and checkResult: raises a VkError unless a result is a success.
+
+What a caller has to know of a command:
+
+A structure with a pNext chain the driver walks, as in getPhysicalDeviceFeatures2:features: and getPhysicalDeviceProperties2:properties:, must be memory outside the image: a ByteArray may move while the driver holds a pointer into it.
+cmdPushConstants:layout:stageFlags:offset:size:values: reads its bytes while the command is recorded, so the caller may free them once it answers.
+cmdFillBuffer:dstBuffer:dstOffset:size:data: sets every 32-bit word of the span to data; the offset and the size are device sizes, 64 bits wide.
+cmdPipelineBarrier2:dependencyInfo: is the core 1.3 entry point and not the KHR alias, since the instance is created for Vulkan 1.3.
+getPhysicalDeviceFormatProperties:format:formatProperties: answers what a device can do with one format, as a linearly tiled image, as an optimally tiled image and as a buffer. A scene asks it before it picks a depth format, since the specification guarantees only VK_FORMAT_D16_UNORM.
+The instance argument of createInstance:allocator:instance: is an address of eight bytes of storage, as is that of every command that creates one handle.
 "
 Class {
 	#name : 'Vk',
@@ -12,15 +20,16 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'PharoVulkan' }
-Vk class >> acquireNextImageKHR: device swapchain: swapchain timeout: timeout semaphore: semaphore fence: fence pImageIndex: pImageIndex [
-    ^ self ffiCall: #( int32 vkAcquireNextImageKHR (
-        VkDevice_H device,
-        VkSwapchainKHR_H swapchain,
-        uint64 timeout,
-        VkSemaphore_H semaphore,
-        VkFence_H fence,
-        void* pImageIndex ) )
+{ #category : 'generated' }
+Vk class >> acquireNextImageKHR: device swapchain: swapchain timeout: timeout semaphore: semaphore fence: fence imageIndex: imageIndex [
+
+	^ self ffiCall: #( int32 vkAcquireNextImageKHR (
+		VkDevice_H device,
+		VkSwapchainKHR_H swapchain,
+		uint64 timeout,
+		void* semaphore,
+		void* fence,
+		void* imageIndex ) )
 ]
 
 { #category : 'utilities' }
@@ -36,40 +45,60 @@ Vk class >> allocateCString: aString [
 	^ buf
 ]
 
-{ #category : 'generated-api' }
-Vk class >> allocateCommandBuffers: device allocateInfo: pAllocateInfo commandBuffers: pCommandBuffers [
-    ^ self ffiCall: #( VkResult vkAllocateCommandBuffers (
-        VkDevice_H device, void* pAllocateInfo, void* pCommandBuffers ) )
+{ #category : 'generated' }
+Vk class >> allocateCommandBuffers: device allocateInfo: allocateInfo commandBuffers: commandBuffers [
+
+	^ self ffiCall: #( int32 vkAllocateCommandBuffers (
+		VkDevice_H device,
+		void* allocateInfo,
+		void* commandBuffers ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> allocateDescriptorSets: device allocateInfo: pAllocateInfo descriptorSets: pDescriptorSets [
-    ^ self ffiCall: #( VkResult vkAllocateDescriptorSets (
-        VkDevice_H device, void* pAllocateInfo, void* pDescriptorSets ) )
+{ #category : 'generated' }
+Vk class >> allocateDescriptorSets: device allocateInfo: allocateInfo descriptorSets: descriptorSets [
+
+	^ self ffiCall: #( int32 vkAllocateDescriptorSets (
+		VkDevice_H device,
+		void* allocateInfo,
+		void* descriptorSets ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> allocateMemory: device allocateInfo: pAllocateInfo allocator: pAllocator memory: pMemory [
-    ^ self ffiCall: #( VkResult vkAllocateMemory (
-        VkDevice_H device, void* pAllocateInfo, void* pAllocator, void* pMemory ) )
+{ #category : 'generated' }
+Vk class >> allocateMemory: device allocateInfo: allocateInfo allocator: allocator memory: memory [
+
+	^ self ffiCall: #( int32 vkAllocateMemory (
+		VkDevice_H device,
+		void* allocateInfo,
+		void* allocator,
+		void* memory ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> beginCommandBuffer: commandBuffer beginInfo: pBeginInfo [
-    ^ self ffiCall: #( VkResult vkBeginCommandBuffer (
-        VkCommandBuffer_H commandBuffer, void* pBeginInfo ) )
+{ #category : 'generated' }
+Vk class >> beginCommandBuffer: commandBuffer beginInfo: beginInfo [
+
+	^ self ffiCall: #( int32 vkBeginCommandBuffer (
+		VkCommandBuffer_H commandBuffer,
+		void* beginInfo ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> bindBufferMemory: device buffer: buffer memory: memory memoryOffset: offset [
-    ^ self ffiCall: #( VkResult vkBindBufferMemory (
-        VkDevice_H device, VkBuffer_H buffer, VkDeviceMemory_H memory, uint64 offset ) )
+{ #category : 'generated' }
+Vk class >> bindBufferMemory: device buffer: buffer memory: memory memoryOffset: memoryOffset [
+
+	^ self ffiCall: #( int32 vkBindBufferMemory (
+		VkDevice_H device,
+		VkBuffer_H buffer,
+		VkDeviceMemory_H memory,
+		uint64 memoryOffset ) )
 ]
 
-{ #category : 'images' }
-Vk class >> bindImageMemory: device image: image memory: memory memoryOffset: offset [
-	^ self ffiCall: #( VkResult vkBindImageMemory (
-		VkDevice_H device, VkImage_H image, VkDeviceMemory_H memory, uint64 offset ) )
+{ #category : 'generated' }
+Vk class >> bindImageMemory: device image: image memory: memory memoryOffset: memoryOffset [
+
+	^ self ffiCall: #( int32 vkBindImageMemory (
+		VkDevice_H device,
+		VkImage_H image,
+		VkDeviceMemory_H memory,
+		uint64 memoryOffset ) )
 ]
 
 { #category : 'error handling' }
@@ -91,155 +120,164 @@ Vk class >> checkResult: anInteger acceptable: aCollection [
 	self checkResult: anInteger
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> cmdBeginRenderPass: cmdBuf pRenderPassBegin: pBeginInfo contents: contents [
-    ^ self ffiCall: #( void vkCmdBeginRenderPass (
-        VkCommandBuffer_H cmdBuf,
-        void* pBeginInfo,
-        int32 contents ) )
+{ #category : 'generated' }
+Vk class >> cmdBeginRenderPass: commandBuffer renderPassBegin: renderPassBegin contents: contents [
+
+	^ self ffiCall: #( void vkCmdBeginRenderPass (
+		VkCommandBuffer_H commandBuffer,
+		void* renderPassBegin,
+		int32 contents ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> cmdBindDescriptorSets: cmdBuf pipelineBindPoint: bindPoint layout: layout firstSet: firstSet descriptorSetCount: count pDescriptorSets: pSets dynamicOffsetCount: dynCount pDynamicOffsets: dynOffsets [
-    ^ self ffiCall: #( void vkCmdBindDescriptorSets (
-        VkCommandBuffer_H cmdBuf, uint32 bindPoint, VkPipelineLayout_H layout,
-        uint32 firstSet, uint32 count, void* pSets,
-        uint32 dynCount, void* dynOffsets ) )
+{ #category : 'generated' }
+Vk class >> cmdBindDescriptorSets: commandBuffer pipelineBindPoint: pipelineBindPoint layout: aLayout firstSet: firstSet descriptorSetCount: descriptorSetCount descriptorSets: descriptorSets dynamicOffsetCount: dynamicOffsetCount dynamicOffsets: dynamicOffsets [
+
+	^ self ffiCall: #( void vkCmdBindDescriptorSets (
+		VkCommandBuffer_H commandBuffer,
+		int32 pipelineBindPoint,
+		VkPipelineLayout_H aLayout,
+		uint32 firstSet,
+		uint32 descriptorSetCount,
+		void* descriptorSets,
+		uint32 dynamicOffsetCount,
+		void* dynamicOffsets ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> cmdBindPipeline: cmdBuf pipelineBindPoint: bindPoint pipeline: pipeline [
-    ^ self ffiCall: #( void vkCmdBindPipeline (
-        VkCommandBuffer_H cmdBuf, uint32 bindPoint, VkPipeline_H pipeline ) )
+{ #category : 'generated' }
+Vk class >> cmdBindPipeline: commandBuffer pipelineBindPoint: pipelineBindPoint pipeline: pipeline [
+
+	^ self ffiCall: #( void vkCmdBindPipeline (
+		VkCommandBuffer_H commandBuffer,
+		int32 pipelineBindPoint,
+		VkPipeline_H pipeline ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> cmdBindVertexBuffers: cmdBuf firstBinding: firstBinding bindingCount: count pBuffers: pBuffers pOffsets: pOffsets [
-    ^ self ffiCall: #( void vkCmdBindVertexBuffers (
-        VkCommandBuffer_H cmdBuf,
-        uint32 firstBinding,
-        uint32 count,
-        void* pBuffers,
-        void* pOffsets ) )
+{ #category : 'generated' }
+Vk class >> cmdBindVertexBuffers: commandBuffer firstBinding: firstBinding bindingCount: bindingCount buffers: buffers offsets: offsets [
+
+	^ self ffiCall: #( void vkCmdBindVertexBuffers (
+		VkCommandBuffer_H commandBuffer,
+		uint32 firstBinding,
+		uint32 bindingCount,
+		void* buffers,
+		void* offsets ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> cmdBlitImage: cmdBuf srcImage: srcImage srcImageLayout: srcLayout dstImage: dstImage dstImageLayout: dstLayout regionCount: count pRegions: pRegions filter: filter [
-	"srcLayout and dstLayout, not layout: Vk carries a class-side layout variable that the
-	 shorter name would shadow."
+{ #category : 'generated' }
+Vk class >> cmdBlitImage: commandBuffer srcImage: srcImage srcImageLayout: srcImageLayout dstImage: dstImage dstImageLayout: dstImageLayout regionCount: regionCount regions: regions filter: filter [
 
 	^ self ffiCall: #( void vkCmdBlitImage (
-		VkCommandBuffer_H cmdBuf,
+		VkCommandBuffer_H commandBuffer,
 		VkImage_H srcImage,
-		int32 srcLayout,
+		int32 srcImageLayout,
 		VkImage_H dstImage,
-		int32 dstLayout,
-		uint32 count,
-		void* pRegions,
+		int32 dstImageLayout,
+		uint32 regionCount,
+		void* regions,
 		int32 filter ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> cmdCopyBufferToImage: cmdBuf srcBuffer: buffer dstImage: image dstImageLayout: imageLayout regionCount: count pRegions: pRegions [
-	"imageLayout, not layout: Vk carries a class-side layout variable that the shorter name
-	 would shadow."
+{ #category : 'generated' }
+Vk class >> cmdCopyBufferToImage: commandBuffer srcBuffer: srcBuffer dstImage: dstImage dstImageLayout: dstImageLayout regionCount: regionCount regions: regions [
 
 	^ self ffiCall: #( void vkCmdCopyBufferToImage (
-		VkCommandBuffer_H cmdBuf,
-		VkBuffer_H buffer,
-		VkImage_H image,
-		int32 imageLayout,
-		uint32 count,
-		void* pRegions ) )
+		VkCommandBuffer_H commandBuffer,
+		VkBuffer_H srcBuffer,
+		VkImage_H dstImage,
+		int32 dstImageLayout,
+		uint32 regionCount,
+		void* regions ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> cmdCopyImageToBuffer: cmdBuf srcImage: image srcImageLayout: imageLayout dstBuffer: buffer regionCount: count pRegions: pRegions [
-    "imageLayout, not layout: Vk carries a class-side layout variable that the shorter name
-     would shadow."
-    ^ self ffiCall: #( void vkCmdCopyImageToBuffer (
-        VkCommandBuffer_H cmdBuf,
-        VkImage_H image,
-        int32 imageLayout,
-        VkBuffer_H buffer,
-        uint32 count,
-        void* pRegions ) )
+{ #category : 'generated' }
+Vk class >> cmdCopyImageToBuffer: commandBuffer srcImage: srcImage srcImageLayout: srcImageLayout dstBuffer: dstBuffer regionCount: regionCount regions: regions [
+
+	^ self ffiCall: #( void vkCmdCopyImageToBuffer (
+		VkCommandBuffer_H commandBuffer,
+		VkImage_H srcImage,
+		int32 srcImageLayout,
+		VkBuffer_H dstBuffer,
+		uint32 regionCount,
+		void* regions ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> cmdDispatch: cmdBuf groupCountX: x groupCountY: y groupCountZ: z [
-    ^ self ffiCall: #( void vkCmdDispatch (
-        VkCommandBuffer_H cmdBuf, uint32 x, uint32 y, uint32 z ) )
+{ #category : 'generated' }
+Vk class >> cmdDispatch: commandBuffer groupCountX: groupCountX groupCountY: groupCountY groupCountZ: groupCountZ [
+
+	^ self ffiCall: #( void vkCmdDispatch (
+		VkCommandBuffer_H commandBuffer,
+		uint32 groupCountX,
+		uint32 groupCountY,
+		uint32 groupCountZ ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> cmdDraw: cmdBuf vertexCount: vertexCount instanceCount: instanceCount firstVertex: firstVertex firstInstance: firstInstance [
-    ^ self ffiCall: #( void vkCmdDraw (
-        VkCommandBuffer_H cmdBuf,
-        uint32 vertexCount,
-        uint32 instanceCount,
-        uint32 firstVertex,
-        uint32 firstInstance ) )
+{ #category : 'generated' }
+Vk class >> cmdDraw: commandBuffer vertexCount: vertexCount instanceCount: instanceCount firstVertex: firstVertex firstInstance: firstInstance [
+
+	^ self ffiCall: #( void vkCmdDraw (
+		VkCommandBuffer_H commandBuffer,
+		uint32 vertexCount,
+		uint32 instanceCount,
+		uint32 firstVertex,
+		uint32 firstInstance ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> cmdEndRenderPass: cmdBuf [
-    ^ self ffiCall: #( void vkCmdEndRenderPass ( VkCommandBuffer_H cmdBuf ) )
+{ #category : 'generated' }
+Vk class >> cmdEndRenderPass: commandBuffer [
+
+	^ self ffiCall: #( void vkCmdEndRenderPass (
+		VkCommandBuffer_H commandBuffer ) )
 ]
 
-{ #category : 'commands' }
-Vk class >> cmdFillBuffer: cmdBuf dstBuffer: buffer dstOffset: offset size: size data: data [
-	"The one transfer command that writes a constant: every word of the span is set to data,
-	 and the offset and the size are device sizes, so both are 64 bits wide."
+{ #category : 'generated' }
+Vk class >> cmdFillBuffer: commandBuffer dstBuffer: dstBuffer dstOffset: dstOffset size: size data: data [
 
 	^ self ffiCall: #( void vkCmdFillBuffer (
-		   VkCommandBuffer_H cmdBuf,
-		   VkBuffer_H buffer,
-		   uint64 offset,
-		   uint64 size,
-		   uint32 data ) )
+		VkCommandBuffer_H commandBuffer,
+		VkBuffer_H dstBuffer,
+		uint64 dstOffset,
+		uint64 size,
+		uint32 data ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> cmdPipelineBarrier2: cmdBuf pDependencyInfo: pDependencyInfo [
-    "The core 1.3 entry point, not the KHR alias: initializeCompute creates the instance with
-     VkApiVersion vulkan13."
-    ^ self ffiCall: #( void vkCmdPipelineBarrier2 (
-        VkCommandBuffer_H cmdBuf,
-        void* pDependencyInfo ) )
+{ #category : 'generated' }
+Vk class >> cmdPipelineBarrier2: commandBuffer dependencyInfo: dependencyInfo [
+
+	^ self ffiCall: #( void vkCmdPipelineBarrier2 (
+		VkCommandBuffer_H commandBuffer,
+		void* dependencyInfo ) )
 ]
 
-{ #category : 'commands - pipeline' }
-Vk class >> cmdPushConstants: cmdBuf layout: layout stageFlags: stageFlags offset: offset size: size pValues: pValues [
-	"Writes size bytes from pValues into the push-constant block of the stages named by
-	 stageFlags, at offset bytes from its start. The bytes are read while the command is
-	 recorded, so the caller may free them once this answers."
+{ #category : 'generated' }
+Vk class >> cmdPushConstants: commandBuffer layout: aLayout stageFlags: stageFlags offset: offset size: size values: values [
 
 	^ self ffiCall: #( void vkCmdPushConstants (
-		     VkCommandBuffer_H cmdBuf,
-		     VkPipelineLayout_H layout,
-		     uint32 stageFlags,
-		     uint32 offset,
-		     uint32 size,
-		     void* pValues ) )
+		VkCommandBuffer_H commandBuffer,
+		VkPipelineLayout_H aLayout,
+		uint32 stageFlags,
+		uint32 offset,
+		uint32 size,
+		void* values ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> cmdSetScissor: cmdBuf firstScissor: first scissorCount: count pScissors: pScissors [
-    ^ self ffiCall: #( void vkCmdSetScissor (
-        VkCommandBuffer_H cmdBuf,
-        uint32 first,
-        uint32 count,
-        void* pScissors ) )
+{ #category : 'generated' }
+Vk class >> cmdSetScissor: commandBuffer firstScissor: firstScissor scissorCount: scissorCount scissors: scissors [
+
+	^ self ffiCall: #( void vkCmdSetScissor (
+		VkCommandBuffer_H commandBuffer,
+		uint32 firstScissor,
+		uint32 scissorCount,
+		void* scissors ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> cmdSetViewport: cmdBuf firstViewport: first viewportCount: count pViewports: pViewports [
-    ^ self ffiCall: #( void vkCmdSetViewport (
-        VkCommandBuffer_H cmdBuf,
-        uint32 first,
-        uint32 count,
-        void* pViewports ) )
+{ #category : 'generated' }
+Vk class >> cmdSetViewport: commandBuffer firstViewport: firstViewport viewportCount: viewportCount viewports: viewports [
+
+	^ self ffiCall: #( void vkCmdSetViewport (
+		VkCommandBuffer_H commandBuffer,
+		uint32 firstViewport,
+		uint32 viewportCount,
+		void* viewports ) )
 ]
 
 { #category : 'constants' }
@@ -252,91 +290,118 @@ Vk class >> countByteCount [
 	^ 4
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createBuffer: device createInfo: pCreateInfo allocator: pAllocator bufferOut: pBuffer [
-    ^ self ffiCall: #( VkResult vkCreateBuffer (
-        VkDevice_H device, void* pCreateInfo, void* pAllocator, void* pBuffer ) )
+{ #category : 'generated' }
+Vk class >> createBuffer: device createInfo: createInfo allocator: allocator buffer: buffer [
+
+	^ self ffiCall: #( int32 vkCreateBuffer (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* buffer ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createCommandPool: device createInfo: pCreateInfo allocator: pAllocator poolOut: pPool [
-    ^ self ffiCall: #( VkResult vkCreateCommandPool (
-        VkDevice_H device, void* pCreateInfo, void* pAllocator, void* pPool ) )
+{ #category : 'generated' }
+Vk class >> createCommandPool: device createInfo: createInfo allocator: allocator commandPool: commandPool [
+
+	^ self ffiCall: #( int32 vkCreateCommandPool (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* commandPool ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createComputePipelines: device pipelineCache: cache createInfoCount: count createInfos: pCreateInfos allocator: pAllocator pipelines: pPipelines [
-    ^ self ffiCall: #( VkResult vkCreateComputePipelines (
-        VkDevice_H device, void* cache, uint32 count,
-        void* pCreateInfos, void* pAllocator, void* pPipelines ) )
+{ #category : 'generated' }
+Vk class >> createComputePipelines: device pipelineCache: pipelineCache createInfoCount: createInfoCount createInfos: createInfos allocator: allocator pipelines: pipelines [
+
+	^ self ffiCall: #( int32 vkCreateComputePipelines (
+		VkDevice_H device,
+		void* pipelineCache,
+		uint32 createInfoCount,
+		void* createInfos,
+		void* allocator,
+		void* pipelines ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createDescriptorPool: device createInfo: pCreateInfo allocator: pAllocator descriptorPoolOut: pPool [
-    ^ self ffiCall: #( VkResult vkCreateDescriptorPool (
-        VkDevice_H device, void* pCreateInfo, void* pAllocator, void* pPool ) )
+{ #category : 'generated' }
+Vk class >> createDescriptorPool: device createInfo: createInfo allocator: allocator descriptorPool: descriptorPool [
+
+	^ self ffiCall: #( int32 vkCreateDescriptorPool (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* descriptorPool ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createDescriptorSetLayout: device createInfo: pCreateInfo allocator: pAllocator setLayoutOut: pSetLayout [
-    ^ self ffiCall: #( VkResult vkCreateDescriptorSetLayout (
-        VkDevice_H device, void* pCreateInfo, void* pAllocator, void* pSetLayout ) )
+{ #category : 'generated' }
+Vk class >> createDescriptorSetLayout: device createInfo: createInfo allocator: allocator setLayout: setLayout [
+
+	^ self ffiCall: #( int32 vkCreateDescriptorSetLayout (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* setLayout ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createDevice: physDevice createInfo: pCreateInfo allocator: pAllocator deviceOut: pDevice [
-    ^ self ffiCall: #( VkResult vkCreateDevice (
-        VkPhysicalDevice_H physDevice,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pDevice ) )
+{ #category : 'generated' }
+Vk class >> createDevice: physicalDevice createInfo: createInfo allocator: allocator device: device [
+
+	^ self ffiCall: #( int32 vkCreateDevice (
+		VkPhysicalDevice_H physicalDevice,
+		void* createInfo,
+		void* allocator,
+		void* device ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createFence: device createInfo: pCreateInfo allocator: pAllocator pFence: pFence [
-    ^ self ffiCall: #( int32 vkCreateFence (
-        VkDevice_H device,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pFence ) )
+{ #category : 'generated' }
+Vk class >> createFence: device createInfo: createInfo allocator: allocator fence: fence [
+
+	^ self ffiCall: #( int32 vkCreateFence (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* fence ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createFramebuffer: device createInfo: pCreateInfo allocator: pAllocator pFramebuffer: pFramebuffer [
-    ^ self ffiCall: #( int32 vkCreateFramebuffer (
-        VkDevice_H device,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pFramebuffer ) )
+{ #category : 'generated' }
+Vk class >> createFramebuffer: device createInfo: createInfo allocator: allocator framebuffer: framebuffer [
+
+	^ self ffiCall: #( int32 vkCreateFramebuffer (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* framebuffer ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createGraphicsPipelines: device pipelineCache: cache createInfoCount: count pCreateInfos: pInfos allocator: pAllocator pPipelines: pPipelines [
-    ^ self ffiCall: #( int32 vkCreateGraphicsPipelines (
-        VkDevice_H device,
-        void* cache,
-        uint32 count,
-        void* pInfos,
-        void* pAllocator,
-        void* pPipelines ) )
+{ #category : 'generated' }
+Vk class >> createGraphicsPipelines: device pipelineCache: pipelineCache createInfoCount: createInfoCount createInfos: createInfos allocator: allocator pipelines: pipelines [
+
+	^ self ffiCall: #( int32 vkCreateGraphicsPipelines (
+		VkDevice_H device,
+		void* pipelineCache,
+		uint32 createInfoCount,
+		void* createInfos,
+		void* allocator,
+		void* pipelines ) )
 ]
 
-{ #category : 'images' }
-Vk class >> createImage: device createInfo: pCreateInfo allocator: pAllocator pImage: pImage [
+{ #category : 'generated' }
+Vk class >> createImage: device createInfo: createInfo allocator: allocator image: image [
+
 	^ self ffiCall: #( int32 vkCreateImage (
 		VkDevice_H device,
-		void* pCreateInfo,
-		void* pAllocator,
-		void* pImage ) )
+		void* createInfo,
+		void* allocator,
+		void* image ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createImageView: device createInfo: pCreateInfo allocator: pAllocator pView: pView [
-    ^ self ffiCall: #( int32 vkCreateImageView (
-        VkDevice_H device,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pView ) )
+{ #category : 'generated' }
+Vk class >> createImageView: device createInfo: createInfo allocator: allocator view: view [
+
+	^ self ffiCall: #( int32 vkCreateImageView (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* view ) )
 ]
 
 { #category : 'instance-management' }
@@ -346,123 +411,162 @@ Vk class >> createInstance: aVkInstanceCreateInfo [
 	buf := ExternalAddress allocate: 8.
 	instance := [
 		            result := self
-			                      primCreateInstance: aVkInstanceCreateInfo
+			                      createInstance: aVkInstanceCreateInfo
 			                      allocator: ExternalAddress null
-			                      instanceOut: buf.
+			                      instance: buf.
 		            self checkResult: result.
 		            VkInstance_H fromHandle: (buf pointerAt: 1) ] ensure: [
 		            buf free ].
 	^ instance
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createPipelineLayout: device createInfo: pCreateInfo allocator: pAllocator pipelineLayoutOut: pLayout [
-    ^ self ffiCall: #( VkResult vkCreatePipelineLayout (
-        VkDevice_H device, void* pCreateInfo, void* pAllocator, void* pLayout ) )
+{ #category : 'generated' }
+Vk class >> createInstance: createInfo allocator: allocator instance: instance [
+
+	^ self ffiCall: #( int32 vkCreateInstance (
+		void* createInfo,
+		void* allocator,
+		void* instance ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createRenderPass: device createInfo: pCreateInfo allocator: pAllocator pRenderPass: pRenderPass [
-    ^ self ffiCall: #( int32 vkCreateRenderPass (
-        VkDevice_H device,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pRenderPass ) )
+{ #category : 'generated' }
+Vk class >> createPipelineLayout: device createInfo: createInfo allocator: allocator pipelineLayout: pipelineLayout [
+
+	^ self ffiCall: #( int32 vkCreatePipelineLayout (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* pipelineLayout ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createSampler: device createInfo: pCreateInfo allocator: pAllocator pSampler: pSampler [
-    ^ self ffiCall: #( int32 vkCreateSampler (
-        VkDevice_H device,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pSampler ) )
+{ #category : 'generated' }
+Vk class >> createRenderPass: device createInfo: createInfo allocator: allocator renderPass: renderPass [
+
+	^ self ffiCall: #( int32 vkCreateRenderPass (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* renderPass ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createSemaphore: device createInfo: pCreateInfo allocator: pAllocator pSemaphore: pSemaphore [
-    ^ self ffiCall: #( int32 vkCreateSemaphore (
-        VkDevice_H device,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pSemaphore ) )
+{ #category : 'generated' }
+Vk class >> createSampler: device createInfo: createInfo allocator: allocator sampler: sampler [
+
+	^ self ffiCall: #( int32 vkCreateSampler (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* sampler ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> createShaderModule: device createInfo: pCreateInfo allocator: pAllocator shaderModuleOut: pModule [
-    ^ self ffiCall: #( VkResult vkCreateShaderModule (
-        VkDevice_H device, void* pCreateInfo, void* pAllocator, void* pModule ) )
+{ #category : 'generated' }
+Vk class >> createSemaphore: device createInfo: createInfo allocator: allocator semaphore: semaphore [
+
+	^ self ffiCall: #( int32 vkCreateSemaphore (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* semaphore ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> createSwapchainKHR: device createInfo: pCreateInfo allocator: pAllocator swapchain: pSwapchain [
-    ^ self ffiCall: #( int32 vkCreateSwapchainKHR (
-        VkDevice_H device,
-        void* pCreateInfo,
-        void* pAllocator,
-        void* pSwapchain ) )
+{ #category : 'generated' }
+Vk class >> createShaderModule: device createInfo: createInfo allocator: allocator shaderModule: shaderModule [
+
+	^ self ffiCall: #( int32 vkCreateShaderModule (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* shaderModule ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyBuffer: device buffer: buffer allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyBuffer (
-        VkDevice_H device, VkBuffer_H buffer, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> createSwapchainKHR: device createInfo: createInfo allocator: allocator swapchain: swapchain [
+
+	^ self ffiCall: #( int32 vkCreateSwapchainKHR (
+		VkDevice_H device,
+		void* createInfo,
+		void* allocator,
+		void* swapchain ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyCommandPool: device commandPool: pool allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyCommandPool (
-        VkDevice_H device, VkCommandPool_H pool, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyBuffer: device buffer: buffer allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyBuffer (
+		VkDevice_H device,
+		void* buffer,
+		void* allocator ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyDescriptorPool: device descriptorPool: pool allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyDescriptorPool (
-        VkDevice_H device, VkDescriptorPool_H pool, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyCommandPool: device commandPool: commandPool allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyCommandPool (
+		VkDevice_H device,
+		void* commandPool,
+		void* allocator ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyDescriptorSetLayout: device descriptorSetLayout: layout allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyDescriptorSetLayout (
-        VkDevice_H device, VkDescriptorSetLayout_H layout, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyDescriptorPool: device descriptorPool: descriptorPool allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyDescriptorPool (
+		VkDevice_H device,
+		void* descriptorPool,
+		void* allocator ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyDevice: device allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyDevice (
-        VkDevice_H device, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyDescriptorSetLayout: device descriptorSetLayout: descriptorSetLayout allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyDescriptorSetLayout (
+		VkDevice_H device,
+		void* descriptorSetLayout,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroyFence: device fence: fence allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyFence (
-        VkDevice_H device,
-        VkFence_H fence,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyDevice: device allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyDevice (
+		void* device,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroyFramebuffer: device framebuffer: framebuffer allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyFramebuffer (
-        VkDevice_H device,
-        VkFramebuffer_H framebuffer,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyFence: device fence: fence allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyFence (
+		VkDevice_H device,
+		void* fence,
+		void* allocator ) )
 ]
 
-{ #category : 'images' }
-Vk class >> destroyImage: device image: image allocator: pAllocator [
+{ #category : 'generated' }
+Vk class >> destroyFramebuffer: device framebuffer: framebuffer allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyFramebuffer (
+		VkDevice_H device,
+		void* framebuffer,
+		void* allocator ) )
+]
+
+{ #category : 'generated' }
+Vk class >> destroyImage: device image: image allocator: allocator [
+
 	^ self ffiCall: #( void vkDestroyImage (
 		VkDevice_H device,
-		VkImage_H image,
-		void* pAllocator ) )
+		void* image,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroyImageView: device imageView: imageView allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyImageView (
-        VkDevice_H device,
-        VkImageView_H imageView,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyImageView: device imageView: imageView allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyImageView (
+		VkDevice_H device,
+		void* imageView,
+		void* allocator ) )
 ]
 
 { #category : 'ffi-primitives' }
@@ -472,92 +576,122 @@ Vk class >> destroyInstance: aVkInstance_H [
         void* null ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> destroyInstance: aVkInstance_H allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyInstance (VkInstance_H aVkInstance_H, void* pAllocator) )
+{ #category : 'generated' }
+Vk class >> destroyInstance: instance allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyInstance (
+		void* instance,
+		void* allocator ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyPipeline: device pipeline: pipeline allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyPipeline (
-        VkDevice_H device, VkPipeline_H pipeline, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyPipeline: device pipeline: pipeline allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyPipeline (
+		VkDevice_H device,
+		void* pipeline,
+		void* allocator ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyPipelineLayout: device pipelineLayout: layout allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyPipelineLayout (
-        VkDevice_H device, VkPipelineLayout_H layout, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyPipelineLayout: device pipelineLayout: pipelineLayout allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyPipelineLayout (
+		VkDevice_H device,
+		void* pipelineLayout,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroyRenderPass: device renderPass: renderPass allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyRenderPass (
-        VkDevice_H device,
-        VkRenderPass_H renderPass,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyRenderPass: device renderPass: renderPass allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyRenderPass (
+		VkDevice_H device,
+		void* renderPass,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroySampler: device sampler: sampler allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroySampler (
-        VkDevice_H device,
-        VkSampler_H sampler,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroySampler: device sampler: sampler allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroySampler (
+		VkDevice_H device,
+		void* sampler,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroySemaphore: device semaphore: semaphore allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroySemaphore (
-        VkDevice_H device,
-        VkSemaphore_H semaphore,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroySemaphore: device semaphore: semaphore allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroySemaphore (
+		VkDevice_H device,
+		void* semaphore,
+		void* allocator ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> destroyShaderModule: device shaderModule: shaderModule allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroyShaderModule (
-        VkDevice_H device, VkShaderModule_H shaderModule, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroyShaderModule: device shaderModule: shaderModule allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroyShaderModule (
+		VkDevice_H device,
+		void* shaderModule,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroySurfaceKHR: instance surface: surface allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroySurfaceKHR (
-        VkInstance_H instance,
-        VkSurfaceKHR_H surface,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroySurfaceKHR: instance surface: surface allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroySurfaceKHR (
+		VkInstance_H instance,
+		void* surface,
+		void* allocator ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> destroySwapchainKHR: device swapchain: swapchain allocator: pAllocator [
-    ^ self ffiCall: #( void vkDestroySwapchainKHR (
-        VkDevice_H device,
-        VkSwapchainKHR_H swapchain,
-        void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> destroySwapchainKHR: device swapchain: swapchain allocator: allocator [
+
+	^ self ffiCall: #( void vkDestroySwapchainKHR (
+		VkDevice_H device,
+		void* swapchain,
+		void* allocator ) )
 ]
 
-{ #category : 'commands' }
+{ #category : 'generated' }
 Vk class >> deviceWaitIdle: device [
-    ^ self ffiCall: #( int vkDeviceWaitIdle ( VkDevice_H device ) )
+
+	^ self ffiCall: #( int32 vkDeviceWaitIdle (
+		VkDevice_H device ) )
 ]
 
-{ #category : 'generated-api' }
+{ #category : 'generated' }
 Vk class >> endCommandBuffer: commandBuffer [
-    ^ self ffiCall: #( VkResult vkEndCommandBuffer (
-        VkCommandBuffer_H commandBuffer ) )
+
+	^ self ffiCall: #( int32 vkEndCommandBuffer (
+		VkCommandBuffer_H commandBuffer ) )
+]
+
+{ #category : 'generated' }
+Vk class >> enumerateDeviceExtensionProperties: physicalDevice layerName: layerName propertyCount: propertyCount properties: properties [
+
+	^ self ffiCall: #( int32 vkEnumerateDeviceExtensionProperties (
+		VkPhysicalDevice_H physicalDevice,
+		void* layerName,
+		void* propertyCount,
+		void* properties ) )
 ]
 
 { #category : 'instance-management' }
 Vk class >> enumeratePhysicalDevices: aVkInstance_H [
     | countBuf result count devicesBuf handles |
     countBuf := ExternalAddress allocate: 4.
-    [ result := self primEnumeratePhysicalDevices: aVkInstance_H
-        count: countBuf devices: ExternalAddress null.
+    [ result := self enumeratePhysicalDevices: aVkInstance_H
+        physicalDeviceCount: countBuf physicalDevices: ExternalAddress null.
       self checkResult: result.
       count := countBuf unsignedLongAt: 1.
       count = 0 ifTrue: [ ^ #() ].
       devicesBuf := ExternalAddress allocate: count * 8.
-      [ result := self primEnumeratePhysicalDevices: aVkInstance_H
-          count: countBuf devices: devicesBuf.
+      [ result := self enumeratePhysicalDevices: aVkInstance_H
+          physicalDeviceCount: countBuf physicalDevices: devicesBuf.
         self checkResult: result.
         handles := Array new: count.
         1 to: count do: [ :i |
@@ -568,73 +702,96 @@ Vk class >> enumeratePhysicalDevices: aVkInstance_H [
     ^ handles
 ]
 
+{ #category : 'generated' }
+Vk class >> enumeratePhysicalDevices: instance physicalDeviceCount: physicalDeviceCount physicalDevices: physicalDevices [
+
+	^ self ffiCall: #( int32 vkEnumeratePhysicalDevices (
+		VkInstance_H instance,
+		void* physicalDeviceCount,
+		void* physicalDevices ) )
+]
+
 { #category : 'ffi' }
 Vk class >> ffiLibrary [
     ^ VkLibrary
 ]
 
-{ #category : 'generated-api' }
-Vk class >> freeMemory: device memory: memory allocator: pAllocator [
-    ^ self ffiCall: #( void vkFreeMemory (
-        VkDevice_H device, VkDeviceMemory_H memory, void* pAllocator ) )
+{ #category : 'generated' }
+Vk class >> freeMemory: device memory: memory allocator: allocator [
+
+	^ self ffiCall: #( void vkFreeMemory (
+		VkDevice_H device,
+		void* memory,
+		void* allocator ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> getBufferMemoryRequirements: device buffer: buffer memoryRequirements: pMemReqs [
-    ^ self ffiCall: #( void vkGetBufferMemoryRequirements (
-        VkDevice_H device, VkBuffer_H buffer, void* pMemReqs ) )
+{ #category : 'generated' }
+Vk class >> getBufferMemoryRequirements: device buffer: buffer memoryRequirements: memoryRequirements [
+
+	^ self ffiCall: #( void vkGetBufferMemoryRequirements (
+		VkDevice_H device,
+		VkBuffer_H buffer,
+		void* memoryRequirements ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> getDeviceQueue: device queueFamilyIndex: familyIndex queueIndex: queueIndex queue: pQueue [
-    ^ self ffiCall: #( void vkGetDeviceQueue (
-        VkDevice_H device, uint32 familyIndex, uint32 queueIndex, void* pQueue ) )
+{ #category : 'generated' }
+Vk class >> getDeviceQueue: device queueFamilyIndex: queueFamilyIndex queueIndex: queueIndex queue: queue [
+
+	^ self ffiCall: #( void vkGetDeviceQueue (
+		VkDevice_H device,
+		uint32 queueFamilyIndex,
+		uint32 queueIndex,
+		void* queue ) )
 ]
 
-{ #category : 'images' }
-Vk class >> getImageMemoryRequirements: device image: image memoryRequirements: pMemReqs [
+{ #category : 'generated' }
+Vk class >> getImageMemoryRequirements: device image: image memoryRequirements: memoryRequirements [
+
 	^ self ffiCall: #( void vkGetImageMemoryRequirements (
-		VkDevice_H device, VkImage_H image, void* pMemReqs ) )
+		VkDevice_H device,
+		VkImage_H image,
+		void* memoryRequirements ) )
 ]
 
-{ #category : 'physical devices' }
-Vk class >> getPhysicalDeviceFeatures2: physDevice into: pFeatures2 [
-	"pFeatures2 points at a VkPhysicalDeviceFeatures2 whose pNext chain the driver walks, so
-	 it must be memory outside the image: a ByteArray may move while the driver holds a
-	 pointer into it."
+{ #category : 'generated' }
+Vk class >> getInstanceProcAddr: instance name: aName [
+
+	^ self ffiCall: #( void* vkGetInstanceProcAddr (
+		void* instance,
+		void* aName ) )
+]
+
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceFeatures2: physicalDevice features: features [
 
 	^ self ffiCall: #( void vkGetPhysicalDeviceFeatures2 (
-			   VkPhysicalDevice_H physDevice,
-			   void* pFeatures2 ) )
+		VkPhysicalDevice_H physicalDevice,
+		void* features ) )
 ]
 
-{ #category : 'commands - physical device' }
-Vk class >> getPhysicalDeviceFormatProperties: physDevice format: format into: pFormatProperties [
-	"Answers, through the structure, what the device can do with one format: as a linearly
-	 tiled image, as an optimally tiled image and as a buffer. A scene asks this before it
-	 picks a depth format, since the specification guarantees only VK_FORMAT_D16_UNORM."
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceFormatProperties: physicalDevice format: aFormat formatProperties: formatProperties [
 
 	^ self ffiCall: #( void vkGetPhysicalDeviceFormatProperties (
-		     VkPhysicalDevice_H physDevice,
-		     int32 format,
-		     void* pFormatProperties ) )
+		VkPhysicalDevice_H physicalDevice,
+		int32 aFormat,
+		void* formatProperties ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> getPhysicalDeviceMemoryProperties: physDevice memoryProperties: pMemProps [
-    ^ self ffiCall: #( void vkGetPhysicalDeviceMemoryProperties (
-        VkPhysicalDevice_H physDevice, void* pMemProps ) )
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceMemoryProperties: physicalDevice memoryProperties: memoryProperties [
+
+	^ self ffiCall: #( void vkGetPhysicalDeviceMemoryProperties (
+		VkPhysicalDevice_H physicalDevice,
+		void* memoryProperties ) )
 ]
 
-{ #category : 'physical device' }
-Vk class >> getPhysicalDeviceProperties2: physDevice into: pProperties2 [
-	"pProperties2 points at a VkPhysicalDeviceProperties2 whose pNext chain the driver walks, so
-	 it must be memory outside the image: a ByteArray may move while the driver holds a pointer
-	 into it."
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceProperties2: physicalDevice properties: properties [
 
 	^ self ffiCall: #( void vkGetPhysicalDeviceProperties2 (
-			   VkPhysicalDevice_H physDevice,
-			   void* pProperties2 ) )
+		VkPhysicalDevice_H physicalDevice,
+		void* properties ) )
 ]
 
 { #category : 'physical-device' }
@@ -642,50 +799,64 @@ Vk class >> getPhysicalDeviceProperties: aVkPhysicalDevice_H [
     "Return a populated VkPhysicalDeviceProperties for the given physical device."
     | props |
     props := VkPhysicalDeviceProperties new.
-    self getPhysicalDeviceProperties: aVkPhysicalDevice_H into: props.
+    self getPhysicalDeviceProperties: aVkPhysicalDevice_H properties: props.
     ^ props
 ]
 
-{ #category : 'ffi-primitives' }
-Vk class >> getPhysicalDeviceProperties: aVkPhysicalDevice_H into: aVkPhysicalDeviceProperties [
-    ^ self ffiCall: #( void vkGetPhysicalDeviceProperties (
-        VkPhysicalDevice_H aVkPhysicalDevice_H,
-        VkPhysicalDeviceProperties* aVkPhysicalDeviceProperties ) )
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceProperties: physicalDevice properties: properties [
+
+	^ self ffiCall: #( void vkGetPhysicalDeviceProperties (
+		VkPhysicalDevice_H physicalDevice,
+		void* properties ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> getPhysicalDeviceSurfaceCapabilitiesKHR: physDev surface: surface pSurfaceCapabilities: pCaps [
-    ^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfaceCapabilitiesKHR (
-        VkPhysicalDevice_H physDev,
-        VkSurfaceKHR_H surface,
-        void* pCaps ) )
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceQueueFamilyProperties: physicalDevice queueFamilyPropertyCount: queueFamilyPropertyCount queueFamilyProperties: queueFamilyProperties [
+
+	^ self ffiCall: #( void vkGetPhysicalDeviceQueueFamilyProperties (
+		VkPhysicalDevice_H physicalDevice,
+		void* queueFamilyPropertyCount,
+		void* queueFamilyProperties ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> getPhysicalDeviceSurfaceFormatsKHR: physDev surface: surface pSurfaceFormatCount: pCount pSurfaceFormats: pFormats [
-    ^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfaceFormatsKHR (
-        VkPhysicalDevice_H physDev,
-        VkSurfaceKHR_H surface,
-        void* pCount,
-        void* pFormats ) )
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceSurfaceCapabilitiesKHR: physicalDevice surface: surface surfaceCapabilities: surfaceCapabilities [
+
+	^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfaceCapabilitiesKHR (
+		VkPhysicalDevice_H physicalDevice,
+		VkSurfaceKHR_H surface,
+		void* surfaceCapabilities ) )
 ]
 
-{ #category : 'ffi' }
-Vk class >> getPhysicalDeviceSurfacePresentModesKHR: physDev surface: surface pPresentModeCount: pCount pPresentModes: pModes [
-    ^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfacePresentModesKHR (
-        VkPhysicalDevice_H physDev,
-        VkSurfaceKHR_H surface,
-        void* pCount,
-        void* pModes ) )
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceSurfaceFormatsKHR: physicalDevice surface: surface surfaceFormatCount: surfaceFormatCount surfaceFormats: surfaceFormats [
+
+	^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfaceFormatsKHR (
+		VkPhysicalDevice_H physicalDevice,
+		void* surface,
+		void* surfaceFormatCount,
+		void* surfaceFormats ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> getPhysicalDeviceSurfaceSupportKHR: physDev queueFamilyIndex: qfi surface: surface pSupported: pSupported [
-    ^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfaceSupportKHR (
-        VkPhysicalDevice_H physDev,
-        uint32 qfi,
-        VkSurfaceKHR_H surface,
-        void* pSupported ) )
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceSurfacePresentModesKHR: physicalDevice surface: surface presentModeCount: presentModeCount presentModes: presentModes [
+
+	^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfacePresentModesKHR (
+		VkPhysicalDevice_H physicalDevice,
+		void* surface,
+		void* presentModeCount,
+		void* presentModes ) )
+]
+
+{ #category : 'generated' }
+Vk class >> getPhysicalDeviceSurfaceSupportKHR: physicalDevice queueFamilyIndex: queueFamilyIndex surface: surface supported: supported [
+
+	^ self ffiCall: #( int32 vkGetPhysicalDeviceSurfaceSupportKHR (
+		VkPhysicalDevice_H physicalDevice,
+		uint32 queueFamilyIndex,
+		VkSurfaceKHR_H surface,
+		void* supported ) )
 ]
 
 { #category : 'physical-device' }
@@ -693,14 +864,14 @@ Vk class >> getQueueFamilyProperties: aVkPhysicalDevice_H [
     "Return an Array of VkQueueFamilyProperties for the given physical device."
     | countBuf count propsBuf stride result |
     countBuf := ExternalAddress allocate: 4.
-    self primGetQueueFamilyProperties: aVkPhysicalDevice_H
-        count: countBuf props: ExternalAddress null.
+    self getPhysicalDeviceQueueFamilyProperties: aVkPhysicalDevice_H
+        queueFamilyPropertyCount: countBuf queueFamilyProperties: ExternalAddress null.
     count := countBuf unsignedLongAt: 1.
     count = 0 ifTrue: [ ^ #() ].
     stride := VkQueueFamilyProperties externalTypeSize.
     propsBuf := ExternalAddress allocate: count * stride.
-    self primGetQueueFamilyProperties: aVkPhysicalDevice_H
-        count: countBuf props: propsBuf.
+    self getPhysicalDeviceQueueFamilyProperties: aVkPhysicalDevice_H
+        queueFamilyPropertyCount: countBuf queueFamilyProperties: propsBuf.
     result := Array new: count.
     1 to: count do: [:i |
         result at: i put: (VkQueueFamilyProperties fromHandle:
@@ -708,20 +879,26 @@ Vk class >> getQueueFamilyProperties: aVkPhysicalDevice_H [
     ^ result
 ]
 
-{ #category : 'ffi' }
-Vk class >> getSwapchainImagesKHR: device swapchain: swapchain pSwapchainImageCount: pCount pSwapchainImages: pImages [
-    ^ self ffiCall: #( int32 vkGetSwapchainImagesKHR (
-        VkDevice_H device,
-        VkSwapchainKHR_H swapchain,
-        void* pCount,
-        void* pImages ) )
+{ #category : 'generated' }
+Vk class >> getSwapchainImagesKHR: device swapchain: swapchain swapchainImageCount: swapchainImageCount swapchainImages: swapchainImages [
+
+	^ self ffiCall: #( int32 vkGetSwapchainImagesKHR (
+		VkDevice_H device,
+		VkSwapchainKHR_H swapchain,
+		void* swapchainImageCount,
+		void* swapchainImages ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> mapMemory: device memory: memory offset: offset size: size flags: flags ppData: ppData [
-    ^ self ffiCall: #( VkResult vkMapMemory (
-        VkDevice_H device, VkDeviceMemory_H memory, uint64 offset, uint64 size,
-        uint32 flags, void* ppData ) )
+{ #category : 'generated' }
+Vk class >> mapMemory: device memory: memory offset: offset size: size flags: flags data: data [
+
+	^ self ffiCall: #( int32 vkMapMemory (
+		VkDevice_H device,
+		VkDeviceMemory_H memory,
+		uint64 offset,
+		uint64 size,
+		uint32 flags,
+		void* data ) )
 ]
 
 { #category : 'constants' }
@@ -733,98 +910,75 @@ Vk class >> noTimeout [
 	^ 16rFFFFFFFFFFFFFFFF
 ]
 
-{ #category : 'ffi-primitives' }
-Vk class >> primCreateInstance: pCreateInfo allocator: pAllocator instanceOut: pInstance [
-    "Raw FFI call. pInstance must be an ExternalAddress pointing to 8 bytes of storage."
-    ^ self ffiCall: #( int32 vkCreateInstance (
-        VkInstanceCreateInfo* pCreateInfo,
-        void* pAllocator,
-        void* pInstance ) )
+{ #category : 'generated' }
+Vk class >> queuePresentKHR: queue presentInfo: presentInfo [
+
+	^ self ffiCall: #( int32 vkQueuePresentKHR (
+		VkQueue_H queue,
+		void* presentInfo ) )
 ]
 
-{ #category : 'ffi-primitives' }
-Vk class >> primEnumerateDeviceExtensionProperties: physDevice layerName: pLayerName count: pCount props: pProps [
-    ^ self ffiCall: #( int32 vkEnumerateDeviceExtensionProperties (
-        VkPhysicalDevice_H physDevice,
-        void* pLayerName,
-        void* pCount,
-        void* pProps ) )
+{ #category : 'generated' }
+Vk class >> queueSubmit2: queue submitCount: submitCount submits: submits fence: fence [
+
+	^ self ffiCall: #( int32 vkQueueSubmit2 (
+		VkQueue_H queue,
+		uint32 submitCount,
+		void* submits,
+		void* fence ) )
 ]
 
-{ #category : 'ffi-primitives' }
-Vk class >> primEnumeratePhysicalDevices: instance count: pCount devices: pDevices [
-    ^ self ffiCall: #( int32 vkEnumeratePhysicalDevices (
-        VkInstance_H instance,
-        void* pCount,
-        void* pDevices ) )
-]
-
-{ #category : 'primitives' }
-Vk class >> primGetInstanceProcAddr: instance name: pName [
-	^ self ffiCall: #( void* vkGetInstanceProcAddr (
-			   VkInstance_H instance,
-			   void* pName ) )
-]
-
-{ #category : 'ffi-primitives' }
-Vk class >> primGetQueueFamilyProperties: physDevice count: pCount props: pProps [
-    ^ self ffiCall: #( void vkGetPhysicalDeviceQueueFamilyProperties (
-        VkPhysicalDevice_H physDevice,
-        void* pCount,
-        void* pProps ) )
-]
-
-{ #category : 'ffi-calls' }
-Vk class >> queuePresentKHR: queue pPresentInfo: pPresentInfo [
-    ^ self ffiCall: #( int32 vkQueuePresentKHR (
-        VkQueue_H queue,
-        void* pPresentInfo ) )
-]
-
-{ #category : 'generated-api' }
-Vk class >> queueSubmit2: queue submitCount: count submits: pSubmits fence: fence [
-    ^ self ffiCall: #( VkResult vkQueueSubmit2 (
-        VkQueue_H queue, uint32 count, void* pSubmits, void* fence ) )
-]
-
-{ #category : 'generated-api' }
+{ #category : 'generated' }
 Vk class >> queueWaitIdle: queue [
-    ^ self ffiCall: #( VkResult vkQueueWaitIdle ( VkQueue_H queue ) )
+
+	^ self ffiCall: #( int32 vkQueueWaitIdle (
+		VkQueue_H queue ) )
 ]
 
-{ #category : 'commands' }
-Vk class >> resetCommandPool: deviceHandle commandPool: poolHandle flags: flags [
-    <primitive: #primitiveNativeCall>
-    ^ self ffiCall: #(int vkResetCommandPool (void* deviceHandle, void* poolHandle, uint32 flags)) library: VkLibrary
+{ #category : 'generated' }
+Vk class >> resetCommandPool: device commandPool: commandPool flags: flags [
+
+	^ self ffiCall: #( int32 vkResetCommandPool (
+		VkDevice_H device,
+		VkCommandPool_H commandPool,
+		uint32 flags ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> resetFences: device fenceCount: count pFences: pFences [
-    ^ self ffiCall: #( int32 vkResetFences (
-        VkDevice_H device,
-        uint32 count,
-        void* pFences ) )
+{ #category : 'generated' }
+Vk class >> resetFences: device fenceCount: fenceCount fences: fences [
+
+	^ self ffiCall: #( int32 vkResetFences (
+		VkDevice_H device,
+		uint32 fenceCount,
+		void* fences ) )
 ]
 
-{ #category : 'generated-api' }
+{ #category : 'generated' }
 Vk class >> unmapMemory: device memory: memory [
-    ^ self ffiCall: #( void vkUnmapMemory (
-        VkDevice_H device, VkDeviceMemory_H memory ) )
+
+	^ self ffiCall: #( void vkUnmapMemory (
+		VkDevice_H device,
+		VkDeviceMemory_H memory ) )
 ]
 
-{ #category : 'generated-api' }
-Vk class >> updateDescriptorSets: device descriptorWriteCount: writeCount pDescriptorWrites: pWrites descriptorCopyCount: copyCount pDescriptorCopies: pCopies [
-    ^ self ffiCall: #( void vkUpdateDescriptorSets (
-        VkDevice_H device, uint32 writeCount, void* pWrites,
-        uint32 copyCount, void* pCopies ) )
+{ #category : 'generated' }
+Vk class >> updateDescriptorSets: device descriptorWriteCount: descriptorWriteCount descriptorWrites: descriptorWrites descriptorCopyCount: descriptorCopyCount descriptorCopies: descriptorCopies [
+
+	^ self ffiCall: #( void vkUpdateDescriptorSets (
+		VkDevice_H device,
+		uint32 descriptorWriteCount,
+		void* descriptorWrites,
+		uint32 descriptorCopyCount,
+		void* descriptorCopies ) )
 ]
 
-{ #category : 'ffi-calls' }
-Vk class >> waitForFences: device fenceCount: count pFences: pFences waitAll: waitAll timeout: timeout [
-    ^ self ffiCall: #( int32 vkWaitForFences (
-        VkDevice_H device,
-        uint32 count,
-        void* pFences,
-        uint32 waitAll,
-        uint64 timeout ) )
+{ #category : 'generated' }
+Vk class >> waitForFences: device fenceCount: fenceCount fences: fences waitAll: waitAll timeout: timeout [
+
+	^ self ffiCall: #( int32 vkWaitForFences (
+		VkDevice_H device,
+		uint32 fenceCount,
+		void* fences,
+		uint32 waitAll,
+		uint64 timeout ) )
 ]

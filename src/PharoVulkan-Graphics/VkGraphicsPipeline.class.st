@@ -327,9 +327,9 @@ VkGraphicsPipeline class >> handleForRequest: aRequest on: aDevice [
 		            createGraphicsPipelines: aDevice handle
 		            pipelineCache: ExternalAddress null
 		            createInfoCount: VkPipelineCreation pipelinesPerCreate
-		            pCreateInfos: aRequest getHandle
+		            createInfos: aRequest getHandle
 		            allocator: ExternalAddress null
-		            pPipelines: handleBlock.
+		            pipelines: handleBlock.
 	  Vk checkResult: result.
 	  VkPipeline_H fromHandle: (handleBlock pointerAt: 1) ] ensure: [
 		  handleBlock free ]

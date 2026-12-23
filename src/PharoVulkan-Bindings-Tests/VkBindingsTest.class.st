@@ -58,7 +58,7 @@ VkBindingsTest >> spanBytesWrittenByDevicePropertiesOf: aPhysicalDeviceHandle [
 	capacity := 4096.
 	probe := ExternalAddress allocate: capacity.
 	^ [
-	  Vk getPhysicalDeviceProperties: aPhysicalDeviceHandle into: probe.
+	  Vk getPhysicalDeviceProperties: aPhysicalDeviceHandle properties: probe.
 	  bytes := ByteArray new: capacity.
 	  1 to: capacity do: [ :i | bytes at: i put: (probe byteAt: i) ].
 	  bytes ] ensure: [ probe free ]
@@ -75,7 +75,7 @@ VkBindingsTest >> spanWrittenByDevicePropertiesOf: aPhysicalDeviceHandle sentine
 	probe := ExternalAddress allocate: capacity.
 	^ [
 	  1 to: capacity do: [ :i | probe byteAt: i put: aByte ].
-	  Vk getPhysicalDeviceProperties: aPhysicalDeviceHandle into: probe.
+	  Vk getPhysicalDeviceProperties: aPhysicalDeviceHandle properties: probe.
 	  written := 0.
 	  1 to: capacity do: [ :i |
 		  (probe byteAt: i) = aByte ifFalse: [ written := i ] ].
@@ -3541,7 +3541,7 @@ VkBindingsTest >> testOnlyOneMethodBeginsARenderPass [
 
 	| writers |
 	writers := (SystemNavigation default allSendersOf:
-		            #cmdBeginRenderPass:pRenderPassBegin:contents:) reject: [
+		            #cmdBeginRenderPass:renderPassBegin:contents:) reject: [
 		           :each |
 		           each methodClass instanceSide includesBehavior: TestCase ].
 	self
@@ -3559,7 +3559,7 @@ VkBindingsTest >> testOnlyOneMethodCopiesABufferToAnImage [
 
 	| writers |
 	writers := (SystemNavigation default allSendersOf:
-		            #cmdCopyBufferToImage:srcBuffer:dstImage:dstImageLayout:regionCount:pRegions:)
+		            #cmdCopyBufferToImage:srcBuffer:dstImage:dstImageLayout:regionCount:regions:)
 		           reject: [ :each | each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (writers collect: [ :each |
@@ -3575,7 +3575,7 @@ VkBindingsTest >> testOnlyOneMethodCopiesAnImageToABuffer [
 
 	| writers |
 	writers := (SystemNavigation default allSendersOf:
-		            #cmdCopyImageToBuffer:srcImage:srcImageLayout:dstBuffer:regionCount:pRegions:)
+		            #cmdCopyImageToBuffer:srcImage:srcImageLayout:dstBuffer:regionCount:regions:)
 		           reject: [ :each |
 		           each methodClass instanceSide includesBehavior: TestCase ].
 	self
@@ -3593,7 +3593,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesACommandPool [
 
 	| writers |
 	writers := (SystemNavigation default allSendersOf:
-		            #createCommandPool:createInfo:allocator:poolOut:) reject: [
+		            #createCommandPool:createInfo:allocator:commandPool:) reject: [
 		           :each | each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (writers collect: [ :each |
@@ -3630,9 +3630,9 @@ VkBindingsTest >> testOnlyOneMethodCreatesAFenceAndOneASemaphore [
 	 sender."
 
 	{
-		(#createFence:createInfo:allocator:pFence:
+		(#createFence:createInfo:allocator:fence:
 		 -> 'VkFenceWrapper >> handleForCreateInfo:').
-		(#createSemaphore:createInfo:allocator:pSemaphore:
+		(#createSemaphore:createInfo:allocator:semaphore:
 		 -> 'VkSemaphoreWrapper >> handleForCreateInfo:') } do: [ :each |
 		| writers |
 		writers := (SystemNavigation default allSendersOf: each key) reject: [
@@ -3652,7 +3652,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesAFramebuffer [
 
 	| callers writers |
 	callers := (SystemNavigation default allSendersOf:
-		            #createFramebuffer:createInfo:allocator:pFramebuffer:) reject: [
+		            #createFramebuffer:createInfo:allocator:framebuffer:) reject: [
 		           :each | each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (callers collect: [ :each |
@@ -3681,7 +3681,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesARenderPassAndWritesEachOfItsStructure
 
 	| callers writerOf fillers |
 	callers := (SystemNavigation default allSendersOf:
-		            #createRenderPass:createInfo:allocator:pRenderPass:) reject: [
+		            #createRenderPass:createInfo:allocator:renderPass:) reject: [
 		           :each | each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (callers collect: [ :each |
@@ -3720,7 +3720,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesAShaderModule [
 
 	| writers |
 	writers := (SystemNavigation default allSendersOf:
-		            #createShaderModule:createInfo:allocator:shaderModuleOut:)
+		            #createShaderModule:createInfo:allocator:shaderModule:)
 		           reject: [ :each |
 		           each methodClass instanceSide includesBehavior: TestCase ].
 	self
@@ -3757,7 +3757,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesAnImage [
 
 	| callers |
 	callers := (SystemNavigation default allSendersOf:
-		            #createImage:createInfo:allocator:pImage:) reject: [ :each |
+		            #createImage:createInfo:allocator:image:) reject: [ :each |
 		           each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (callers collect: [ :each |
@@ -3779,7 +3779,7 @@ VkBindingsTest >> testOnlyOneMethodCreatesAnImageView [
 
 	| callers writers |
 	callers := (SystemNavigation default allSendersOf:
-		            #createImageView:createInfo:allocator:pView:) reject: [ :each |
+		            #createImageView:createInfo:allocator:view:) reject: [ :each |
 		           each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (callers collect: [ :each |
@@ -3817,7 +3817,7 @@ VkBindingsTest >> testOnlyOneMethodPresentsASwapchain [
 
 	| callers |
 	callers := (SystemNavigation default allSendersOf:
-		            #queuePresentKHR:pPresentInfo:) reject: [ :each |
+		            #queuePresentKHR:presentInfo:) reject: [ :each |
 		           each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (callers collect: [ :each |
@@ -3839,7 +3839,7 @@ VkBindingsTest >> testOnlyOneMethodRecordsAPipelineBarrier [
 
 	| writers |
 	writers := (SystemNavigation default allSendersOf:
-		            #cmdPipelineBarrier2:pDependencyInfo:) reject: [ :each |
+		            #cmdPipelineBarrier2:dependencyInfo:) reject: [ :each |
 		           each methodClass instanceSide includesBehavior: TestCase ].
 	self
 		assert: (writers collect: [ :each |
@@ -3855,9 +3855,9 @@ VkBindingsTest >> testOnlyOneMethodSetsTheViewportAndOneSetsTheScissor [
 
 	| expected |
 	expected := {
-		            (#cmdSetViewport:firstViewport:viewportCount:pViewports:
+		            (#cmdSetViewport:firstViewport:viewportCount:viewports:
 		             -> 'VkCommandBuffer >> recordViewport:').
-		            (#cmdSetScissor:firstScissor:scissorCount:pScissors:
+		            (#cmdSetScissor:firstScissor:scissorCount:scissors:
 		             -> 'VkCommandBuffer >> recordScissor:') }.
 	expected do: [ :each |
 		| writers |
@@ -4117,7 +4117,7 @@ VkBindingsTest >> testPhysicalDeviceProperties [
     instance := Vk createInstance: info.
     [ devices := Vk enumeratePhysicalDevices: instance.
       props := VkPhysicalDeviceProperties new.
-      Vk getPhysicalDeviceProperties: (devices at: 1) into: props.
+      Vk getPhysicalDeviceProperties: (devices at: 1) properties: props.
       name := props deviceNameString.
       self assert: (name isKindOf: String).
       self assert: name isNotEmpty ]
@@ -4159,7 +4159,7 @@ VkBindingsTest >> testPhysicalDevicePropertiesHoldsEverythingTheDriverWrites [
 	self assert: written > 0.
 	self assert: VkPhysicalDeviceProperties byteSize >= written.
 	props := VkPhysicalDeviceProperties new.
-	Vk getPhysicalDeviceProperties: device into: props.
+	Vk getPhysicalDeviceProperties: device properties: props.
 	self
 		assert: ((props getHandle first: written) collect: [ :each | each ]) asArray
 		equals: (((self spanBytesWrittenByDevicePropertiesOf: device) first: written) collect: [ :each | each ]) asArray ]
@@ -5851,6 +5851,16 @@ VkBindingsTest >> testTheParserKeepsOnlyWhatTheVulkanApiDeclares [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserNamesAFunctionPointer [
+	"vk.xml writes the name of a function pointer type inside a <proto>, as it does for a command."
+
+	| type |
+	type := (self parserOfRegistry: '<registry><types><type category="funcpointer"><proto><type>void</type> <name>PFN_vkVoidFunction</name></proto></type></types></registry>')
+		        types at: 'PFN_vkVoidFunction'.
+	self assert: type category equals: #funcpointer
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserReadsABitmaskBitAsItsValue [
 	"vk.xml declares a bitmask bit by its position, not its value. A generator or a gate that
 	 reads bit 3 as the value 3 names the wrong bit: it was how a usage constant came to carry
@@ -5990,6 +6000,19 @@ VkBindingsTest >> testTheParserReadsTheWidthOfABitfieldMember [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsWhichArgumentsMayBeNull [
+	"optional says it for each level of a pointer, the argument itself first: false,true is a
+	 pointer that must be given to a value that may be zero."
+
+	| params |
+	params := ((self parserOfRegistry: '<registry><commands><command><proto><type>void</type> <name>vkSample</name></proto><param><type>VkQueue</type> <name>queue</name></param><param optional="true"><type>VkFence</type> <name>fence</name></param><param optional="false,true"><type>uint32_t</type>* <name>pCount</name></param><param optional="true,false"><type>uint32_t</type>* <name>pSizes</name></param></command></commands></registry>')
+		           commands at: 'vkSample') params.
+	self
+		assert: (params collect: [ :each | each isOptional ]) asArray
+		equals: #( false true false true )
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserRefusesANameTheRegistryDoesNotDeclare [
 	"An alias of a value nobody declares, and an entry extending an enum nobody declares, are
 	 faults of the registry. Both are refused by name: skipped, the constant would be missing
@@ -6056,9 +6079,9 @@ VkBindingsTest >> testThePushConstantAndFormatPropertyCommandsAreBound [
 
 	| declarations |
 	declarations := {
-		                (#cmdPushConstants:layout:stageFlags:offset:size:pValues:
+		                (#cmdPushConstants:layout:stageFlags:offset:size:values:
 		                 -> 'vkCmdPushConstants').
-		                (#getPhysicalDeviceFormatProperties:format:into:
+		                (#getPhysicalDeviceFormatProperties:format:formatProperties:
 		                 -> 'vkGetPhysicalDeviceFormatProperties') }.
 	declarations do: [ :each |
 		| source |
@@ -6106,8 +6129,8 @@ VkBindingsTest >> testTheSamplerAndBlitCommandsAreBound [
 	 is read rather than the compiled method, because uFFI replaces the method with its stub on
 	 the first call, and the stub no longer sends ffiCall:."
 
-	#( #createSampler:createInfo:allocator:pSampler: #destroySampler:sampler:allocator:
-	   #cmdBlitImage:srcImage:srcImageLayout:dstImage:dstImageLayout:regionCount:pRegions:filter: )
+	#( #createSampler:createInfo:allocator:sampler: #destroySampler:sampler:allocator:
+	   #cmdBlitImage:srcImage:srcImageLayout:dstImage:dstImageLayout:regionCount:regions:filter: )
 		do: [ :each |
 			self assert: (Vk class includesSelector: each).
 			self assert: ((Vk class >> each) sourceCode includesSubstring: 'ffiCall:') ]
