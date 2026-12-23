@@ -883,6 +883,27 @@ PVGraphicsTest >> testALookAtMatrixRefusesAViewAlongItsOwnUp [
 		self assert: (error messageText includesSubstring: 'no direction') ]
 ]
 
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testALookAtMatrixSeesATargetAwayFromTheOriginFromASlantedPlace [
+	"The eye goes to the origin and the target straight ahead, whichever points of the world they
+	 are. Above the target stays straight above it, and no length changes."
+
+	| view above |
+	view := PVMat4
+		        lookAtFrom: #( 1.0 2.0 3.0 )
+		        to: #( 3.0 5.0 9.0 )
+		        up: #( 0.0 -1.0 0.0 ).
+	self assertMatrix: view maps: #( 1.0 2.0 3.0 ) to: #( 0.0 0.0 0.0 ).
+	self assertMatrix: view maps: #( 3.0 5.0 9.0 ) to: #( 0.0 0.0 7.0 ).
+	above := view transformX: 3.0 y: -5.0 z: 9.0.
+	self assert: above first closeTo: 0.0 precision: self matrixPrecision.
+	self assert: above second < 0.
+	self
+		assert: above second squared + above third squared
+		closeTo: 4 + 49 + 36
+		precision: self matrixPrecision
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testAMatrixAnswersItsPushConstantBytesInTheOrderItWritesThem [
 	"The bytes a frame pushes are the same sixty-four the matrix writes into a block of its
@@ -924,6 +945,23 @@ PVGraphicsTest >> testAMatrixWritesSixtyFourLittleEndianBytes [
 	self
 		assert: (PVMat4 identity pushConstantByteCount)
 		equals: bytes size
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testANarrowerFieldOfViewReachesTheEdgeOfThePictureSooner [
+	"Under sixty degrees a point reaches the edge once it is as far to the side as the tangent of
+	 thirty, whatever its distance."
+
+	| projection |
+	projection := PVMat4
+		              perspectiveFieldOfView: Float pi / 3.0
+		              aspectRatio: 1.0
+		              near: 10.0
+		              far: 1000.0.
+	self
+		assertMatrix: projection
+		seesPoint: { (10.0 / 3.0 sqrt). 0.0. 10.0 }
+		at: #( 1.0 0.0 0.0 )
 ]
 
 { #category : 'tests - pipeline' }
@@ -1740,6 +1778,30 @@ PVGraphicsTest >> testEveryLitVertexCarriesItsPositionTheNormalOfItsFaceAndItsCo
 			self
 				assert: (floats copyFrom: start + 1 to: start + width)
 				equals: corner asArray , face normal asArray , face colour asArray ] ]
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testEveryProbeLooksAtTheMiddleOfTheFaceItNamesAwayFromItsEdges [
+	PVOffscreenLetterCircleScene gateTurns do: [ :angle |
+		| projected faces shownAt |
+		projected := self projectedLettersAtTurn: angle.
+		shownAt := [ :pixel |
+			           (projected visibleHitAt: pixel testingDepth: true) ifNotNil: [ :found |
+				           { found key. found value recordingIndex } ] ].
+		faces := projected faceProbesTestingDepth: true.
+		faces do: [ :each |
+			| letter face |
+			letter := projected letters at: each value key.
+			face := letter letter faces at: each value value recordingIndex.
+			self
+				assert: (letter pixelOf: (face pointAtTextureCoordinates: 0.5 @ 0.5))
+				equals: each key ].
+		(projected overlapProbesTestingDepth: true) do: [ :each |
+			self deny: (faces anySatisfy: [ :other | other key = each key ]) ].
+		(faces collect: [ :each | each key ]) , projected gapProbes do: [ :pixel |
+			pixel fourNeighbors do: [ :each |
+				self assert: (shownAt value: each) equals: (shownAt value: pixel) ] ].
+		projected gapProbes do: [ :pixel | self assert: (shownAt value: pixel) isNil ] ]
 ]
 
 { #category : 'tests - textured F' }
@@ -3807,6 +3869,37 @@ PVGraphicsTest >> testThePlacedPairReadsFiveAttributesAndOneUniformMatrixAndNoth
 	self
 		assert: PVPlacedLitFShaders fragmentShaderBytes
 		equals: PVLitFShaders fragmentShaderBytes
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheRulesOfTheCircleHoldEachProbeToTheColourOfItsOwnLetter [
+	"Asked of the turning letters, where the turn of one letter says nothing of another's. A
+	 probe comes before the gaps, and a gap is held to the clear colour."
+
+	| scene extent |
+	scene := PVOffscreenTurningLetterCircleScene new.
+	extent := PVOffscreenLetterCircleScene exampleExtent.
+	PVOffscreenLetterCircleScene gateTurns do: [ :angle |
+		| projected placements probes rules |
+		scene turn: angle.
+		projected := scene projectedOn: extent.
+		placements := scene drawing placementsAtTurn: angle.
+		{ true. false } do: [ :depth |
+			probes := (projected faceProbesTestingDepth: depth)
+			          , (projected overlapProbesTestingDepth: depth).
+			rules := scene predictedRulesOn: extent testingDepth: depth.
+			self assert: rules size equals: probes size + projected gapProbes size.
+			probes with: (rules first: probes size) do: [ :probe :rule |
+				| colour |
+				colour := scene drawing
+					          litColourOf: probe value value face
+					          atTurn: (placements at: probe value key) turn.
+				self assert: rule position equals: probe key.
+				self assert: (rule holdsFor: (colour first: 3) , #( 255 )).
+				self deny: (rule holdsFor: #( 0 0 0 0 )) ].
+			(rules allButFirst: probes size) with: projected gapProbes do: [ :rule :pixel |
+				self assert: rule position equals: pixel.
+				self assert: rule description equals: 'cleared' ] ] ]
 ]
 
 { #category : 'tests - scenes' }

@@ -1917,6 +1917,15 @@ PVCompilerTest >> testTheSamplerPragmaIsReadAsAParameterWhoseSetAndBindingTheSha
 	self assert: sampler binding equals: PVKernelExamples checkerBinding
 ]
 
+{ #category : 'tests - uniforms' }
+PVCompilerTest >> testTheSetAndTheBindingOfAUniformAreReadEachFromItsOwnArgument [
+	| uniform |
+	uniform := (PVTypeAnnotation fromMethod: PVBoundParamFixture >> #position:matrix:) params
+		           second.
+	self assert: uniform descriptorSet equals: PVBoundParamFixture matrixSet.
+	self assert: uniform binding equals: PVBoundParamFixture matrixBinding
+]
+
 { #category : 'tests - sampling' }
 PVCompilerTest >> testTheTexturedFragmentModuleIsValidSpirv [
 	"Only the tool says the module is legal: an image type with an operand out of place, or a
