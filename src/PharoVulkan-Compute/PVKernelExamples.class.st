@@ -409,6 +409,20 @@ PVKernelExamples >> pushedPosition: position mvp: mvp [
 	out0 := mvp * (position x , position y , 0.0 , 1.0)
 ]
 
+{ #category : 'shaders' }
+PVKernelExamples >> pushedPosition: position world: world mvp: mvp [
+	"The smallest shader that reads two pushed matrices: it turns a position with the second one
+	 and places the result with the first. The frame pushes them one after the other, in the
+	 order the pragmas name them."
+
+	<gpuVertex>
+	<param: #vec3 named: #position>
+	<pushConstant: #mat4 named: #world>
+	<pushConstant: #mat4 named: #mvp>
+	<output: #vec4 named: #glPosition builtin: #position>
+	out0 := mvp * (world * (position x , position y , position z , 1.0))
+]
+
 { #category : 'kernels' }
 PVKernelExamples >> relu: x [
 	<gpu>

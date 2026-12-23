@@ -300,15 +300,15 @@ PVCompilerArchitectureTest >> testEveryEntryPointOfTheCompilerPackageNamesAClass
 { #category : 'tests' }
 PVCompilerArchitectureTest >> testEveryExampleTheReadingRunsCanRun [
 	"An example is the only way this library reaches a live object, so one that raises is a hole
-	 in the reading rather than a detail of the examples package. Eight examples are run and
-	 eight objects come back, which is what makes the sample half of every other gate real."
+	 in the reading rather than a detail of the examples package. Ten examples are run and
+	 ten objects come back, which is what makes the sample half of every other gate real."
 
 	| checker |
 	checker := self checker.
 	self
 		assert: (checker brokenExamples collect: [ :each | each explanation ]) asArray
 		equals: #( ).
-	self assert: checker sampleInstances size equals: 9
+	self assert: checker sampleInstances size equals: 10
 ]
 
 { #category : 'tests' }
@@ -535,7 +535,7 @@ PVCompilerArchitectureTest >> testTheSampleInstancesOfTheCompilerPackageHoldWhat
 	 is no violation; a structural holding that is nil, empty or holds the wrong kind of object
 	 is one.
 
-	 The samples are named, and seven of the eight have declarations to check, so neither an
+	 The samples are named, and nine of the ten have declarations to check, so neither an
 	 empty example class nor a package of undeclared classes can pass this gate in silence."
 
 	| checker declaring |
@@ -546,10 +546,10 @@ PVCompilerArchitectureTest >> testTheSampleInstancesOfTheCompilerPackageHoldWhat
 		equals: #( 'PVBlockSimulation' 'PVKernelCompiler' 'PVKernelCompiler'
 			   'PVNestedLoopNode' 'PVSelectionNode'
 			   'PVSelectorMapping' 'PVSelectorTable' 'PVStructuredCFGRecognizer'
-			   'PVTypeInferencer' ).
+			   'PVTypeAnnotation' 'PVTypeInferencer' ).
 	declaring := checker sampleInstances select: [ :each |
 		             (ArchDocRelation declaredBy: each class) isNotEmpty ].
-	self assert: declaring size equals: 8.
+	self assert: declaring size equals: 9.
 	self
 		assert: (checker sampleInstanceViolations collect: [ :each | each explanation ]) asArray
 		equals: #( )

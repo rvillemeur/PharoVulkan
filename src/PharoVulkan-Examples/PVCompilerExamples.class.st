@@ -12,6 +12,16 @@ Class {
 }
 
 { #category : 'examples' }
+PVCompilerExamples class >> annotationOfTwoPushedMatrices [
+	"One click: what the compiler reads from the pragmas of a vertex shader that pushes two
+	 matrices. Open the Pushed block tab to see the byte each one starts at, which is where the
+	 host writes it."
+
+	<sampleInstance>
+	^ PVTypeAnnotation fromMethod: PVKernelExamples >> #pushedPosition:world:mvp:
+]
+
+{ #category : 'examples' }
 PVCompilerExamples class >> compilerOfTheClampKernel [
 	"One click: the compiler that turned the clamp kernel into SPIR-V, every stage of its decode
 	 already run. Open the Pipeline tab to read the stages in order, the target that emitted and

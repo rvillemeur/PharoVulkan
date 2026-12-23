@@ -133,6 +133,25 @@ PVTypeAnnotation >> combinedImageSamplerFrom: aPragma [
 		  binding: (shaderClass perform: (aPragma argumentAt: 4))
 ]
 
+{ #category : 'inspecting' }
+PVTypeAnnotation >> inspectorPushedBlock: aBuilder [
+	"What the host has to push for this kernel, and where each value goes."
+
+	<inspectorPresentationOrder: 10 title: 'Pushed block'>
+	^ PVFactRow
+		  tableOf: self pushedBlockRows
+		  nameColumn: 'Parameter'
+		  valueColumn: 'Type and place'
+		  in: aBuilder
+]
+
+{ #category : 'inspecting' }
+PVTypeAnnotation >> inspectorPushedBlockContext: aContext [
+	"Most kernels push nothing, and an empty tab would only raise a question."
+
+	aContext active: self pushedParams isNotEmpty
+]
+
 { #category : 'testing' }
 PVTypeAnnotation >> isFragment [ ^ shaderKind = #fragment
 ]
@@ -196,6 +215,33 @@ PVTypeAnnotation >> params [
 { #category : 'accessing' }
 PVTypeAnnotation >> params: aCollection [
 	params := aCollection
+]
+
+{ #category : 'push constants' }
+PVTypeAnnotation >> pushConstantOffsetOf: aParam [
+	"The byte of the push-constant block a pushed parameter starts at: what the ones before it
+	 take. The host writes there and the Offset decoration says so."
+
+	^ (self pushedParams copyUpTo: aParam) inject: 0 into: [ :sum :each |
+		  sum + (PVSPIRVEmitter matrixByteCountOf: each type) ]
+]
+
+{ #category : 'inspecting' }
+PVTypeAnnotation >> pushedBlockRows [
+	"One row per pushed parameter: its name, its type and the byte it starts at."
+
+	^ self pushedParams collect: [ :each |
+		  PVFactRow
+			  name: each name
+			  value: each type , ' at byte ' , (self pushConstantOffsetOf: each) printString ]
+]
+
+{ #category : 'push constants' }
+PVTypeAnnotation >> pushedParams [
+	"The parameters the frame pushes, in declaration order, which is the order of the members of
+	 the one push-constant block."
+
+	^ params select: [ :each | each isPushConstant ]
 ]
 
 { #category : 'accessing' }

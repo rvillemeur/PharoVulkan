@@ -1681,6 +1681,19 @@ PVCompilerTest >> testTheKernelSendGateSeesASelectorNoClassImplements [
 		hasSameElements: { hole }
 ]
 
+{ #category : 'tests - push constants' }
+PVCompilerTest >> testTheModuleOfTwoPushedMatricesIsValidSpirv [
+	"Two members that overlap, or a member whose layout is not stated, are refused by the tool
+	 and by nothing else. Skip where the tool is absent rather than report the compiler broken."
+
+	| validator |
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	validator := PVSpirvValidator on:
+		             (PVKernelCompiler compileMethod:
+			              PVKernelExamples >> #pushedPosition:world:mvp:).
+	self assert: validator isValid description: validator validationReport
+]
+
 { #category : 'tests' }
 PVCompilerTest >> testTheOrderTabIsOfferedOnlyOnACompilerThatHoldsAMethod [
 	"A compiler holding no method has nothing to record, and recording one would raise rather
@@ -1823,6 +1836,23 @@ PVCompilerTest >> testThePushConstantPragmaIsReadAsAParameterOfItsOwnKind [
 ]
 
 { #category : 'tests - push constants' }
+PVCompilerTest >> testThePushedBlockOfAnAnnotationSaysWhereEachMatrixStarts [
+	"The Pushed block tab is what a host reads to know where to write: every pushed parameter in
+	 order, with the byte it starts at. A kernel that pushes nothing has no row to show."
+
+	| rowsOf |
+	rowsOf := [ :selector |
+	          (PVTypeAnnotation fromMethod: PVKernelExamples >> selector) pushedBlockRows collect: [
+			          :row | row name -> row value ] ].
+	self
+		assert: (rowsOf value: #pushedPosition:world:mvp:) asArray
+		equals: {
+				('world' -> 'mat4 at byte 0').
+				('mvp' -> 'mat4 at byte 64') }.
+	self assert: (rowsOf value: #accumulateUpTo:) isEmpty
+]
+
+{ #category : 'tests - push constants' }
 PVCompilerTest >> testThePushedMatrixModuleIsValidSpirv [
 	"Counting the decorations says what the emitter wrote; only the tool says the module is
 	 legal, and a push-constant block is exactly where a missing layout decoration is refused.
@@ -1924,6 +1954,43 @@ PVCompilerTest >> testTiledHalfMatmulModuleIsValidSpirv [
 		             (PVKernelCompiler compileMethod:
 			              (PVKernelExamples tiledMatmulFor: #f16)).
 	self assert: validator isValid description: validator validationOutput
+]
+
+{ #category : 'tests - push constants' }
+PVCompilerTest >> testTwoPushedMatricesBecomeTwoMembersOfOneBlock [
+	"A pipeline layout has one push-constant block to a stage, so a second pushed matrix is a
+	 second member of it, sixty-four bytes in, and each matrix is read from its own member."
+
+	| bytes pushVariables memberDecorations chains memberIds |
+	bytes := PVKernelCompiler compileMethod:
+		         PVKernelExamples >> #pushedPosition:world:mvp:.
+	pushVariables := (self operandsOf: SpvOpcode opVariable in: bytes) select: [ :each |
+		                 each third = SpvStorageClass pushConstant ].
+	self assert: pushVariables size equals: 1.
+	self
+		assert: ((self operandsOf: SpvOpcode opDecorate in: bytes) select: [ :each |
+				 each second = SpvDecoration block ]) size
+		equals: 1.
+	memberDecorations := (self operandsOf: SpvOpcode opMemberDecorate in: bytes) collect: [
+		                     :each | each second -> (each allButFirst: 2) ].
+	self
+		assert: memberDecorations asArray
+		equals: {
+				(0 -> { SpvDecoration offset. 0 }).
+				(0 -> { SpvDecoration colMajor }).
+				(0 -> { SpvDecoration matrixStride. 16 }).
+				(1 -> { SpvDecoration offset. 64 }).
+				(1 -> { SpvDecoration colMajor }).
+				(1 -> { SpvDecoration matrixStride. 16 }) }.
+	chains := (self operandsOf: SpvOpcode opAccessChain in: bytes) select: [ :each |
+		          each third = pushVariables first second ].
+	memberIds := chains collect: [ :each | each fourth ].
+	self assert: memberIds size equals: 2.
+	self assert: memberIds asSet size equals: 2.
+	self
+		assert: ((self operandsOf: SpvOpcode opEntryPoint in: bytes) first occurrencesOf:
+				 pushVariables first second)
+		equals: 1
 ]
 
 { #category : 'tests' }
