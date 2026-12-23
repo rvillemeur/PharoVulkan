@@ -338,6 +338,7 @@ PVWindowScene >> renderFrame [
 	| imageIndex extent |
 	inFlightFence waitTimeout: Vk noTimeout.
 	inFlightFence reset.
+	self writeFrameData.
 	imageIndex := swapchain
 		              acquireNextImage: imageAvailable handle
 		              fence: ExternalAddress null.

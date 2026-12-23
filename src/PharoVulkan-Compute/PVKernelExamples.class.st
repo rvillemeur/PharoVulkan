@@ -452,6 +452,33 @@ PVKernelExamples >> normalizeV: v [
 ]
 
 { #category : 'shaders' }
+PVKernelExamples >> placedLitFVertex: position normal: normal colour: colour place: place heading: heading viewProjection: viewProjection [
+	"The vertex half of the circle of letters. The heading is the cosine and the sine of the
+	 letter's own turn about y, because a shader here has neither function; it turns the position
+	 and the normal, the place then moves the position, and the camera's matrix puts it on the
+	 screen. The place and the heading belong to the letter, the rest to the vertex."
+
+	<gpuVertex>
+	<param: #vec3 named: #position>
+	<param: #vec3 named: #normal>
+	<param: #vec3 named: #colour>
+	<param: #vec3 named: #place>
+	<param: #vec2 named: #heading>
+	<uniform: #mat4 named: #viewProjection set: #cameraSet binding: #cameraBinding>
+	<output: #vec4 named: #glPosition builtin: #position>
+	<output: #vec3 named: #turnedNormal location: 0>
+	<output: #vec3 named: #faceColour location: 1>
+	| cosine sine x z |
+	cosine := heading x.
+	sine := heading y.
+	x := cosine * position x + (sine * position z) + place x.
+	z := cosine * position z - (sine * position x) + place z.
+	out0 := viewProjection * (x , (position y + place y) , z , 1.0).
+	out1 := cosine * normal x + (sine * normal z) , normal y , (cosine * normal z - (sine * normal x)).
+	out2 := colour
+]
+
+{ #category : 'shaders' }
 PVKernelExamples >> pushedPosition: position mvp: mvp [
 	"The smallest shader that reads a pushed matrix: it places a two-dimensional position
 	 through the matrix the frame pushed, which is what the letter F shaders then do with a

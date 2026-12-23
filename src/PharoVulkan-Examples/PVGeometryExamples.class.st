@@ -100,6 +100,15 @@ PVGeometryExamples class >> perspectiveOfASixthOfATurn [
 		  far: 1000.0
 ]
 
+{ #category : 'examples' }
+PVGeometryExamples class >> placementOfTheSecondLetterOfTheCircle [
+	"One click: the letter next to the one before the camera, a fifth of a turn round the circle,
+	 facing away from its middle."
+
+	<sampleInstance>
+	^ (PVLetterCircleDrawing new placementsAtTurn: 0) second
+]
+
 { #category : 'textured F' }
 PVGeometryExamples class >> projectedLetterFTurnedASixth [
 	"One click: the letter F as the textured gate's render sees it, a sixth of a turn round at

@@ -1,5 +1,5 @@
 "
-Stands in for a VkCommandBuffer where a test asks what was recorded, with no command buffer behind it: draw: and pushConstants:layout: for what a PVDrawing records, recordImageBarrier: and recordBlitWithin:region:filter: for the mip chain of a VkImage. Each adds its selector and the arguments that matter to recorded, in order, reading a structure at once because its owner frees it after the call; nothing else is recorded.
+Stands in for a VkCommandBuffer where a test asks what was recorded, with no command buffer behind it: draw:, draw:instances: and pushConstants:layout: for what a PVDrawing records, recordImageBarrier: and recordBlitWithin:region:filter: for the mip chain of a VkImage. Each adds its selector and the arguments that matter to recorded, in order, reading a structure at once because its owner frees it after the call; nothing else is recorded.
 "
 Class {
 	#name : 'PVRecordingCommandBufferStub',
@@ -15,6 +15,11 @@ Class {
 { #category : 'recording' }
 PVRecordingCommandBufferStub >> draw: aCount [
 	recorded add: #draw: -> aCount
+]
+
+{ #category : 'recording' }
+PVRecordingCommandBufferStub >> draw: aCount instances: anInstanceCount [
+	recorded add: #draw:instances: -> { aCount. anInstanceCount }
 ]
 
 { #category : 'initialization' }

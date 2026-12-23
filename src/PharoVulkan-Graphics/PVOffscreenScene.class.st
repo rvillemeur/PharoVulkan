@@ -147,6 +147,7 @@ PVOffscreenScene >> renderOnce [
 	 included; if the two drift apart the pixel tests stop saying anything about the window
 	 path, which is the only reason they are worth asserting."
 
+	self writeFrameData.
 	target
 		renderWith: [ :c |
 			c bindGraphicsPipeline: pipeline.

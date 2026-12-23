@@ -1104,6 +1104,27 @@ PVGraphicsTest >> testAPixelUnderAPerspectiveDividesByTheFourthCoordinate [
 		equals: face corners
 ]
 
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testAPlacementTurnsALetterAboutItsMiddleAndPutsTheMiddleInItsPlace [
+	"The middle of the letter lands on the place whatever the turn, and the front, which looks
+	 along negative z, looks where the turn sends it."
+
+	| placement middle ahead |
+	placement := PVLetterPlacement at: #( 10.0 20.0 30.0 ) turn: Float halfPi.
+	middle := placement matrix
+		          transformX: PVLetterF new extent x / 2.0
+		          y: PVLetterF new extent y / 2.0
+		          z: PVLetterF thickness / 2.0.
+	#( 10.0 20.0 30.0 ) with: (middle first: 3) do: [ :expected :found |
+		self assert: (expected closeTo: found precision: 1.0e-6) ].
+	ahead := placement matrix
+		         transformX: PVLetterF new extent x / 2.0
+		         y: PVLetterF new extent y / 2.0
+		         z: PVLetterF thickness / 2.0 - 1.0.
+	#( 9.0 20.0 30.0 ) with: (ahead first: 3) do: [ :expected :found |
+		self assert: (expected closeTo: found precision: 1.0e-6) ]
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testAProductAppliesItsRightHandFirst [
 	"The order is the one the shader reads: in a * b, b maps the point first. A quarter turn
@@ -1151,6 +1172,26 @@ PVGraphicsTest >> testASceneNamesTheShaderPairItsPipelineIsBuiltFrom [
 		should: [ PVVertexScene shaders ]
 		raise: Error
 		description: 'The shared scene draws nothing of its own.'
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testASceneWritesItsFrameDataBeforeItRecordsOnThisMachine [
+	"The hook runs once for each render and before the draw is recorded; a scene with nothing to
+	 write inherits one that does nothing."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self
+		rendered: PVFrameDataSceneStub
+		on: context
+		testingDepth: true
+		do: [ :scene |
+			| before |
+			before := scene steps size.
+			scene renderOnce.
+			self assert: (scene steps allButFirst: before) asArray equals: #( #write #record ) ] ]
+		ensure: [ context destroy ]
 ]
 
 { #category : 'tests - matrix' }
@@ -2556,6 +2597,64 @@ PVGraphicsTest >> testTheCheckerTextureIsEightSquaresOfThirtyTwoTexelsASide [
 	self assert: PVCheckerTexture new bytes size equals: 256 * 256 * 4
 ]
 
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheCircleDescriptorsHoldTheCameraAndThePlacementsOnThisMachine [
+	"The instance buffer beside the uniform one, holding the five floats of each letter as they
+	 were last written, and both let go of at the end."
+
+	| context drawing descriptors placements floats |
+	context := VkContext offscreenGraphicsContext.
+	drawing := PVLetterCircleDrawing new.
+	[
+	descriptors := drawing descriptorsOn: context.
+	[
+	placements := drawing placementsAtTurn: 0.
+	descriptors writePlacements: placements.
+	floats := descriptors placementBuffer copyToByteArray.
+	self assert: floats size equals: 5 * 5 * 4.
+	placements withIndexDo: [ :each :index |
+		each floats withIndexDo: [ :float :position |
+			self
+				assert: (floats
+						 unsignedLongAt: ((index - 1) * 5 + position - 1) * 4 + 1
+						 bigEndian: false)
+				equals: float asIEEE32BitWord ] ].
+	self assert: descriptors setLayouts size equals: 1 ] ensure: [ descriptors destroy ].
+	self assert: (descriptors lifecycleReport allSatisfy: [ :each |
+			 each value = PVVertexScene releasedLabel ]) ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheCircleIsDrawnOnceForEveryLetterAndPushesNothing [
+	| recorder drawing |
+	recorder := PVRecordingCommandBufferStub new.
+	drawing := PVLetterCircleDrawing new.
+	drawing recordDrawInto: recorder layout: nil turn: 0.3.
+	self
+		assert: recorder recorded
+		equals: { (#draw:instances: -> { PVLetterF new vertexCount. 5 }) }.
+	self assert: drawing vertexBytes equals: PVLitFDrawing new vertexBytes
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheCircleStandsFiveLettersAtEvenStepsEachFacingOutwards [
+	| placements |
+	placements := PVLetterCircleDrawing new placementsAtTurn: 0.
+	self assert: placements size equals: 5.
+	placements withIndexDo: [ :each :index |
+		| angle outwards |
+		angle := index - 1 * Float twoPi / 5.
+		self assert: (each turn closeTo: angle precision: 1.0e-9).
+		outwards := (PVMat4 rotationY: angle) transformX: 0 y: 0 z: -1.
+		each place with: (outwards first: 3) do: [ :coordinate :direction |
+			self assert: (coordinate
+					 closeTo: direction * PVLetterCircleDrawing circleRadius
+					 precision: 1.0e-6) ] ].
+	self
+		assert: ((PVLetterCircleDrawing new placementsAtTurn: 1.0) collect: [ :each | each floats ])
+		equals: (placements collect: [ :each | each floats ])
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testTheColouredFComparisonViewShowsAPassForEveryRuleAndChangesNoPixel [
 	"The offscreen F's own view, built through the presenter builder as the inspector builds
@@ -2699,6 +2798,32 @@ PVGraphicsTest >> testTheFacesOfTheSolidFAreToldApartAtAGlance [
 			assert: ((1 to: 3) anySatisfy: [ :channel |
 					 ((pair first at: channel) - (pair second at: channel)) abs >= 40 ])
 			description: pair printString , ' look alike' ]
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheFloatsOfAPlacementSayWhatItsMatrixDoes [
+	"The vertex half has only the five floats: it turns a corner with the cosine and the sine and
+	 adds the place. That sum, done here as the kernel does it, lands where the matrix sends the
+	 corner."
+
+	| placement floats cosine sine |
+	placement := PVLetterPlacement at: #( -40.0 5.0 120.0 ) turn: 0.7.
+	floats := placement floats.
+	self assert: floats size equals: PVPlacedLitFShaders instanceComponents sum.
+	cosine := floats at: 4.
+	sine := floats at: 5.
+	PVLetterF new faces do: [ :face |
+		face corners do: [ :corner |
+			| expected x z |
+			expected := placement matrix
+				            transformX: corner first
+				            y: corner second
+				            z: corner third.
+			x := cosine * corner first + (sine * corner third) + floats first.
+			z := cosine * corner third - (sine * corner first) + floats third.
+			self assert: (x closeTo: expected first precision: 1.0e-6).
+			self assert: (corner second + floats second closeTo: expected second precision: 1.0e-6).
+			self assert: (z closeTo: expected third precision: 1.0e-6) ] ]
 ]
 
 { #category : 'tests - lit F' }
@@ -3347,6 +3472,30 @@ PVGraphicsTest >> testThePixelRuleViewNamesWhereItLooksAndWhereItsPredicateWasWr
 	self assert: (rows includes:
 			 'written in'
 			 -> '#testThePixelRuleViewNamesWhereItLooksAndWhereItsPredicateWasWritten')
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testThePlacedPairReadsFiveAttributesAndOneUniformMatrixAndNothingPushed [
+	"Read from the words of the module: a position, a normal and a colour of a vertex, a place and
+	 a heading of an instance, and the camera's matrix in a uniform buffer. The fragment half is
+	 the lit F's own."
+
+	| vertex |
+	vertex := PVSpirvValidator on: PVPlacedLitFShaders vertexShaderBytes.
+	self assert: PVPlacedLitFShaders instanceComponents equals: #( 3 2 ).
+	self
+		assert: (vertex variableCountInStorageClass: SpvStorageClass input)
+		equals: 5.
+	self
+		assert: (vertex variableCountInStorageClass: SpvStorageClass uniform)
+		equals: 1.
+	self
+		assert: (vertex variableCountInStorageClass: SpvStorageClass pushConstant)
+		equals: 0.
+	self assert: PVPlacedLitFShaders pushConstantByteCount equals: 0.
+	self
+		assert: PVPlacedLitFShaders fragmentShaderBytes
+		equals: PVLitFShaders fragmentShaderBytes
 ]
 
 { #category : 'tests - scenes' }

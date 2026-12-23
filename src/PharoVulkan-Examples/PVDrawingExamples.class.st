@@ -37,6 +37,15 @@ PVDrawingExamples class >> descriptorsOfTheColouredF [
 ]
 
 { #category : 'examples' }
+PVDrawingExamples class >> letterCircle [
+	"One click: five lit letters on a circle, drawn with one instanced draw. The Circle tab says
+	 where each stands and how it is turned. Pure object memory."
+
+	<sampleInstance>
+	^ PVLetterCircleDrawing new
+]
+
+{ #category : 'examples' }
 PVDrawingExamples class >> litF [
 	"One click: the solid letter F under one directional light, which pushes two matrices and
 	 reads nine floats a vertex. The Light tab shows how bright its front is at each turn. Pure

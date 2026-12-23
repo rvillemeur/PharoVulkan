@@ -412,3 +412,10 @@ PVVertexScene >> waitForIdleGpu [
 	(ctx device notNil and: [ ctx computeQueue notNil ]) ifFalse: [ ^ self ].
 	ctx computeQueue waitIdle
 ]
+
+{ #category : 'rendering' }
+PVVertexScene >> writeFrameData [
+	"Hook for a scene whose shaders read buffers the host rewrites each frame. It runs before the
+	 frame is recorded and once the frame before is done, so the device never reads a buffer half
+	 written. Most scenes push what moves, and write nothing."
+]
