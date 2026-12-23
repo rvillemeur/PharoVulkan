@@ -40,6 +40,37 @@ VkXmlParser >> addRequiredEnumsOf: block extensionNumber: number [
 ]
 
 { #category : 'parsing' }
+VkXmlParser >> apiConstantNamed: aName [
+	"The value of a constant of the registry's own block, which array lengths are written with."
+
+	^ (enums at: 'API Constants' ifPresent: [ :constants | constants values at: aName ifAbsent: [ nil ] ] ifAbsent: [ nil ])
+		  ifNil: [ self error: 'vk.xml: no constant gives the array length ' , aName ]
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> arrayLengthOf: node [
+	"The number of elements of a fixed array, or nil. A length is a number in the text or an
+	 <enum> child naming a constant; the dimensions are multiplied, since C lays them out in one
+	 run."
+
+	| lengths |
+	lengths := ((node text asString substrings: '[]') select: [ :each | each isAllDigits ])
+		           collect: [ :each | each asInteger ].
+	lengths := lengths , ((node childrenNamed: 'enum') collect: [ :each |
+			            self apiConstantNamed: each text asString trimBoth ]).
+	^ lengths ifNotEmpty: [ lengths inject: 1 into: [ :product :each | product * each ] ] ifEmpty: [ nil ]
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> bitWidthOf: node [
+	"The width C writes after a colon, or nil when the member is no bitfield."
+
+	| text |
+	text := node text asString.
+	^ (text includes: $:) ifTrue: [ (text copyAfter: $:) trimBoth asInteger ]
+]
+
+{ #category : 'parsing' }
 VkXmlParser >> commandFrom: cmdEl [
 	"The command a <command> element declares, or nil when it declares none: an alias carries
 	 no <proto>."
@@ -49,7 +80,7 @@ VkXmlParser >> commandFrom: cmdEl [
 	(cmdEl firstChildNamed: 'proto') ifNotNil: [ :proto |
 		desc returnType: (self textOfChildNamed: 'type' in: proto).
 		desc name: (self textOfChildNamed: 'name' in: proto).
-		desc params: (self parseParamsFrom: cmdEl) ].
+		desc params: (self declarationsNamed: 'param' in: cmdEl) ].
 	^ desc name ifNotNil: [ desc ]
 ]
 
@@ -65,6 +96,27 @@ VkXmlParser >> complementOf: text [
 	literal := text copyFrom: 3 to: text size - 1.
 	width := (literal endsWith: 'ULL') ifTrue: [ 64 ] ifFalse: [ 32 ].
 	^ (1 bitShift: width) - 1 - (literal select: [ :each | each isDigit ]) asInteger
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> declarationFrom: node [
+	| desc |
+	desc := VkMemberDescriptor new.
+	desc name: (self textOfChildNamed: 'name' in: node).
+	desc type: (self textOfChildNamed: 'type' in: node).
+	desc isPointer: (node text asString includesSubstring: '*').
+	desc arrayLength: (self arrayLengthOf: node).
+	desc bitWidth: (self bitWidthOf: node).
+	desc requiredValue: (node at: 'values').
+	^ desc
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> declarationsNamed: aTag in: element [
+	"The members of a <type> or the parameters of a <command>: vk.xml writes both alike."
+
+	^ ((element childrenNamed: aTag) select: [ :node | self isForVulkan: node ]) collect: [ :node |
+		  self declarationFrom: node ]
 ]
 
 { #category : 'parsing' }
@@ -165,43 +217,17 @@ VkXmlParser >> parseEnums [
 
 { #category : 'parsing' }
 VkXmlParser >> parseFile: aFilePath [
-    "Parse vk.xml at aFilePath. Populates types, commands, and enums dictionaries."
-    xml := PVXmlParser parseFile: aFilePath.
-    types    := Dictionary new.
-    commands := Dictionary new.
-    enums    := Dictionary new.
-    aliases  := OrderedCollection new.
-    self parseTypes.
-    self parseCommands.
-    self parseEnums
-]
+	"Parse vk.xml at aFilePath. Populates types, commands, and enums dictionaries. The enums come
+	 first, because the length of an array member may be one of their constants."
 
-{ #category : 'parsing' }
-VkXmlParser >> parseMembersFrom: typeEl [
-	| members |
-	members := OrderedCollection new.
-	((typeEl childrenNamed: 'member') select: [ :node | self isForVulkan: node ]) do: [ :node |
-		| desc |
-		desc := VkMemberDescriptor new.
-		desc name: (self textOfChildNamed: 'name' in: node).
-		desc type: (self textOfChildNamed: 'type' in: node).
-		desc isPointer: (node text asString includesSubstring: '*').
-		members add: desc ].
-	^ members
-]
-
-{ #category : 'parsing' }
-VkXmlParser >> parseParamsFrom: cmdEl [
-	| params |
-	params := OrderedCollection new.
-	((cmdEl childrenNamed: 'param') select: [ :node | self isForVulkan: node ]) do: [ :node |
-		| desc |
-		desc := VkMemberDescriptor new.
-		desc name: (self textOfChildNamed: 'name' in: node).
-		desc type: (self textOfChildNamed: 'type' in: node).
-		desc isPointer: (node text asString includesSubstring: '*').
-		params add: desc ].
-	^ params
+	xml := PVXmlParser parseFile: aFilePath.
+	types := Dictionary new.
+	commands := Dictionary new.
+	enums := Dictionary new.
+	aliases := OrderedCollection new.
+	self parseEnums.
+	self parseTypes.
+	self parseCommands
 ]
 
 { #category : 'parsing' }
@@ -230,7 +256,8 @@ VkXmlParser >> parseTypes [
 				desc category: ((node at: 'category') ifNil: [ #basetype ] ifNotNil: [ :category | category asSymbol ]).
 				desc requires: (node at: 'requires').
 				desc alias: (node at: 'alias').
-				desc members: (self parseMembersFrom: node).
+				desc baseType: (self textOfChildNamed: 'type' in: node).
+				desc members: (self declarationsNamed: 'member' in: node).
 				types at: name put: desc ] ] ]
 ]
 

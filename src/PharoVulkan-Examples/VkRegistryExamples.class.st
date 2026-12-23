@@ -12,6 +12,13 @@ Class {
 }
 
 { #category : 'generator' }
+VkRegistryExamples class >> arrayMemberRegistry [
+	"The registry structureWithArrayMembers reads."
+
+	^ '<registry><types><type category="struct" name="VkSampleProperties"><member values="VK_STRUCTURE_TYPE_SAMPLE_PROPERTIES"><type>VkStructureType</type> <name>sType</name></member><member><type>void</type>* <name>pNext</name></member><member><type>char</type> <name>deviceName</name>[<enum>VK_MAX_PHYSICAL_DEVICE_NAME_SIZE</enum>]</member><member><type>float</type> <name>blendConstants</name>[4]</member></type></types><enums name="API Constants"><enum value="256" name="VK_MAX_PHYSICAL_DEVICE_NAME_SIZE"/></enums></registry>'
+]
+
+{ #category : 'generator' }
 VkRegistryExamples class >> imageLayoutFromThreeBlocks [
 	"One click: VkImageLayout as the parser reads it from a small registry — UNDEFINED from its
 	 own block, DEPTH_ATTACHMENT_OPTIMAL from Vulkan 1.2 in the range of the extension it was
@@ -25,6 +32,20 @@ VkRegistryExamples class >> imageLayoutFromThreeBlocks [
 	parser := VkXmlParser new.
 	parser parseFile: file.
 	^ parser enums at: 'VkImageLayout'
+]
+
+{ #category : 'generator' }
+VkRegistryExamples class >> structureWithArrayMembers [
+	"One click: a structure as the parser reads it, with the value its sType must hold, a fixed
+	 array sized by a number and another sized by a constant of the registry."
+
+	<sampleInstance>
+	| file parser |
+	file := FileSystem memory root / 'vk.xml'.
+	file writeStreamDo: [ :stream | stream nextPutAll: self arrayMemberRegistry ].
+	parser := VkXmlParser new.
+	parser parseFile: file.
+	^ parser types at: 'VkSampleProperties'
 ]
 
 { #category : 'generator' }

@@ -131,6 +131,19 @@ VkBindingsTest >> testASamplerCreateInfoKnowsItsTypeAndTakesItsFilters [
 	self assert: info maxLod equals: 8.0 ] ensure: [ info getHandle free ]
 ]
 
+{ #category : 'tests - generator' }
+VkBindingsTest >> testATypeDescriptorShowsItsMembersAsCDeclaresThem [
+	"The inspector rows of a structure: each member with the star, the length or the width that
+	 decides how many bytes it takes."
+
+	| type |
+	type := (self parserOfRegistry: '<registry><types><type category="struct" name="VkSample"><member>const <type>void</type>* <name>pNext</name></member><member><type>float</type> <name>blendConstants</name>[4]</member><member><type>uint32_t</type> <name>mask</name>:8</member></type></types></registry>')
+		        types at: 'VkSample'.
+	self
+		assert: (type memberRows collect: [ :each | { each name. each value } ])
+		equals: #( #( 'pNext' 'void*' ) #( 'blendConstants' 'float[4]' ) #( 'mask' 'uint32_t:8' ) )
+]
+
 { #category : 'tests - structures' }
 VkBindingsTest >> testAccessAndStageFlagsNameTheirOwnBits [
 	"The barrier's view shows four masks, so the two classes that hold the bits are the classes
@@ -5867,6 +5880,36 @@ VkBindingsTest >> testTheParserReadsABitmaskBitAsItsValue [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsAHexadecimalValue [
+	"Thirteen values of vk.xml are written in hexadecimal, the access flags that take every bit
+	 among them."
+
+	self
+		assert: (((self parserOfRegistry: '<registry><enums name="VkSampleFlagBits" type="bitmask"><enum value="0x7FFFFFFF" name="VK_SAMPLE_ALL_BITS"/></enums></registry>')
+				  enums at: 'VkSampleFlagBits') values at: 'VK_SAMPLE_ALL_BITS')
+		equals: (1 bitShift: 31) - 1
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsTheAttributesOfATypeAndOfAnEnum [
+	"A type is named by an attribute or by a child element, and may require or alias another; an
+	 enum block says whether its values are bits, and is a plain enum when it says nothing."
+
+	| parser handle alias |
+	parser := self parserOfRegistry: '<registry><types><type category="handle" requires="VkInstance"><type>VK_DEFINE_HANDLE</type>(<name>VkDevice</name>)</type><type category="struct" name="VkOldInfo" alias="VkNewInfo"/><type name="uint32_t"/></types><enums name="VkSampleFlagBits" type="bitmask"/><enums name="API Constants"/></registry>'.
+	handle := parser types at: 'VkDevice'.
+	alias := parser types at: 'VkOldInfo'.
+	self assert: handle category equals: #handle.
+	self assert: handle requires equals: 'VkInstance'.
+	self assert: handle alias isNil.
+	self assert: alias alias equals: 'VkNewInfo'.
+	self assert: alias requires isNil.
+	self assert: (parser types at: 'uint32_t') category equals: #basetype.
+	self assert: (parser enums at: 'VkSampleFlagBits') type equals: #bitmask.
+	self assert: (parser enums at: 'API Constants') type equals: #enum
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserReadsTheCLiteralsOfTheApiConstants [
 	"The registry writes some constants as C literals: a complement of an unsigned 32-bit or
 	 64-bit zero, or a float. Each must reach the parser as the value C gives it, not as 0."
@@ -5897,6 +5940,90 @@ VkBindingsTest >> testTheParserReadsTheCommandsOfARegistry [
 ]
 
 { #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsTheLengthOfAFixedArrayMember [
+	"C writes a fixed array as a length after the name: a number, a constant of the registry, or
+	 one length per dimension. Read as a single value the member is too short, and every member
+	 after it is at the wrong offset."
+
+	| members |
+	members := ((self parserOfRegistry: '<registry><types><type category="struct" name="VkSample"><member><type>float</type> <name>blendConstants</name>[4]</member><member><type>char</type> <name>deviceName</name>[<enum>VK_MAX_PHYSICAL_DEVICE_NAME_SIZE</enum>]</member><member><type>float</type> <name>matrix</name>[3][4]</member><member><type>uint32_t</type> <name>count</name></member></type></types><enums name="API Constants"><enum value="256" name="VK_MAX_PHYSICAL_DEVICE_NAME_SIZE"/></enums></registry>')
+		            types at: 'VkSample') members.
+	self
+		assert: (members collect: [ :each | each arrayLength ]) asArray
+		equals: #( 4 256 12 nil )
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsTheStructureTypeAMemberMustHold [
+	"The registry says which VkStructureType value the sType member of a structure holds. The
+	 generator stamps it, so it has to come from the registry and not from the class name."
+
+	| members |
+	members := ((self parserOfRegistry: '<registry><types><type category="struct" name="VkSubmitInfo2"><member values="VK_STRUCTURE_TYPE_SUBMIT_INFO_2"><type>VkStructureType</type> <name>sType</name></member><member><type>uint32_t</type> <name>flags</name></member></type></types></registry>')
+		            types at: 'VkSubmitInfo2') members.
+	self
+		assert: (members collect: [ :each | each requiredValue ]) asArray
+		equals: #( 'VK_STRUCTURE_TYPE_SUBMIT_INFO_2' nil )
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsTheTypeATypedefStandsFor [
+	"A bitmask is 32 or 64 bits wide, and only its typedef says which: VkAccessFlags stands for
+	 VkFlags and VkAccessFlags2 for VkFlags64. A structure stands for no other type."
+
+	| types |
+	types := (self parserOfRegistry: '<registry><types><type category="basetype">typedef <type>uint64_t</type> <name>VkFlags64</name>;</type><type bitvalues="VkAccessFlagBits2" category="bitmask">typedef <type>VkFlags64</type> <name>VkAccessFlags2</name>;</type><type category="struct" name="VkSample"><member><type>uint32_t</type> <name>count</name></member></type></types></registry>') types.
+	self assert: (types at: 'VkFlags64') baseType equals: 'uint64_t'.
+	self assert: (types at: 'VkAccessFlags2') baseType equals: 'VkFlags64'.
+	self assert: (types at: 'VkSample') baseType isNil
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsTheTypeAndTheStarOfMembersAndParameters [
+	"A member and a parameter are read alike: the name of the type, and whether a star follows
+	 it. Without the star a pointer would take the size of the structure it points at."
+
+	| parser describe |
+	parser := self parserOfRegistry: '<registry><types><type category="struct" name="VkSample"><member>const <type>void</type>* <name>pNext</name></member><member><type>VkExtent2D</type> <name>extent</name></member></type></types><commands><command><proto><type>void</type> <name>vkSample</name></proto><param><type>VkDevice</type> <name>device</name></param><param>const <type>VkSample</type>* <name>pSample</name></param></command></commands></registry>'.
+	describe := [ :each | { each name. each type. each isPointer } ].
+	self
+		assert: ((parser types at: 'VkSample') members collect: describe) asArray
+		equals: #( #( 'pNext' 'void' true ) #( 'extent' 'VkExtent2D' false ) ).
+	self
+		assert: ((parser commands at: 'vkSample') params collect: describe) asArray
+		equals: #( #( 'device' 'VkDevice' false ) #( 'pSample' 'VkSample' true ) )
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserReadsTheWidthOfABitfieldMember [
+	"A bitfield shares its bytes with its neighbours, so a layout that takes it for a whole
+	 integer is wrong. The parser reports the width, and the generator refuses the member."
+
+	| members |
+	members := ((self parserOfRegistry: '<registry><types><type category="struct" name="VkSample"><member><type>uint32_t</type> <name>mask</name>:8</member><member><type>uint32_t</type> <name>count</name></member></type></types></registry>')
+		            types at: 'VkSample') members.
+	self assert: (members collect: [ :each | each bitWidth ]) asArray equals: #( 8 nil )
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserRefusesANameTheRegistryDoesNotDeclare [
+	"An alias of a value nobody declares, and an entry extending an enum nobody declares, are
+	 faults of the registry. Both are refused by name: skipped, the constant would be missing
+	 from the bindings with nothing to say so."
+
+	self
+		should: [ self parserOfRegistry: '<registry><enums name="VkSample" type="enum"><enum name="VK_SAMPLE_OLD" alias="VK_SAMPLE_NEW"/></enums></registry>' ]
+		raise: Error
+		whoseDescriptionIncludes: 'VK_SAMPLE_NEW'
+		description: 'the parser accepted an alias of nothing'.
+	self
+		should: [ self parserOfRegistry: '<registry><feature api="vulkan" name="VK_VERSION_1_1" number="1.1"><require><enum extends="VkMissing" value="1" name="VK_MISSING_ONE"/></require></feature></registry>' ]
+		raise: Error
+		whoseDescriptionIncludes: 'VkMissing'
+		description: 'the parser accepted a value of an enum nobody declares'
+]
+
+{ #category : 'tests - generator' }
 VkBindingsTest >> testTheParserRefusesAValueItCannotRead [
 	"A value the parser cannot read used to become 0 without a word, which a gate would then
 	 compare against and a generator would write out. It is refused, naming the entry, and so is
@@ -5907,6 +6034,18 @@ VkBindingsTest >> testTheParserRefusesAValueItCannotRead [
 			should: [ self parserOfRegistry: '<registry><enums name="VkBroken"><enum value="' , value , '" name="VK_BROKEN_SEVEN"/></enums></registry>' ]
 			raise: Error
 			withExceptionDo: [ :error | self assert: (error messageText includesSubstring: 'VK_BROKEN_SEVEN') ] ]
+]
+
+{ #category : 'tests - generator' }
+VkBindingsTest >> testTheParserRefusesAnArrayLengthNoConstantGives [
+	"A length naming a constant the registry does not declare has no value, and reading it as no
+	 array would give a member one element long."
+
+	self
+		should: [ self parserOfRegistry: '<registry><types><type category="struct" name="VkSample"><member><type>char</type> <name>text</name>[<enum>VK_UNKNOWN_SIZE</enum>]</member></type></types></registry>' ]
+		raise: Error
+		whoseDescriptionIncludes: 'VK_UNKNOWN_SIZE'
+		description: 'the parser read an array of unknown length'
 ]
 
 { #category : 'tests - generator' }

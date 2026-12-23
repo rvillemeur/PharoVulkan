@@ -1,7 +1,7 @@
 "
-Describes one Vulkan type as parsed from vk.xml.
-category is a Symbol: #struct, #union, #handle, #enum, #bitmask, #basetype, #funcpointer.
-members is an OrderedCollection of VkMemberDescriptor.
+I describe one Vulkan type as vk.xml declares it.
+
+category is a Symbol: #struct, #union, #handle, #enum, #bitmask, #basetype or #funcpointer. members is an OrderedCollection of VkMemberDescriptor. baseType is the name of the type a typedef stands for, VkFlags64 for VkAccessFlags2, or nil.
 "
 Class {
 	#name : 'VkTypeDescriptor',
@@ -11,7 +11,8 @@ Class {
 		'category',
 		'members',
 		'requires',
-		'alias'
+		'alias',
+		'baseType'
 	],
 	#category : 'PharoVulkan-Generator-Vulkan',
 	#package : 'PharoVulkan-Generator',
@@ -29,6 +30,16 @@ VkTypeDescriptor >> alias: aValue [
 ]
 
 { #category : 'accessing' }
+VkTypeDescriptor >> baseType [
+	^ baseType
+]
+
+{ #category : 'accessing' }
+VkTypeDescriptor >> baseType: aValue [
+	baseType := aValue
+]
+
+{ #category : 'accessing' }
 VkTypeDescriptor >> category [
     ^ category
 ]
@@ -36,6 +47,23 @@ VkTypeDescriptor >> category [
 { #category : 'accessing' }
 VkTypeDescriptor >> category: aValue [
     category := aValue
+]
+
+{ #category : 'inspecting' }
+VkTypeDescriptor >> inspectorMembers: aBuilder [
+	"The members of the structure, in the order C lays them out, each with its declaration."
+
+	<inspectorPresentationOrder: 30 title: 'Members'>
+	^ PVFactRow
+		  tableOf: self memberRows
+		  nameColumn: 'Member'
+		  valueColumn: 'Declaration'
+		  in: aBuilder
+]
+
+{ #category : 'inspecting' }
+VkTypeDescriptor >> memberRows [
+	^ members asArray collect: [ :each | PVFactRow name: each name value: each declaration ]
 ]
 
 { #category : 'accessing' }
