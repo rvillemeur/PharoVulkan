@@ -181,10 +181,8 @@ PVOffscreenColouredFScene >> pixelRules [
 					 satisfiedBy: [ :pixel |
 					 self class isPixel: pixel theColour: colour ]) ].
 	self notchProbePositions do: [ :probe |
-		rules add: (PVPixelRule
-				 at: (self pixelCoordinateOfWorldPosition: probe)
-				 saying: 'cleared'
-				 satisfiedBy: [ :pixel | self class isCleared: pixel ]) ].
+		rules add:
+			(self clearedRuleAt: (self pixelCoordinateOfWorldPosition: probe)) ].
 	rules add: (PVPixelRule
 			 at: (self pixelCoordinateOfWorldPosition: self overlapFrontPosition)
 			 saying: 'the near face of the column, not the far one'

@@ -52,6 +52,16 @@ PVOffscreenScene class >> unownedSlotNames [
 	^ super unownedSlotNames , #( #target #testsDepth )
 ]
 
+{ #category : 'private' }
+PVOffscreenScene >> clearedRuleAt: aPixel [
+	"The rule of a pixel nothing is drawn on: it shows the clear colour."
+
+	^ PVPixelRule
+		  at: aPixel
+		  saying: 'cleared'
+		  satisfiedBy: [ :pixel | self class isCleared: pixel ]
+]
+
 { #category : 'initialization' }
 PVOffscreenScene >> depthFormatOn: aVkContext [
 	"The format of the depth attachment, asked of the device so an unsupported one is never

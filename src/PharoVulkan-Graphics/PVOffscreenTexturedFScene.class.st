@@ -110,11 +110,7 @@ PVOffscreenTexturedFScene >> ruleAt: aPixel seeing: aHit on: aTexture [
 	 the colour of its square."
 
 	| colour |
-	aHit ifNil: [
-		^ PVPixelRule
-			  at: aPixel
-			  saying: 'cleared'
-			  satisfiedBy: [ :pixel | self class isCleared: pixel ] ].
+	aHit ifNil: [ ^ self clearedRuleAt: aPixel ].
 	(self isWellInsideItsSquare: aHit textureCoordinates) ifFalse: [ ^ nil ].
 	colour := aTexture colourAtUV: aHit textureCoordinates.
 	^ PVPixelRule

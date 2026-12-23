@@ -189,10 +189,7 @@ PVOffscreenTriangleScene >> pixelRules [
 	| rules |
 	rules := OrderedCollection new.
 	self cornerCoordinates do: [ :corner |
-		rules add: (PVPixelRule
-				 at: corner
-				 saying: 'cleared'
-				 satisfiedBy: [ :pixel | self class isCleared: pixel ]) ].
+		rules add: (self clearedRuleAt: corner) ].
 	rules add: (PVPixelRule
 			 at: (self pixelCoordinateOfPosition: self centroidPosition)
 			 saying: 'all three vertex colours, none dominant'

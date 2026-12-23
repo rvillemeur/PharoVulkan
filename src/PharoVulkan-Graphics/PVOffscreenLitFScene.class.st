@@ -53,14 +53,6 @@ PVOffscreenLitFScene class >> unownedSlotNames [
 	^ super unownedSlotNames , #( #turn )
 ]
 
-{ #category : 'private' }
-PVOffscreenLitFScene >> clearedRuleAt: aPixel [
-	^ PVPixelRule
-		  at: aPixel
-		  saying: 'cleared'
-		  satisfiedBy: [ :pixel | self class isCleared: pixel ]
-]
-
 { #category : 'testing' }
 PVOffscreenLitFScene >> pixelRules [
 	^ self predictedRulesOn: target extent testingDepth: testsDepth
