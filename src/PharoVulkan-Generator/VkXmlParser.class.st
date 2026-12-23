@@ -46,9 +46,9 @@ VkXmlParser >> commandFrom: cmdEl [
 
 	| desc |
 	desc := VkCommandDescriptor new.
-	cmdEl children detect: [ :c | c tag = 'proto' ] ifFound: [ :proto |
-		proto children detect: [ :c | c tag = 'type' ] ifFound: [ :type | desc returnType: type text asString ].
-		proto children detect: [ :c | c tag = 'name' ] ifFound: [ :name | desc name: name text asString ].
+	(cmdEl firstChildNamed: 'proto') ifNotNil: [ :proto |
+		desc returnType: (self textOfChildNamed: 'type' in: proto).
+		desc name: (self textOfChildNamed: 'name' in: proto).
 		desc params: (self parseParamsFrom: cmdEl) ].
 	^ desc name ifNotNil: [ desc ]
 ]
@@ -169,38 +169,30 @@ VkXmlParser >> parseFile: aFilePath [
 
 { #category : 'parsing' }
 VkXmlParser >> parseMembersFrom: typeEl [
-    | members |
-    members := OrderedCollection new.
-    typeEl children do: [ :mNode |
-        (mNode tag = 'member' and: [ self isForVulkan: mNode ]) ifTrue: [
-            | desc raw |
-            desc := VkMemberDescriptor new.
-            mNode children detect: [ :c | c tag = 'name' ] ifFound: [ :n |
-                desc name: n text asString ].
-            mNode children detect: [ :c | c tag = 'type' ] ifFound: [ :t |
-                desc type: t text asString ].
-            raw := mNode text asString.
-            desc isPointer: (raw includesSubstring: '*').
-            members add: desc ] ].
-    ^ members
+	| members |
+	members := OrderedCollection new.
+	((typeEl childrenNamed: 'member') select: [ :node | self isForVulkan: node ]) do: [ :node |
+		| desc |
+		desc := VkMemberDescriptor new.
+		desc name: (self textOfChildNamed: 'name' in: node).
+		desc type: (self textOfChildNamed: 'type' in: node).
+		desc isPointer: (node text asString includesSubstring: '*').
+		members add: desc ].
+	^ members
 ]
 
 { #category : 'parsing' }
 VkXmlParser >> parseParamsFrom: cmdEl [
-    | params |
-    params := OrderedCollection new.
-    cmdEl children do: [ :pNode |
-        (pNode tag = 'param' and: [ self isForVulkan: pNode ]) ifTrue: [
-            | desc raw |
-            desc := VkMemberDescriptor new.
-            pNode children detect: [ :c | c tag = 'name' ] ifFound: [ :n |
-                desc name: n text asString ].
-            pNode children detect: [ :c | c tag = 'type' ] ifFound: [ :t |
-                desc type: t text asString ].
-            raw := pNode text asString.
-            desc isPointer: (raw includesSubstring: '*').
-            params add: desc ] ].
-    ^ params
+	| params |
+	params := OrderedCollection new.
+	((cmdEl childrenNamed: 'param') select: [ :node | self isForVulkan: node ]) do: [ :node |
+		| desc |
+		desc := VkMemberDescriptor new.
+		desc name: (self textOfChildNamed: 'name' in: node).
+		desc type: (self textOfChildNamed: 'type' in: node).
+		desc isPointer: (node text asString includesSubstring: '*').
+		params add: desc ].
+	^ params
 ]
 
 { #category : 'parsing' }
@@ -251,6 +243,13 @@ VkXmlParser >> resolveAliases [
 		unresolved size = pending size ifTrue: [
 			self error: 'vk.xml: the alias ' , unresolved first second printString , ' names ' , unresolved first third printString , ', which has no value' ].
 		pending := unresolved ]
+]
+
+{ #category : 'parsing' }
+VkXmlParser >> textOfChildNamed: aTag in: element [
+	"The text of the first child of element with that tag, or nil when it has none."
+
+	^ (element firstChildNamed: aTag) ifNotNil: [ :child | child text asString ]
 ]
 
 { #category : 'accessing' }
