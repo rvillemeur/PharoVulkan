@@ -146,7 +146,6 @@ validates.
 | `doc/architecture.md` | Packages, key classes, compile and render flows |
 | `doc/*-tutorial.md` | Compute, graphics, and the vector and matrix DSL |
 | `doc/decisions/` | What was decided, why, and what was refused |
-| `doc/REVIEW-3-PLAN.md` | The live plan, for this repository and VectorGraphics |
 
 A finished plan becomes a one-page record in `doc/decisions/`. No hand-written count in a document
 unless a test checks it.
