@@ -134,6 +134,19 @@ PVLetterFFace >> inspectorFace: aBuilder [
 ]
 
 { #category : 'geometry' }
+PVLetterFFace >> litVertexFloats [
+	"The floats one face contributes to the lit vertex buffer: six vertices, each a position, the
+	 normal every vertex of the face shares, and the colour."
+
+	^ Array streamContents: [ :stream |
+		  self triangleCorners do: [ :corner |
+			  stream
+				  nextPutAll: corner;
+				  nextPutAll: self normal;
+				  nextPutAll: colour ] ]
+]
+
+{ #category : 'geometry' }
 PVLetterFFace >> normal [
 	"The unit vector out of the solid, from the cross product of the first two edges. The
 	 winding is what says which way is out, so this is read rather than stored."

@@ -44,6 +44,13 @@ PVLetterF class >> backTopRungColour [
 	^ #( 30 230 230 )
 ]
 
+{ #category : 'constants' }
+PVLetterF class >> byteCountAt: floatsPerVertex [
+	"How many bytes the solid's vertices take when each holds this many four-byte floats."
+
+	^ self new vertexCount * floatsPerVertex * PVMat4 bytesPerElement
+]
+
 { #category : 'constants - outline' }
 PVLetterF class >> columnRectangle [
 	"The upright of the F, in the lesson's own units: a hundred and fifty tall and thirty wide,
@@ -117,6 +124,21 @@ PVLetterF class >> frontTopRungColour [
 	"Lime, the front of the top rung. Channels count from 0 to 255."
 
 	^ #( 170 230 40 )
+]
+
+{ #category : 'constants' }
+PVLetterF class >> litFloatsPerVertex [
+	"Three floats of position, three of normal and three of colour, which is what the lit pair
+	 reads."
+
+	^ PVLitFShaders attributeComponents sum
+]
+
+{ #category : 'constants' }
+PVLetterF class >> litVertexByteCount [
+	"How many bytes the lit solid's vertices take in a vertex buffer."
+
+	^ self byteCountAt: self litFloatsPerVertex
 ]
 
 { #category : 'geometry' }
@@ -286,7 +308,7 @@ PVLetterF class >> texturedFloatsPerVertex [
 PVLetterF class >> texturedVertexByteCount [
 	"How many bytes the textured solid's vertices take in a vertex buffer."
 
-	^ self new vertexCount * self texturedFloatsPerVertex * PVMat4 bytesPerElement
+	^ self byteCountAt: self texturedFloatsPerVertex
 ]
 
 { #category : 'constants - outline' }
@@ -312,11 +334,10 @@ PVLetterF class >> topRungRectangle [
 
 { #category : 'geometry' }
 PVLetterF class >> vertexByteCount [
-	"How many bytes the solid's vertices take in a vertex buffer: one four-byte float per
-	 component of every vertex. A scene sizes its buffer from this rather than from a figure of
-	 its own."
+	"How many bytes the solid's vertices take in a vertex buffer. A scene sizes its buffer from
+	 this rather than from a figure of its own."
 
-	^ self new vertexCount * self floatsPerVertex * PVMat4 bytesPerElement
+	^ self byteCountAt: self floatsPerVertex
 ]
 
 { #category : 'constants' }
@@ -380,6 +401,14 @@ PVLetterF >> faces [
 	^ self frontFaces , self backFaces , self sideFaces
 ]
 
+{ #category : 'private' }
+PVLetterF >> floatsOfFaces: aBlock [
+	"What aBlock answers for each face, end to end in the order the faces are drawn."
+
+	^ Array streamContents: [ :stream |
+		  self faces do: [ :each | stream nextPutAll: (aBlock value: each) ] ]
+]
+
 { #category : 'geometry' }
 PVLetterF >> frontFaces [
 	"The three faces at z = 0, which face the viewer: the near plane is at the smaller z, so
@@ -424,6 +453,21 @@ PVLetterF >> inspectorSolid: aBuilder [
 		  nameColumn: 'Fact'
 		  valueColumn: 'Value'
 		  in: aBuilder
+]
+
+{ #category : 'geometry' }
+PVLetterF >> litVertexBytes [
+	"The lit float run as a vertex buffer is filled with it."
+
+	^ self bytesOfFloats: self litVertexFloats
+]
+
+{ #category : 'geometry' }
+PVLetterF >> litVertexFloats [
+	"The lit vertex buffer as floats: every face's six vertices, each a position, a normal and a
+	 colour."
+
+	^ self floatsOfFaces: [ :each | each litVertexFloats ]
 ]
 
 { #category : 'printing' }
@@ -505,8 +549,7 @@ PVLetterF >> texturedVertexFloats [
 	"The textured vertex buffer as floats: every face's six vertices, each a position and a
 	 texture coordinate."
 
-	^ Array streamContents: [ :stream |
-		  self faces do: [ :each | stream nextPutAll: each texturedVertexFloats ] ]
+	^ self floatsOfFaces: [ :each | each texturedVertexFloats ]
 ]
 
 { #category : 'accessing' }
@@ -537,6 +580,5 @@ PVLetterF >> vertexFloats [
 	"The whole vertex buffer as floats: every face's six vertices, each a position and a
 	 colour, in the order the vertex attributes are declared."
 
-	^ Array streamContents: [ :stream |
-		  self faces do: [ :each | stream nextPutAll: each vertexFloats ] ]
+	^ self floatsOfFaces: [ :each | each vertexFloats ]
 ]

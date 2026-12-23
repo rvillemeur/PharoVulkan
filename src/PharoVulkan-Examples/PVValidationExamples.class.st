@@ -68,6 +68,24 @@ PVValidationExamples class >> validatorOnLetterFVertexShader [
 ]
 
 { #category : 'examples' }
+PVValidationExamples class >> validatorOnLitFFragmentShader [
+	"One click: the fragment half of the lit letter F, the first of this project to read two
+	 values from its vertex half: the turned normal and the colour it dims."
+
+	<sampleInstance>
+	^ PVSpirvValidator on: PVLitFShaders fragmentShaderBytes
+]
+
+{ #category : 'examples' }
+PVValidationExamples class >> validatorOnLitFVertexShader [
+	"One click: the vertex half of the lit letter F, which reads three attributes and two pushed
+	 matrices. The Module tab counts one push-constant block, since both are members of it."
+
+	<sampleInstance>
+	^ PVSpirvValidator on: PVLitFShaders vertexShaderBytes
+]
+
+{ #category : 'examples' }
 PVValidationExamples class >> validatorOnMatmulKernel [
 	"One click: the Phase 7 baseline matmul. The Entry point tab shows the 16 by 16
 	 workgroup from the kernel's pragma and the numWorkgroups built-in it reads for N."

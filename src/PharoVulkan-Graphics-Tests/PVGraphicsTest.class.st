@@ -506,6 +506,21 @@ PVGraphicsTest >> testADrawingThatSamplesNothingBindsNoSetAndAsksForNoLayout [
 	descriptors destroy
 ]
 
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testAFaceIsAsBrightAsItLooksTowardsTheLight [
+	"Full brightness for a face that looks straight at the light, the ambient floor for one that
+	 looks along it or away from it, and the cosine between the two. The direction is a unit
+	 vector, or the first of these would not be one."
+
+	self
+		assert: (PVLitFShaders brightnessOfNormal: PVLitFShaders lightDirection)
+		closeTo: 1.0.
+	self assert: (PVLitFShaders brightnessOfNormal: #( 0.0 0.0 -1.0 )) closeTo: 0.84.
+	self assert: (PVLitFShaders brightnessOfNormal: #( -1.0 0.0 0.0 )) closeTo: 0.68.
+	self assert: (PVLitFShaders brightnessOfNormal: #( 0.0 1.0 0.0 )) closeTo: 0.2.
+	self assert: (PVLitFShaders brightnessOfNormal: #( 0.0 0.0 1.0 )) closeTo: 0.2
+]
+
 { #category : 'tests - textured F' }
 PVGraphicsTest >> testAFacePointAtSomeTextureCoordinatesIsReadBackAtThem [
 	"The texture coordinates of a face run along its first edge and along its last, as the
@@ -1275,6 +1290,26 @@ PVGraphicsTest >> testEveryGraphicsClassIsExercisedOnADeviceOrSaysWhyNot [
 	self
 		assertCollection: (exempt reject: [ :each | uncovered includes: each ])
 		hasSameElements: #(  )
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testEveryLitVertexCarriesItsPositionTheNormalOfItsFaceAndItsColour [
+	"Nine floats a vertex, in the order the lit pair declares its attributes, face by face."
+
+	| letterF floats width |
+	letterF := PVLetterF new.
+	floats := letterF litVertexFloats.
+	width := PVLetterF litFloatsPerVertex.
+	self assert: width equals: PVLitFShaders attributeComponents sum.
+	self assert: floats size equals: letterF vertexCount * width.
+	self assert: letterF litVertexBytes size equals: PVLetterF litVertexByteCount.
+	letterF faces withIndexDo: [ :face :faceIndex |
+		face triangleCorners withIndexDo: [ :corner :cornerIndex |
+			| start |
+			start := (faceIndex - 1 * face vertexCount + cornerIndex - 1) * width.
+			self
+				assert: (floats copyFrom: start + 1 to: start + width)
+				equals: corner asArray , face normal asArray , face colour asArray ] ]
 ]
 
 { #category : 'tests - textured F' }
@@ -2524,6 +2559,63 @@ PVGraphicsTest >> testTheLetterSaysHowManyBytesItsVerticesTake [
 	self
 		assert: PVLetterF vertexByteCount
 		equals: PVLetterF new vertexBytes size
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLightThePixelRulesReadIsTheOneTheShaderSourceUses [
+	"The rules predict a brightness from the direction and the floor PVLitFShaders names, and the
+	 kernel holds them as literals. Every one of its floats is accounted for here, so neither
+	 side can change alone."
+
+	| literals |
+	literals := (PVKernelExamples >> #litFFragment:colour:) literals select: [ :each |
+		            each isFloat ].
+	self
+		assert: literals asSet
+		equals: (PVLitFShaders lightDirection , {
+				 PVLitFShaders ambientBrightness.
+				 (1.0 - PVLitFShaders ambientBrightness).
+				 0.0.
+				 1.0 }) asSet
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitPairReadsThreeAttributesAndTwoPushedMatrices [
+	"The interface of the lit pair, read from the words of its modules: a position, a normal and
+	 a colour come in, one block holds both matrices, and the fragment half reads the two values
+	 the vertex half hands on beside the clip position."
+
+	| vertex fragment |
+	vertex := PVSpirvValidator on: PVLitFShaders vertexShaderBytes.
+	fragment := PVSpirvValidator on: PVLitFShaders fragmentShaderBytes.
+	self assert: PVLitFShaders attributeComponents equals: #( 3 3 3 ).
+	self
+		assert: (vertex variableCountInStorageClass: SpvStorageClass input)
+		equals: PVLitFShaders attributeComponents size.
+	self
+		assert: (vertex variableCountInStorageClass: SpvStorageClass pushConstant)
+		equals: 1.
+	self
+		assert: (vertex variableCountInStorageClass: SpvStorageClass output)
+		equals: 3.
+	self
+		assert: (fragment variableCountInStorageClass: SpvStorageClass input)
+		equals: 2.
+	self
+		assert: PVLitFShaders pushConstantByteCount
+		equals: 2 * PVMat4 byteCount
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitShadersCompileToSpirv [
+	"Both halves of the pair compile, and spirv-val passes on each where the tool is installed."
+
+	self
+		assertValidSpirv: PVLitFShaders vertexShaderBytes
+		description: 'PVLitFShaders vertexShaderBytes'.
+	self
+		assertValidSpirv: PVLitFShaders fragmentShaderBytes
+		description: 'PVLitFShaders fragmentShaderBytes'
 ]
 
 { #category : 'tests - matrix' }

@@ -10,7 +10,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'out0',
-		'out1'
+		'out1',
+		'out2'
 	],
 	#category : 'PharoVulkan-Compute-Kernels',
 	#package : 'PharoVulkan-Compute',
@@ -282,6 +283,45 @@ PVKernelExamples >> letterFVertex: position colour: colour mvp: mvp [
 	<output: #vec3 named: #faceColour location: 0>
 	out0 := mvp * (position x , position y , position z , 1.0).
 	out1 := colour
+]
+
+{ #category : 'shaders' }
+PVKernelExamples >> litFFragment: normal colour: colour [
+	"The fragment half of the lit letter F: the colour of the face, dimmed by how far the face
+	 looks away from the light. (-0.6 0 -0.8) points from the letter towards the light, 0.2 is
+	 what an unlit face keeps, and PVLitFShaders names both for the pixel rules."
+
+	<gpuFragment>
+	<param: #vec3 named: #normal>
+	<param: #vec3 named: #colour>
+	<output: #vec4 named: #outColour location: 0>
+	| facing brightness |
+	facing := (normal normalize dot: -0.6 , 0.0 , -0.8) clamp: 0.0 to: 1.0.
+	brightness := 0.2 + (0.8 * facing).
+	out0 := colour x * brightness , (colour y * brightness) , (colour z * brightness) , 1.0
+]
+
+{ #category : 'shaders' }
+PVKernelExamples >> litFVertex: position normal: normal colour: colour mvp: mvp world: world [
+	"The vertex half of the lit letter F: the position is placed by the first pushed matrix, and
+	 the normal is turned by the second, which carries the turn alone. A direction has nothing to
+	 move, so its fourth component is nought. The turned normal and the colour of the face are
+	 handed to the fragment half."
+
+	<gpuVertex>
+	<param: #vec3 named: #position>
+	<param: #vec3 named: #normal>
+	<param: #vec3 named: #colour>
+	<pushConstant: #mat4 named: #mvp>
+	<pushConstant: #mat4 named: #world>
+	<output: #vec4 named: #glPosition builtin: #position>
+	<output: #vec3 named: #turnedNormal location: 0>
+	<output: #vec3 named: #faceColour location: 1>
+	| turned |
+	turned := world * (normal x , normal y , normal z , 0.0).
+	out0 := mvp * (position x , position y , position z , 1.0).
+	out1 := turned x , turned y , turned z.
+	out2 := colour
 ]
 
 { #category : 'kernels' }

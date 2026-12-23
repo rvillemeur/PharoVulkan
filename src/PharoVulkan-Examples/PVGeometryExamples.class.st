@@ -36,8 +36,8 @@ PVGeometryExamples class >> faceHitAtTheDepthProbe [
 
 { #category : 'examples' }
 PVGeometryExamples class >> frontFaceOfTheColumn [
-	"One click: the face carrying the colour the lesson gives the F's first face, the front of
-	 the column. Its normal points back at the viewer, along negative z. Pure object memory."
+	"One click: the first face of the letter, the front of the column. Its normal points back at
+	 the viewer, along negative z. Pure object memory."
 
 	<sampleInstance>
 	^ PVLetterF new faces first
