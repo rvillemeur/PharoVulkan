@@ -11,6 +11,15 @@ Class {
 	#tag : 'Shaders'
 }
 
+{ #category : 'vertex layout' }
+PVTexturedFShaders class >> attributeComponents [
+	"The position, then the texture coordinate."
+
+	^ {
+		  self positionComponents.
+		  self textureCoordinateComponents }
+]
+
 { #category : 'descriptors' }
 PVTexturedFShaders class >> checkerBinding [
 	"The binding within that set, as the fragment half's pragma names it."
@@ -27,9 +36,9 @@ PVTexturedFShaders class >> checkerSet [
 
 { #category : 'vertex layout' }
 PVTexturedFShaders class >> colourComponents [
-	"This pair carries no colour: the attribute after the position is the texture coordinate,
-	 which secondAttributeComponents answers. Refused rather than inherited, because the
-	 coloured pair's three floats would describe a vertex this pair never reads."
+	"This pair carries no colour: the attribute after the position is the texture coordinate, as
+	 attributeComponents says. Refused rather than inherited, because the coloured pair's three
+	 floats would describe a vertex this pair never reads."
 
 	^ self shouldNotImplement
 ]
@@ -37,13 +46,6 @@ PVTexturedFShaders class >> colourComponents [
 { #category : 'compiling' }
 PVTexturedFShaders class >> fragmentShaderBytes [
 	^ PVKernelCompiler compileMethod: PVKernelExamples >> #texturedFFragment:checker:
-]
-
-{ #category : 'vertex layout' }
-PVTexturedFShaders class >> secondAttributeComponents [
-	"The attribute after the position is the texture coordinate in this pair."
-
-	^ self textureCoordinateComponents
 ]
 
 { #category : 'reporting' }

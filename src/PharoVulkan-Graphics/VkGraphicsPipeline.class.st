@@ -389,16 +389,7 @@ VkGraphicsPipeline class >> positionByteCount [
 	"How wide the triangle's position is: two 32 bit floats, so eight bytes. Kept because the
 	 examples and the tests read the triangle's layout by name."
 
-	^ self positionByteCountForShaders: PVGlslTriangleShaders
-]
-
-{ #category : 'vertex layout' }
-VkGraphicsPipeline class >> positionByteCountForShaders: aShaderPair [
-	"How wide a position is for this shader pair. It is also the offset of the colour that
-	 follows it and part of the stride, both of which are derived from it rather than written
-	 again."
-
-	^ aShaderPair positionComponents * self bytesPerFloat
+	^ PVGlslTriangleShaders positionComponents * self bytesPerFloat
 ]
 
 { #category : 'vertex layout' }
@@ -583,28 +574,23 @@ VkGraphicsPipeline class >> vertexAttributeDescriptions [
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexAttributeDescriptionsForShaders: aShaderPair [
-	"What one vertex holds for this shader pair: a position at its start and a second attribute after it, the
-	 colour or the texture coordinate,
-	 both read from the one bound buffer, each as wide as the pair declares. The second's offset
-	 is the width of the position, so the two cannot drift apart. The descriptions live in
-	 object memory and are copied into an external run when a state structure is built from
-	 them."
+	"What one vertex holds for this shader pair: the attributes it declares, one after the other
+	 in the one bound buffer. An offset is the width of the attributes before it, so the two
+	 cannot drift apart. The descriptions live in object memory and are copied into an external
+	 run when a state structure is built from them."
 
-	^ {
-		  (VkVertexInputAttributeDescription new
-			   location: self positionLocation;
-			   binding: self vertexBufferBinding;
-			   format:
-				   (self floatFormatForComponents: aShaderPair positionComponents);
-			   offset: 0;
-			   yourself).
-		  (VkVertexInputAttributeDescription new
-			   location: self colourLocation;
-			   binding: self vertexBufferBinding;
-			   format:
-				   (self floatFormatForComponents: aShaderPair secondAttributeComponents);
-			   offset: (self positionByteCountForShaders: aShaderPair);
-			   yourself) }
+	| offset |
+	offset := 0.
+	^ aShaderPair attributeComponents withIndexCollect: [ :components :index |
+		  | description |
+		  description := VkVertexInputAttributeDescription new
+			                 location: self positionLocation + index - 1;
+			                 binding: self vertexBufferBinding;
+			                 format: (self floatFormatForComponents: components);
+			                 offset: offset;
+			                 yourself.
+		  offset := offset + (components * self bytesPerFloat).
+		  description ]
 ]
 
 { #category : 'vertex layout' }
@@ -619,15 +605,13 @@ VkGraphicsPipeline class >> vertexBindingDescriptions [
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexBindingDescriptionsForShaders: aShaderPair [
 	"The buffer bindings a pipeline for this shader pair reads vertices from: one buffer,
-	 advanced one vertex at a time. The stride is the position and the attribute after it together, derived
-	 from the two widths the pair declares so a format changed on one side cannot leave it
-	 naming a width no vertex has. The descriptions live in object memory and are copied into an
-	 external run when a state structure is built from them."
+	 advanced one vertex at a time. The stride is every attribute the pair declares together, so
+	 a width changed there cannot leave it naming a width no vertex has. The descriptions live in
+	 object memory and are copied into an external run when a state structure is built from them."
 
 	^ { (VkVertexInputBindingDescription new
 		   binding: self vertexBufferBinding;
-		   stride: (self positionByteCountForShaders: aShaderPair)
-			   + (aShaderPair secondAttributeComponents * self bytesPerFloat);
+		   stride: aShaderPair attributeComponents sum * self bytesPerFloat;
 		   inputRate: VkVertexInputRate vertex;
 		   yourself) }
 ]

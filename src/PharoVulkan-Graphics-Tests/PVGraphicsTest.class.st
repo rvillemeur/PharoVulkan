@@ -2603,6 +2603,33 @@ PVGraphicsTest >> testTheOrthographicMatrixPutsTheNearPlaneAtZeroAndTheFarPlaneA
 		to: #( 0.0 0.0 0.5 )
 ]
 
+{ #category : 'tests - letter F shaders' }
+PVGraphicsTest >> testThePipelineLaysOutEveryAttributeAShaderPairDeclares [
+	"The pair answers how wide each attribute of a vertex is, in the order the shader reads them.
+	 The location counts them, each offset is what the ones before it take, and the stride is what
+	 all of them take."
+
+	| pair attributes |
+	pair := PVLetterFShaders newAnonymousSubclass.
+	pair class compile: 'attributeComponents ^ #( 3 2 3 )'.
+	attributes := VkGraphicsPipeline vertexAttributeDescriptionsForShaders: pair.
+	self
+		assert: (attributes collect: [ :each | each location ]) asArray
+		equals: #( 0 1 2 ).
+	self
+		assert: (attributes collect: [ :each | each offset ]) asArray
+		equals: #( 0 12 20 ).
+	self
+		assert: (attributes collect: [ :each | each format ]) asArray
+		equals: {
+				VkFormat r32g32b32Sfloat.
+				VkFormat r32g32Sfloat.
+				VkFormat r32g32b32Sfloat }.
+	self
+		assert: (VkGraphicsPipeline vertexBindingDescriptionsForShaders: pair) first stride
+		equals: 32
+]
+
 { #category : 'tests - pipeline' }
 PVGraphicsTest >> testThePipelineReadsTheVertexLayoutAndThePushedBytesFromTheShadersItIsBuiltFor [
 	"The triangle's vertex carries a two-float position and pushes nothing; the letter F's
@@ -3182,7 +3209,7 @@ PVGraphicsTest >> testTheTexturedPairReadsAPositionAndATextureCoordinateAndSampl
 	self assert: PVTexturedFShaders positionComponents equals: 3.
 	self assert: PVTexturedFShaders textureCoordinateComponents equals: 2.
 	self
-		assert: PVTexturedFShaders secondAttributeComponents
+		assert: PVTexturedFShaders attributeComponents last
 		equals: PVTexturedFShaders textureCoordinateComponents.
 	self
 		should: [ PVTexturedFShaders colourComponents ]

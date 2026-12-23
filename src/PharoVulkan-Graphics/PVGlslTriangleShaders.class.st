@@ -12,6 +12,16 @@ Class {
 }
 
 { #category : 'vertex layout' }
+PVGlslTriangleShaders class >> attributeComponents [
+	"How many floats each attribute of a vertex holds, in the order the vertex half reads them:
+	 the position, then the vertex colour. The pipeline lays a vertex out from this alone."
+
+	^ {
+		  self positionComponents.
+		  self colourComponents }
+]
+
+{ #category : 'vertex layout' }
 PVGlslTriangleShaders class >> colourComponents [
 	"Three floats: a vertex colour arrives as red, green and blue, and the fragment half makes
 	 it opaque itself rather than reading an alpha no vertex carries."
@@ -38,14 +48,6 @@ PVGlslTriangleShaders class >> pushConstantByteCount [
 	 reads a matrix and the pipeline layout declares no range."
 
 	^ 0
-]
-
-{ #category : 'vertex layout' }
-PVGlslTriangleShaders class >> secondAttributeComponents [
-	"The width of the attribute after the position, which the pipeline lays out without knowing
-	 what it carries. Here it is the vertex colour."
-
-	^ self colourComponents
 ]
 
 { #category : 'compiling' }

@@ -5,7 +5,7 @@ The vertex half takes a three-dimensional position and the colour of the face th
 
 Two scenes draw with them — one into a window, one into a readable target — and both ask here, so the picture the pixel tests check is compiled from the same source as the picture the window shows.
 
-PVTexturedFShaders inherits from this pair the position and the pushed matrix only; it answers its own vertex layout through secondAttributeComponents, so nothing of the colour reaches it.
+PVTexturedFShaders inherits from this pair the position and the pushed matrix only; it answers its own vertex layout through attributeComponents, so nothing of the colour reaches it.
 "
 Class {
 	#name : 'PVLetterFShaders',
@@ -14,6 +14,16 @@ Class {
 	#package : 'PharoVulkan-Graphics',
 	#tag : 'Shaders'
 }
+
+{ #category : 'vertex layout' }
+PVLetterFShaders class >> attributeComponents [
+	"How many floats each attribute of a vertex holds, in the order the vertex half reads them:
+	 the position, then the colour of the face. The pipeline lays a vertex out from this alone."
+
+	^ {
+		  self positionComponents.
+		  self colourComponents }
+]
 
 { #category : 'vertex layout' }
 PVLetterFShaders class >> colourComponents [
@@ -57,14 +67,6 @@ PVLetterFShaders class >> pushConstantByteCount [
 	 these many bytes."
 
 	^ PVMat4 byteCount
-]
-
-{ #category : 'vertex layout' }
-PVLetterFShaders class >> secondAttributeComponents [
-	"The width of the attribute after the position, which the pipeline lays out without knowing
-	 what it carries. Here it is the face's colour."
-
-	^ self colourComponents
 ]
 
 { #category : 'reporting' }
