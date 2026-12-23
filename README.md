@@ -395,6 +395,7 @@ and what they cannot.
 | `doc/decisions/graphics.md` | What proves a rendered picture, and how the scenes are built |
 | `doc/decisions/packages.md` | How the project is cut into packages |
 | `doc/decisions/documentation-from-the-code.md` | What ArchDoc and AlgoTrace draw |
+| `doc/decisions/third-review.md` | The review of both projects: decisions, coverage, defects known and not fixed |
 
 ---
 
