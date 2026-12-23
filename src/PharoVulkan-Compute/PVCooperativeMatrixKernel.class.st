@@ -1,5 +1,5 @@
 "
-Hand-built SPIR-V for a cooperative matrix multiply-accumulate: one M8 N8 K8 product, A and B half precision, the accumulator single precision, held across one subgroup. The module is assembled through SpvBuilder rather than compiled from a Pharo method, because no DSL selector maps to the cooperative matrix instructions yet; Phase 7 item 7-H exists to prove the instructions correct on a device first.
+Hand-built SPIR-V for a cooperative matrix multiply-accumulate: one M8 N8 K8 product, A and B half precision, the accumulator single precision, held across one subgroup. The module is assembled through SpvBuilder rather than compiled from a Pharo method, because no DSL selector maps to the cooperative matrix instructions yet; It proves the instructions correct on a device, and claims no speed.
 
 A kernel cannot choose its own shape. It must name one of the combinations the device reports through vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR, which `VkCooperativeMatrixConfiguration` decodes, and the shape here is the only one lavapipe offers. The module has no control flow at all: every invocation of the subgroup must reach each cooperative matrix instruction, so a branch around one would be invalid.
 

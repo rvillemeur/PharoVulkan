@@ -4,10 +4,10 @@ fails when a method names one outside its own package's allowed set. The sets ar
 class side, so adding an edge means writing it down rather than discovering it later.
 
 The scan reads the literals of every method a package owns, and recursively the literals of every
-block inside them, because most driver calls in this project sit inside an ensure: block: a scan
-of method literals alone missed 86 edges when this split was planned. It asks each package for
-its methods rather than for its classes, because a package also owns the methods it adds to
-classes it does not define, and those are where unit 8's rename hid two cross-layer references.
+block inside them, because most driver calls in this project sit inside an ensure: block: a scan of
+method literals alone missed 86 edges when this split was planned. It asks each package for its
+methods rather than for its classes, because a package also owns the methods it adds to classes it
+does not define, and a cross-layer reference can hide there.
 
 Key methods: allowedDependencies, edgesOf:, packagesNamedBy:.
 "

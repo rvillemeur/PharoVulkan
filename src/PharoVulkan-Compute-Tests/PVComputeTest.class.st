@@ -1115,9 +1115,9 @@ PVComputeTest >> testMatmulOrder16MatchesReference [
 
 { #category : 'tests' }
 PVComputeTest >> testMatmulOrder512MatchesReferenceAtSampledPositions [
-	"The Phase 7 baseline size. A full CPU reference would be 512 cubed multiply-adds in
-	 Pharo, so the check is 81 sampled elements, each a complete 512-term dot product. The
-	 grid is 32 by 32 groups of 16 by 16, which is what makes wi gridWidth answer 512."
+	"The baseline size of the matmul. A full CPU reference would be 512 cubed multiply-adds in Pharo, so
+	 the check is 81 sampled elements, each a complete 512-term dot product. The grid is 32 by 32 groups
+	 of 16 by 16, which is what makes wi gridWidth answer 512."
 
 	| n result |
 	n := 512.

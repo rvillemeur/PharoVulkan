@@ -2860,11 +2860,10 @@ VkBindingsTest >> testImageCreateInfoLayoutMatchesTheCLayout [
 
 { #category : 'tests - image' }
 VkBindingsTest >> testImageCreationWritesNoScalarFieldAtAHandCountedOffset [
-	"Both structures VkImage hands the driver are declared — the image request and the view
-	 request — so no method of the class, on either side, may poke a scalar or a pointer at a
-	 counted offset. Before unit 4a the two together wrote thirty-two of them. Reading a
-	 handle out of an out parameter is the one exception, and only the two methods that make
-	 a handle may do it."
+	"Both structures VkImage hands the driver are declared — the image request and the view request — so
+	 no method of the class, on either side, may poke a scalar or a pointer at a counted offset. Reading
+	 a handle out of an out parameter is the one exception, and only the two methods that make a handle
+	 may do it."
 
 	| banned offenders |
 	banned := #( #unsignedLongAt: #unsignedLongAt:put: #unsignedShortAt:
@@ -3458,16 +3457,15 @@ VkBindingsTest >> testNestedPropertiesNameReadsThroughTheOuterStore [
 
 { #category : 'tests - architecture' }
 VkBindingsTest >> testNoBindingReachesAnotherPharoVulkanPackage [
-	"The bindings are the bottom of this project: declared structures, declared calls and the
-	 constant tables they are written in terms of. Nothing here may name a class of a package above
-	 it, because a package that loads on its own cannot be made to wait for the lifecycle, the
-	 compiler or the renderer. The one exception is the row a two-column inspector view shows,
-	 which reaches nothing itself and so is below the bindings rather than above them. Blocks are
-	 read as well as methods: most driver calls in this project sit inside an ensure: block, and so
-	 do several of the reads a report row makes. The walk asks the package for its methods rather
-	 than for its classes, because a package also owns the methods it adds to classes it does not
-	 define, and those are where unit 8's rename hid a reference from here to Core and another to
-	 Compute for a whole commit."
+	"The bindings are the bottom of this project: declared structures, declared calls and the constant
+	 tables they are written in terms of. Nothing here may name a class of a package above it, because a
+	 package that loads on its own cannot be made to wait for the lifecycle, the compiler or the
+	 renderer. The one exception is the row a two-column inspector view shows, which reaches nothing
+	 itself and so is below the bindings rather than above them. Blocks are read as well as methods: most
+	 driver calls in this project sit inside an ensure: block, and so do several of the reads a report
+	 row makes. The walk asks the package for its methods rather than for its classes, because a package
+	 also owns the methods it adds to classes it does not define, and a reference to Core or Compute can
+	 hide there."
 
 	| deep bindings offenders |
 	deep := nil.

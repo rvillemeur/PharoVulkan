@@ -87,8 +87,8 @@ PVValidationExamples class >> validatorOnLitFVertexShader [
 
 { #category : 'examples' }
 PVValidationExamples class >> validatorOnMatmulKernel [
-	"One click: the Phase 7 baseline matmul. The Entry point tab shows the 16 by 16
-	 workgroup from the kernel's pragma and the numWorkgroups built-in it reads for N."
+	"One click: the baseline matmul. The Entry point tab shows the 16 by 16 workgroup from the kernel's
+	 pragma and the numWorkgroups built-in it reads for N."
 
 	<sampleInstance>
 	^ PVSpirvValidator on: (PVKernelCompiler compileMethod: (PVKernelExamples >> #matmulF32:a:b:out:))

@@ -1,7 +1,7 @@
 "
 A library of GPU kernel sources. Each method carries <gpu> and <param:> pragmas and exercises one compiler feature — arithmetic, control flow, subgroup reduction, a tiled or cooperative matrix product.
 
-Despite the name, this is not an example class: the benchmarks, the comparisons and the GLSL triangle shaders all compile methods out of it, so it is production code that happens to read as a catalogue. Decision D4 of PACKAGE-PLAN.md records why it sits in PharoVulkan-Compute rather than in PharoVulkan-Examples. Renaming it to say so is separate work.
+Despite the name, this is not an example class: the benchmarks, the comparisons and the GLSL triangle shaders all compile methods out of it, so it is production code that happens to read as a catalogue. That is why it sits in PharoVulkan-Compute rather than in PharoVulkan-Examples. Renaming it to say so is separate work.
 
 A method here is never run in the image. It is compiled, which is why its body may use only what the DSL understands.
 "
@@ -388,10 +388,10 @@ PVKernelExamples >> matmulF16: wi a: a b: b out: output [
 
 { #category : 'kernels' }
 PVKernelExamples >> matmulF32: wi a: a b: b out: output [
-	"Naive row-times-column matmul, one invocation per output element: the Phase 7
-	 baseline, with no tiling and no shared memory. The matrix order comes from the
-	 dispatch (wi gridWidth), so the grid must cover the matrix exactly: N / localSizeX
-	 groups along x and the same along y. Row-major storage throughout."
+	"Naive row-times-column matmul, one invocation per output element: the baseline, with no tiling and
+	 no shared memory. The matrix order comes from the dispatch (wi gridWidth), so the grid must cover
+	 the matrix exactly: N / localSizeX groups along x and the same along y. Row-major storage
+	 throughout."
 
 	<gpu>
 	<localSize: #( 16 16 1 )>

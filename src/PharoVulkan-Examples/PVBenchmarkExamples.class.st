@@ -85,12 +85,11 @@ PVBenchmarkExamples class >> tiledMatmulComparisonAtOrder256 [
 
 { #category : 'examples' }
 PVBenchmarkExamples class >> tiledPrecisionComparisonOnOrder512Matmul [
-	"One click: the tiled matmul timed in every precision the compiler can emit, which is the
-	 comparison half precision is worth making. The naive kernel is bound by global memory
-	 traffic, so the ratio measured there sits near one whatever the storage format; the tiled
-	 kernel reads each tile sixteen times out of shared memory, so a narrower tile reaches the
-	 time. Order 512 with ten dispatches is the configuration Phase 7-G measured the float
-	 kernel at, so the Precision tab reads against a number already recorded."
+	"One click: the tiled matmul timed in every precision the compiler can emit, which is the comparison
+	 half precision is worth making. The naive kernel is bound by global memory traffic, so the ratio
+	 measured there sits near one whatever the storage format; the tiled kernel reads each tile sixteen
+	 times out of shared memory, so a narrower tile reaches the time. Order 512 with ten dispatches is
+	 large enough for the difference between the two precisions to show above the cost of a dispatch."
 
 	<sampleInstance>
 	| context |

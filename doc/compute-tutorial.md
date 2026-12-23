@@ -154,7 +154,7 @@ Control flow:
 - `ifTrue:ifFalse:` — compiled to `OpSelectionMerge` + `OpBranchConditional`
 - `whileTrue:` — compiled to `OpLoopMerge` + `OpBranchConditional`
 
-**Not supported** (Phase 1–6 scope):
+**Not supported**:
 - Array/buffer indexing, pointer arithmetic
 - Global work ID access (`gl_GlobalInvocationID`)
 - Virtual dispatch or polymorphic calls
@@ -579,7 +579,7 @@ opcodes and `SpvDecoration` for decoration constants.
 
 ---
 
-## Compiler limitations (Phase 1–6)
+## Compiler limitations
 
 | Limitation | Reason |
 |---|---|

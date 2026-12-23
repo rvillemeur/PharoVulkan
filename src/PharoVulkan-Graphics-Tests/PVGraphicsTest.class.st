@@ -2415,10 +2415,10 @@ PVGraphicsTest >> testPresentRequestForARealSwapchainCarriesItsHandleAndIndex [
 
 { #category : 'tests' }
 PVGraphicsTest >> testRenderFrameCyclesThroughTheSwapchainImages [
-	"Phase 6 claimed stable frames; this asserts it. Rendering more frames than the swapchain
-	 has images must acquire every image at least once, which is what says the acquire, submit
-	 and present cycle really is a cycle and not one image presented over and over. A fence or
-	 semaphore left unsignalled shows up here as a hang or as a repeated index."
+	"Frames stay stable past the first round of the swapchain. Rendering more frames than the swapchain
+	 has images must acquire every image at least once, which is what says the acquire, submit and
+	 present cycle really is a cycle and not one image presented over and over. A fence or semaphore left
+	 unsignalled shows up here as a hang or as a repeated index."
 
 	PVHelloTriangleScene displayAvailable ifFalse: [
 		^ self skip: PVHelloTriangleScene displayUnavailableReason ].
@@ -2843,8 +2843,8 @@ PVGraphicsTest >> testTheCheckerTexelAtAnyCoordinateIsTheColourOfItsSquare [
 
 { #category : 'tests - texture' }
 PVGraphicsTest >> testTheCheckerTextureIsEightSquaresOfThirtyTwoTexelsASide [
-	"Decision 8 of TEXTURED-F-PLAN.md: 256 texels a side in 8 squares of 32, which makes a full
-	 chain of 9 levels, four bytes a texel in a linear format."
+	"256 texels a side in 8 squares of 32, which makes a full chain of 9 levels, four bytes a texel in a
+	 linear format."
 
 	self assert: PVCheckerTexture extent equals: 256 @ 256.
 	self assert: PVCheckerTexture squaresPerSide equals: 8.
@@ -2996,12 +2996,11 @@ PVGraphicsTest >> testTheColouredFsMatrixPutsTheWholeSolidInsideClipSpace [
 
 { #category : 'tests - coverage' }
 PVGraphicsTest >> testTheCoveragePopulationsAreNotEmpty [
-	"The coverage test above compares two collections, so it passes when both are empty, and
-	 unit 7 of the package split made them empty for a whole commit by moving the graphics
-	 classes out of the package this class asked for them by name. Nothing failed, because there
-	 was nothing left to fail. This states the populations that test is built on: graphics classes
-	 to cover, and test methods that reach a device to cover them from. A move that empties either
-	 one fails here instead of passing quietly."
+	"The coverage test above compares two collections, so it passes when both are empty, and both are
+	 empty when the graphics classes leave the package this class asks for by name. Nothing failed,
+	 because there was nothing left to fail. This states the populations that test is built on: graphics
+	 classes to cover, and test methods that reach a device to cover them from. A move that empties
+	 either one fails here instead of passing quietly."
 
 	self deny: self class graphicsClasses isEmpty.
 	self deny: self class deviceTestMethods isEmpty.

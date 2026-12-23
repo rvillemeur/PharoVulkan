@@ -1,5 +1,5 @@
 "
-Hand-built SPIR-V for a tiled matmul: each workgroup copies one tile of each input matrix into Workgroup storage, barriers, accumulates the tile product from shared memory, barriers again, and moves on to the next tile. The module is assembled through SpvBuilder rather than compiled from a Pharo method, because the structured control flow recogniser handles one loop per kernel while this kernel nests an accumulation loop inside a tile loop; Phase 7 item 7-G measures the kernel first and only then decides whether that shape earns a place in the recogniser.
+Hand-built SPIR-V for a tiled matmul: each workgroup copies one tile of each input matrix into Workgroup storage, barriers, accumulates the tile product from shared memory, barriers again, and moves on to the next tile. The module is assembled through SpvBuilder rather than compiled from a Pharo method, because the structured control flow recogniser handles one loop per kernel while this kernel nests an accumulation loop inside a tile loop; It is the measured case for the nested loop the recogniser accepts.
 
 It takes the matrix order from the dispatch grid, exactly as the naive matmul does, so the grid must cover the matrix: order divided by tileWidth groups along x and the same along y. Buffers bind in the order a, b, output. Key methods: spirv, sharedMemoryBytes, localSize, reportRows.
 "

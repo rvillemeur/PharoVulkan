@@ -1,7 +1,7 @@
 "
-Named constants for SPIR-V storage class operands. All methods are class-side.
-Generated from spirv.core.grammar.json; Phase 1 subset is hand-written.
-Key methods: uniformConstant, input, uniform, output, workgroup, storageBuffer (class-side).
+Named constants for SPIR-V storage class operands. All methods are class-side. Generated from
+spirv.core.grammar.json; Key methods: uniformConstant, input, uniform, output, workgroup,
+storageBuffer (class-side).
 "
 Class {
 	#name : 'SpvStorageClass',

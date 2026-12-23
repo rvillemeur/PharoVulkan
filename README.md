@@ -67,7 +67,7 @@ reaches the bindings, which is a rule `PVArchitectureTest` enforces rather than 
 
 ## Package layout
 
-Eighteen packages: ten of code and eight of tests. Inside each, class tags group the classes for
+Inside each package, class tags group the classes for
 the browser and carry no meaning beyond that.
 
 | Package | Classes | What it contains |
@@ -94,12 +94,12 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
 
-1073 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
+Each test package also carries a `Fixtures` tag for the stubs its tests build, so
 the `Tests` tag holds test classes and nothing else.
 
 Which package may depend on which is stated as a test, not as a paragraph:
-`PVArchitectureTest class >> allowedDependencies` declares the allowed outgoing edges of all
-eighteen packages, and its twenty-nine tests fail both on an edge the code makes and the table does
+`PVArchitectureTest class >> allowedDependencies` declares the allowed outgoing edges of every
+package, and its tests fail both on an edge the code makes and the table does
 not grant, and on an edge the table grants that the baseline does not declare.
 
 See `doc/architecture.md` for the full layer diagram and class descriptions.
@@ -386,12 +386,11 @@ and what they cannot.
 | `doc/compute-tutorial.md` | Step-by-step compute: context, buffers, kernel annotation, compiler, dispatch, readback |
 | `doc/graphics-tutorial.md` | Step-by-step graphics: window, surface, swapchain, shaders, pipeline, render loop |
 | `doc/glsl-api-tutorial.md` | The GLSL-like vector and matrix DSL |
-| `PHASE7-PLAN.md` | Device measurements, and the write-up of every Phase 7 item from the capability query to cooperative matrix |
-| `CFG-PLAN.md` | What the CFG recogniser accepts and refuses, and why |
-| `GRAPHICS-GPU-PLAN.md` | How the graphics path got device coverage: offscreen rendering, the pixels asserted, the window tests, and what none of them can prove |
-| `DEFECTS-PLAN.md` | The three incidental defects recorded during Phase 7, each with the verification behind it, and what is deliberately left out of scope |
-| `LAYOUT-PLAN.md` | How every hand-counted Vulkan structure offset was replaced by a declared field, group by group |
-| `PACKAGE-PLAN.md` | The split from one code package into fifteen: the measured dependency figures, the ten decisions, what each of the eleven units did, and the rules the split set |
+| `doc/decisions/compiler.md` | What the compiler accepts and refuses, and how it is measured |
+| `doc/decisions/bindings.md` | Structure layouts, the generator, and its two checks |
+| `doc/decisions/graphics.md` | What proves a rendered picture, and how the scenes are built |
+| `doc/decisions/packages.md` | How the project is cut into packages |
+| `doc/decisions/documentation-from-the-code.md` | What ArchDoc and AlgoTrace draw |
 
 ---
 
@@ -501,8 +500,7 @@ temporarily to get driver-level error messages.
   cover every basic block of the method. Anything else — nested conditions, a
   condition inside a loop body, a loop followed by a condition, *and also* two
   constructs in sequence — raises
-  `PVTypeError signal: 'Unrecognized CFG shape'`. The sequential cases were
-  silently miscompiled before 2026-10-09; `PVCfgShapeFixture` pins every shape
+  `PVTypeError signal: 'Unrecognized CFG shape'`. `PVCfgShapeFixture` pins every shape
   with its expected verdict.
 - **No scalars passed to a kernel.** A compute kernel has no push constants
   and no specialisation constants; `<pushConstant:named:>` belongs to the vertex

@@ -114,9 +114,9 @@ PVDocumentationExamples class >> componentOfTheTypesSpirvHas [
 
 { #category : 'examples' }
 PVDocumentationExamples class >> declarationsOfTheCompileRoute [
-	"What the classes of PharoVulkan-Compiler say they hold: the thirty-four declared relations,
-	 the uses inferred from their methods, and the graph drawn from both. Inspect me for the
-	 Relations and Uses tabs, which are the declarations of unit 1.2 as a reader meets them.
+	"What the classes of PharoVulkan-Compiler say they hold: the thirty-four declared relations, the uses
+	 inferred from their methods, and the graph drawn from both. Inspect me for the Relations and Uses
+	 tabs, which are the declarations as a reader meets them.
 
 	 Reached through the package, so this package names no class of the documentation library
 	 and keeps loading in an image where that library is absent."

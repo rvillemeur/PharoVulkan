@@ -7,16 +7,17 @@ PharoVulkan has two independent paths sharing the same binding and core layers:
 1. **Compute path** — compile an annotated Pharo method to SPIR-V, dispatch
    on GPU, read back results. No window, no surface.
 2. **Graphics path** — render frames via a Vulkan swapchain connected to an
-   SDL2 window. Shaders built directly with the SPIR-V IR builder.
+   SDL2 window. The triangle builds its shaders with the SPIR-V IR builder; every
+   letter F compiles its shaders from Pharo methods.
 
 ---
 
 ## Package Layers
 
-Eighteen packages: ten of code, eight of tests. An arrow upward in this diagram is a dependency
+An arrow upward in this diagram is a dependency
 downward in the layering, and nothing reaches up: `PharoVulkan-Bindings` and `PharoVulkan-SPIRV`
-name no other package of this project at all. The diagram draws sixteen of the eighteen: the two
-documentation packages stand outside the layering, because no package of the project requires them
+name no other package of this project at all. The two
+documentation packages are not drawn: they stand outside the layering, because no package of the project requires them
 and they are in the `documentation` group alone.
 
 ```
@@ -72,20 +73,19 @@ package, because `VkBuffer` raises `PVTypeError`.
 
 ### What enforces this
 
-`PVArchitectureTest class >> allowedDependencies` declares the allowed outgoing edges of every one
-of the eighteen packages, and twenty-five tests hold the code to that table:
+`PVArchitectureTest class >> allowedDependencies` declares the allowed outgoing edges of every
+package, and the tests of that class hold the code to that table:
 
-- eighteen read one package's own methods — `package methods`, so an extension method this project
-  adds to `Number` or `SequenceableCollection` is read as well — collect every package of this
-  project their literals name, and fail naming each method whose reference the table does not
+- one test a package reads that package's own methods — `package methods`, so an extension method this project
+  adds to `Number` or `SequenceableCollection` is read as well — collects every package of this
+  project their literals name, and fails naming each method whose reference the table does not
   grant;
 - four hold the table itself to the code: every package has an entry, every edge names a package
   that exists, every edge is one the package really makes, and every edge is declared in
   `BaselineOfPharoVulkan` too, since an edge missing from the baseline loads here and fails for
   whoever loads the project a group at a time;
 - one reads a reference planted inside three nested blocks, because a class named inside a block
-  lives in the block's literals and not the method's — the first scan of this project missed 86
-  edges that way;
+  lives in the block's literals and not the method's;
 - one holds every method of the project to naming the capability, the addressing model and the
   memory model it passes to `addCapability:` and `setAddressingModel:memoryModel:`, rather than
   writing the specification's numbers there;
@@ -134,14 +134,13 @@ the project answers three of the four: *Components* appears only where a compone
 package, which today is the compiler and the SPIR-V builder. A package of Pharo answers none of
 them, which is what `PVDocumentation class >> packagePrefix` decides.
 
-`PVCompilerRouteMap` is that map: it cuts the twenty-four classes of `PharoVulkan-Compiler` into
+`PVCompilerRouteMap` is that map: it cuts the classes of `PharoVulkan-Compiler` into
 six parts in the order a compile passes through them, and `ManifestPharoVulkanCompiler class >>
 archDocEntryPoints` names the three classes a reader starts at. `PVCompilerArchitectureTest` holds
 all of it to the image — one gate per kind of fault the reading can report, and one that builds
 every tab of every documentation object a reader can open.
 
-`PVSpirvBuilderMap` is the same altitude over `PharoVulkan-SPIRV`: forty-four classes in seven
-parts, in the order a module is made, with the twelve constant classes named as one part rather
+`PVSpirvBuilderMap` is the same altitude over `PharoVulkan-SPIRV`: its classes in seven parts, in the order a module is made, with the constant classes named as one part rather
 than left unmapped. `ManifestPharoVulkanSPIRV class >> archDocEntryPoints` names `SpvModule`,
 `SpvInstruction` and `SpvSerializer`, and `PVSpirvArchitectureTest` holds that package the way
 `PVCompilerArchitectureTest` holds the compiler. Where a slot of that package has no reader, the
@@ -350,10 +349,9 @@ CompiledMethod
 ```
 
 There is no SSA stage. `PVSPIRVEmitter` writes the `OpPhi` instructions a merge point needs
-itself, by saving its register map before an arm and restoring it after. The Braun et al.
-construction that `prompt.md` and `design-notes.md` specify as stage ⑤ was written as an identity
-function, never wired into the pipeline, and removed on 2026-11-06 together with `PVSSAConstructor`,
-`PVSSAVar`, `PVPhiNode`, `PVControlFlowGraph` and `PVBasicBlock`.
+itself, by saving its register map before an arm and restoring it after. The recogniser accepts
+so few shapes that a general construction would have nothing to do; `doc/decisions/compiler.md` holds
+the decision.
 
 ### Pragma annotations (compiler input contract)
 

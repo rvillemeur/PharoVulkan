@@ -1,5 +1,5 @@
 "
-Times the tiled matmul of PVTiledMatmulKernel against the naive kernel of 7-C at one matrix order, on one pair of input matrices, and reports both times, the ratio between them and the largest difference between the two results. The ratio is the number Phase 7 item 7-G turns on: a tiled kernel that is not faster is not worth teaching the structured control flow recogniser.
+Times the tiled matmul of PVTiledMatmulKernel against the naive kernel of 7-C at one matrix order, on one pair of input matrices, and reports both times, the ratio between them and the largest difference between the two results. The ratio is the figure that matters: a tiled kernel that is not faster is not worth teaching the structured control flow recogniser.
 
 Build it with on:order:repeats:, send run, and read the numbers through reportRows or the Comparison tab. Both kernels take the matrix order from the dispatch grid, so the order has to be a multiple of the tile width. Key methods: run, speedup, maximumDifference, reportRows.
 "

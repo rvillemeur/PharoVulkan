@@ -55,8 +55,8 @@ VkImageTest >> testABorrowedImageDoesNotOwnItsHandle [
 
 { #category : 'tests - mip levels' }
 VkImageTest >> testAChainIsBuiltOnlyWhenTheFormatCanBeBlittedAndFilteredLinearly [
-	"Decision 4 of TEXTURED-F-PLAN.md: the chain is built by linear blits, so a format missing
-	 any of the three features keeps one level rather than a chain the driver cannot build."
+	"The chain is built by linear blits, so a format missing any of the three features keeps one level
+	 rather than a chain the driver cannot build."
 
 	| all |
 	all := VkFormatFeature blitSrcBit | VkFormatFeature blitDstBit

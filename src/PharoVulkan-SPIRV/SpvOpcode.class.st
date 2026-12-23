@@ -1,6 +1,6 @@
 "
 Named constants for SPIR-V opcodes. All methods are class-side.
-Phase 1 subset is hand-written; full set generated from spirv.core.grammar.json in Phase 1A.
+
 Key methods: opCapability, opTypeVoid, opTypeFloat, opFAdd, opLoad, opStore, etc. (class-side).
 "
 Class {

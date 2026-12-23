@@ -168,8 +168,8 @@ VkImage class >> levelsToSample: aPoint format: aFormat on: aPhysicalDevice [
 
 { #category : 'mip levels' }
 VkImage class >> levelsToSample: aPoint withFeatures: aFeatureMask [
-	"A full chain when a format offering these features can be blitted and filtered linearly,
-	 and one level otherwise, which is the fallback of decision 4 of TEXTURED-F-PLAN.md."
+	"A full chain when a format offering these features can be blitted and filtered linearly, and one
+	 level otherwise."
 
 	^ (aFeatureMask bitAnd: self chainFeatures) = self chainFeatures
 		  ifTrue: [ self mipLevelsForExtent: aPoint ]

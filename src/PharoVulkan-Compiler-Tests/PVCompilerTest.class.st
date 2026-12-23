@@ -1064,14 +1064,12 @@ PVCompilerTest >> testEveryHookTheStructuredNodesShareIsDeclaredByTheirSuperclas
 
 { #category : 'tests - dsl surface' }
 PVCompilerTest >> testEveryMappedSelectorThisProjectAddsToABaseClassStaysInsideItsOwnLayer [
-	"The selector table is the DSL surface: a kernel writes clamp:to: or coopMatLoad:, and the
-	 compiler maps the send to a SPIR-V operation. Where this project also implements one of those
-	 selectors on a class it does not own, the method is the host twin of the mapping, and it is
-	 subject to the same layering as the rest of the project: it may not sit in the bindings,
-	 which are the bottom layer and may name nothing above themselves, and it may only name
-	 classes of the package it sits in. Before the split these methods sat in the one package and
-	 neither question could be asked; the unit 8 rename answered the first one wrongly by default,
-	 putting all six in PharoVulkan-Bindings, two of them naming classes of Core and Compute."
+	"The selector table is the DSL surface: a kernel writes clamp:to: or coopMatLoad:, and the compiler
+	 maps the send to a SPIR-V operation. Where this project also implements one of those selectors on a
+	 class it does not own, the method is the host twin of the mapping, and it is subject to the same
+	 layering as the rest of the project: it may not sit in the bindings, which are the bottom layer and
+	 may name nothing above themselves, and it may only name classes of the package it sits in. A rename
+	 of the package moves all six at once, to a layer two of them may not live in."
 
 	| strays |
 	strays := OrderedCollection new.
