@@ -4353,10 +4353,10 @@ VkBindingsTest >> testPushingBytesNamesTheVertexStageAndTheWholeRange [
 
 { #category : 'tests' }
 VkBindingsTest >> testQueueFlagsConstants [
-    "VkQueueFlags must expose named bit constants."
-    self assert: VkQueueFlags graphicsBit equals: 1.
-    self assert: VkQueueFlags computeBit equals: 2.
-    self assert: VkQueueFlags transferBit equals: 4
+    "VkQueueFlag must expose named bit constants."
+    self assert: VkQueueFlag graphicsBit equals: 1.
+    self assert: VkQueueFlag computeBit equals: 2.
+    self assert: VkQueueFlag transferBit equals: 4
 ]
 
 { #category : 'tests - layout' }
@@ -6674,7 +6674,7 @@ VkBindingsTest >> testVkQueueFamilyNotCompute [
     "supportsCompute must return false when only graphicsBit is set."
     | props |
     props := VkQueueFamilyProperties new.
-    props queueFlags: VkQueueFlags graphicsBit.
+    props queueFlags: VkQueueFlag graphicsBit.
     self deny: props supportsCompute
 ]
 
@@ -6683,7 +6683,7 @@ VkBindingsTest >> testVkQueueFamilySupportsCompute [
     "supportsCompute must return true when computeBit is set."
     | props |
     props := VkQueueFamilyProperties new.
-    props queueFlags: VkQueueFlags computeBit.
+    props queueFlags: VkQueueFlag computeBit.
     self assert: props supportsCompute
 ]
 

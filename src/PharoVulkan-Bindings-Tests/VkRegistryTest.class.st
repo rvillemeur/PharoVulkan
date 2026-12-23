@@ -26,9 +26,9 @@ VkRegistryTest class >> classesOutsideTheRegistry [
 { #category : 'rule' }
 VkRegistryTest class >> constantClassesOutsideTheConstantsTag [
 	"Classes that hold registry constants without being in the Constants tag, because each also
-	 holds behaviour: decoding a result, naming a structure type, naming queue capabilities."
+	 holds behaviour: decoding a result, naming a structure type."
 
-	^ { VkStructureType. VkResult. VkQueueFlags }
+	^ { VkStructureType. VkResult }
 ]
 
 { #category : 'rule' }
@@ -36,7 +36,7 @@ VkRegistryTest class >> constantProtocols [
 	"The class-side protocols that hold a constant of a registry enum. Structure types and result
 	 codes sit in protocols of their own because their classes hold more than constants."
 
-	^ #( #constants #'structure-types' #'result-codes' #flags )
+	^ #( #constants #'structure-types' #'result-codes' )
 ]
 
 { #category : 'exceptions' }
@@ -58,12 +58,11 @@ VkRegistryTest class >> constantsOutsideTheRegistry [
 { #category : 'exceptions' }
 VkRegistryTest class >> enumOverrides [
 	"Class name -> the enum it holds constants of, where the rule finds no enum. The registry
-	 writes the 2 of synchronization2 after FlagBits, and VkQueueFlags is a plural."
+	 writes the 2 of synchronization2 after FlagBits."
 
 	^ Dictionary newFrom: {
 			  (#VkAccess2 -> 'VkAccessFlagBits2').
-			  (#VkPipelineStage2 -> 'VkPipelineStageFlagBits2').
-			  (#VkQueueFlags -> 'VkQueueFlagBits') }
+			  (#VkPipelineStage2 -> 'VkPipelineStageFlagBits2') }
 ]
 
 { #category : 'rule' }

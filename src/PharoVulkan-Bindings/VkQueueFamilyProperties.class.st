@@ -1,6 +1,6 @@
 "
 Properties of one queue family on a physical device.
-queueFlags is a bitmask — use VkQueueFlags computeBit to test for compute support.
+queueFlags is a bitmask — use VkQueueFlag computeBit to test for compute support.
 Key methods: queueFlags, queueCount, supportsCompute.
 "
 Class {
@@ -94,7 +94,7 @@ VkQueueFamilyProperties >> queueFlags: anObject [
 { #category : 'testing' }
 VkQueueFamilyProperties >> supportsCompute [
     "True when this queue family supports compute operations."
-    ^ (self queueFlags bitAnd: VkQueueFlags computeBit) ~= 0
+    ^ (self queueFlags bitAnd: VkQueueFlag computeBit) ~= 0
 ]
 
 { #category : 'accessing - structure variables' }
