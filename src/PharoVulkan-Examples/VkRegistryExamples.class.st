@@ -27,6 +27,17 @@ VkRegistryExamples class >> commandRegistry [
 ]
 
 { #category : 'generator' }
+VkRegistryExamples class >> constantNamer [
+	"One click: what names the constants of a registry whose one enum has an entry for each rule.
+	 The Names tab shows the vendor tag of the enum taken off and another vendor's kept, a name
+	 that would begin with a digit, and one that would hide the message class."
+
+	<sampleInstance>
+	^ VkConstantNamer on: (self parserOf:
+			   '<registry><tags><tag name="KHR"/><tag name="EXT"/></tags><enums name="VkSampleTypeKHR" type="enum"><enum value="0" name="VK_SAMPLE_TYPE_OPAQUE_KHR"/><enum value="1" name="VK_SAMPLE_TYPE_2D_KHR"/><enum value="2" name="VK_SAMPLE_TYPE_INHERIT_EXT"/><enum value="3" name="VK_SAMPLE_TYPE_CLASS_KHR"/></enums></registry>')
+]
+
+{ #category : 'generator' }
 VkRegistryExamples class >> generatorOfACommand [
 	"One click: the generator over a registry of one command, declared as vk.xml declares it. The
 	 Commands tab says the method of Vk is current."

@@ -19,6 +19,7 @@ Class {
 	#instVars : [
 		'parser',
 		'layout',
+		'namer',
 		'changes'
 	],
 	#category : 'PharoVulkan-Generator-Vulkan',
@@ -660,15 +661,6 @@ VkBindingGenerator >> isAddress: aParameter [
 	^ aParameter isPointer or: [ aParameter arrayLength notNil ]
 ]
 
-{ #category : 'constants' }
-VkBindingGenerator >> isTaken: aSelector [
-	"A constant of that name would hide what every class understands, or could not be compiled."
-
-	^ (VkFlagConstants class canUnderstand: aSelector asSymbol) or: [
-		  (VkValueConstants class canUnderstand: aSelector asSymbol) or: [
-			  #( 'nil' 'true' 'false' 'self' 'super' 'thisContext' 'thisProcess' ) includes: aSelector ] ]
-]
-
 { #category : 'commands' }
 VkBindingGenerator >> keywordOf: aParameter [
 	"The parameter name without the p of a pointer, two of them for a pointer to a pointer. The p
@@ -685,13 +677,6 @@ VkBindingGenerator >> keywordOf: aParameter [
 VkBindingGenerator >> keywordsOf: aCommandName [
 	^ { (aCommandName allButFirst: 2) uncapitalized }
 	  , ((parser commands at: aCommandName) params allButFirst collect: [ :each | self keywordOf: each ]) asArray
-]
-
-{ #category : 'constants' }
-VkBindingGenerator >> lastWordOfStem: aStem [
-	"Count for VkSampleCount and Access for VkAccess2."
-
-	^ (aStem copyFrom: (aStem findLast: [ :each | each isUppercase ]) to: aStem size) reject: [ :each | each isDigit ]
 ]
 
 { #category : 'commands' }
@@ -715,7 +700,8 @@ VkBindingGenerator >> leftoverConstantsOf: anEnumName in: aClass [
 { #category : 'accessing' }
 VkBindingGenerator >> parser: aVkXmlParser [
 	parser := aVkXmlParser.
-	layout := VkRegistryLayout on: aVkXmlParser
+	layout := VkRegistryLayout on: aVkXmlParser.
+	namer := VkConstantNamer on: aVkXmlParser
 ]
 
 { #category : 'structures' }
@@ -752,19 +738,9 @@ VkBindingGenerator >> returnTypeOf: aCommandName [
 
 { #category : 'constants' }
 VkBindingGenerator >> selectorFor: anEntryName in: anEnumName [
-	"The selector of a constant: the entry name without what the enum already says."
+	"The selector of a constant, which VkConstantNamer works out."
 
-	| stem name words selector |
-	stem := self stemOf: anEnumName.
-	name := (self vendorTagOf: anEnumName) = (self vendorTagOf: anEntryName)
-		        ifTrue: [ self withoutVendorTag: anEntryName ]
-		        ifFalse: [ anEntryName ].
-	words := (self wordsOf: name after: stem) collect: [ :each | self wordFor: each ].
-	words first first isDigit ifTrue: [ words := { (self lastWordOfStem: stem) } , words ].
-	selector := (String empty join: words) uncapitalized.
-	^ ((self isTaken: selector)
-		   ifTrue: [ selector , (self lastWordOfStem: stem) ]
-		   ifFalse: [ selector ]) asSymbol
+	^ namer selectorFor: anEntryName in: anEnumName
 ]
 
 { #category : 'structures' }
@@ -807,14 +783,6 @@ VkBindingGenerator >> stateOfEnum: anEnumName as: aClassName [
 	^ stale = 0
 		  ifTrue: [ #current ]
 		  ifFalse: [ stale printString , ' constants differ' ]
-]
-
-{ #category : 'constants' }
-VkBindingGenerator >> stemOf: anEnumName [
-	"What the entries of an enum repeat of its name: VkAccess2 for VkAccessFlagBits2 and
-	 VkColorSpace for VkColorSpaceKHR."
-
-	^ (self withoutVendorTag: anEnumName) copyReplaceAll: 'FlagBits' with: ''
 ]
 
 { #category : 'inspecting' }
@@ -879,45 +847,4 @@ VkBindingGenerator >> uffiValueTypeNamed: aTypeName [
 	category = #struct ifTrue: [ ^ aTypeName ].
 	category = #handle ifTrue: [ ^ aTypeName , '_H*' ].
 	^ self class uffiNames at: (layout primitiveNamed: aTypeName)
-]
-
-{ #category : 'constants' }
-VkBindingGenerator >> vendorTagOf: aName [
-	"The vendor tag aName ends with, or an empty string."
-
-	^ parser vendorTags detect: [ :each | aName endsWith: each ] ifNone: [ '' ]
-]
-
-{ #category : 'constants' }
-VkBindingGenerator >> withoutVendorTag: aName [
-	^ aName allButLast: (self vendorTagOf: aName) size
-]
-
-{ #category : 'constants' }
-VkBindingGenerator >> wordFor: aRegistryWord [
-	"A vendor tag stays in capitals. A word that begins with a digit is kept as the registry
-	 writes it, 2D or 4X4, unless a whole word follows the number: 16BIT is 16Bit."
-
-	| start |
-	(parser vendorTags includes: aRegistryWord) ifTrue: [ ^ aRegistryWord ].
-	start := aRegistryWord findFirst: [ :each | each isLetter ].
-	start = 1 ifTrue: [ ^ aRegistryWord asLowercase capitalized ].
-	(start > 0 and: [ start < aRegistryWord size and: [ (aRegistryWord at: start + 1) isLetter ] ]) ifFalse: [ ^ aRegistryWord ].
-	^ (aRegistryWord first: start) , (aRegistryWord allButFirst: start) asLowercase
-]
-
-{ #category : 'constants' }
-VkBindingGenerator >> wordsOf: anEntryName after: aStem [
-	"The words of an entry name once those of the enum are taken off, or all of them when the
-	 entry does not repeat the enum: VK_SUCCESS is a VkResult."
-
-	| words rest taken |
-	words := anEntryName substrings: '_'.
-	rest := aStem asUppercase.
-	taken := words detectIndex: [ :each |
-		         rest := (rest beginsWith: each asUppercase)
-			                 ifTrue: [ rest allButFirst: each size ]
-			                 ifFalse: [ ^ words ].
-		         rest isEmpty ] ifNone: [ ^ words ].
-	^ words allButFirst: taken
 ]

@@ -278,6 +278,7 @@ the same SPIR-V words whether or not a recording is running.
 |---|---|
 | `VkXmlParser` | Reads `vk.xml` into descriptors of its types, enums and commands |
 | `VkRegistryLayout` | Works out where C places each member of a structure, without uFFI |
+| `VkConstantNamer` | Names the constants of an enum after its entries in `vk.xml` |
 | `VkBindingGenerator` | Writes the structures, handles, enums and commands its class side lists, in the protocol `generated` of `PharoVulkan-Bindings`, and leaves every other protocol alone |
 | `SpvBuilderGenerator`, `SpvGrammarParser` | Read `spirv.core.grammar.json` and emit the builder |
 

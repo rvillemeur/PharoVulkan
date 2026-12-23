@@ -12,7 +12,7 @@ existing `OSSDL2BackendWindow` infrastructure.
 
 Phases 1 to 7, the graphics items G-0 to G-6, `DEFECTS-PLAN.md`, `LAYOUT-PLAN.md`,
 `PACKAGE-PLAN.md`, `doc/LETTER-F-PLAN.md`, `doc/TEXTURED-F-PLAN.md`, `doc/REGISTRY-GATE-PLAN.md` and
-`doc/GENERATOR-PLAN.md` are all done. The suite is 980 tests over seventeen concrete test classes.
+`doc/GENERATOR-PLAN.md` are all done. The suite is 981 tests over seventeen concrete test classes.
 `doc/REVIEW-PLAN.md` holds the first architecture and code review; all twelve of its points are
 done, and each section records what was decided and how it was verified. `doc/REVIEW-2-PLAN.md`
 holds the second review, run after the package split: all eight of its points are done and recorded
@@ -34,14 +34,14 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Core` | 18 | Vulkan lifecycle: instance, physical device, device, queue, buffer, memory, command pool and buffer, shader module, pipeline layout |
 | `PharoVulkan-Compute` | 19 | Compute path: descriptor layout and pool, compute pipeline, kernel runner, cooperative matrix, benchmarks, and the two abstract superclasses of the hand-built kernels (`PVSpirvKernel`) and of the runs that allocate their buffers around a dispatch (`PVDeviceRun`) |
 | `PharoVulkan-Graphics` | 45 | Graphics path: surface, swapchain, render pass, framebuffer, graphics pipeline, offscreen targets with the `PVPixelRule` each render is held to, the scenes under `PVVertexScene`, the solid letter F with its matrix and its shaders under `PVLetterFDrawing`, the textured F with its image, sampler, checkerboard and descriptors (tag `Textures`) and the inverse projection its gates predict through, and the SDL2 integration (tag `SDL2`) |
-| `PharoVulkan-Generator` | 14 | Reads `vk.xml` and writes the bindings (`VkBindingGenerator`), reads `spirv.core.grammar.json` and writes the SPIR-V builder; `VkRegistryTest` reads `vk.xml` through its parser. Dev time only, outside `default`, loaded by `examples` |
+| `PharoVulkan-Generator` | 15 | Reads `vk.xml` and writes the bindings (`VkBindingGenerator`), reads `spirv.core.grammar.json` and writes the SPIR-V builder; `VkRegistryTest` reads `vk.xml` through its parser. Dev time only, outside `default`, loaded by `examples` |
 | `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding the `<sampleInstance>` examples the inspector views and the tests read |
 | `PharoVulkan-Documentation` | 4 | This project's architecture declared to ArchDoc and the prose of its compile route: `PVCompilerRouteMap`, which cuts `PharoVulkan-Compiler` into six parts in the order a compile passes through them, `PVSpirvBuilderMap`, which cuts `PharoVulkan-SPIRV` into seven parts in the order a module is made, `PVDocumentation`, the project declaration that turns the four ArchDoc tabs on for every package whose name shares this project's prefix, and `PVCompileRecording`, one recorded compile of one kernel method with a note per phase and the fixture rows of a real run. It also extends Pharo's `CompiledMethod` with `pvCompileRecording`, so an example can build a recording without naming a class of this package. In the `documentation` group alone |
 | `PharoVulkan-Inspector` | 1 | `PVFactRow`, one line of the two-column fact table every inspector view of this project shows, and the one declaration of that table. Depends on nothing, so every other package may require it |
 
 | Test package | Test classes | Fixtures |
 |---|---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (339), `VkBindingGeneratorTest` (22), `VkRegistryTest` (11) | `VkRegistryResource` |
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (339), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) | `VkRegistryResource` |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) | — |
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (111), `PVSpirvValidatorTest` (33) | `PVCfgShapeFixture`, `PVMissingToolValidatorStub`, `PVUninferableTypeFixture` |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) | `PVQueueFamilyStub` |
@@ -57,7 +57,7 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 The class counts are what `package definedClasses size` answers, so a manifest class counts. The
 test counts are `testSelectors size` asked of each concrete class, which is the figure that does not
 double-count an abstract `TestCase` through its subclasses; `PVArchDocReadingTest` is the one
-abstract class here, which is why seventeen classes carry the 980 tests and the table names seventeen.
+abstract class here, which is why seventeen classes carry the 981 tests and the table names seventeen.
 
 ### Which package may depend on which
 

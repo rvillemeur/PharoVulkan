@@ -76,14 +76,14 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Core` | 18 | `VkContext`, `VkDevice`, `VkPhysicalDevice`, `VkQueue`, `VkBuffer`, command pool and buffer, `VkShaderModule`, `VkPipelineLayout`, the device capability survey |
 | `PharoVulkan-Compute` | 19 | Descriptor set layout, descriptor pool and set, compute pipeline, `PVComputeKernel`, the cooperative matrix path, the benchmarks |
 | `PharoVulkan-Graphics` | 45 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
-| `PharoVulkan-Generator` | 14 | Reads `vk.xml` and `spirv.core.grammar.json`, and writes the bindings and the SPIR-V builder from them |
+| `PharoVulkan-Generator` | 15 | Reads `vk.xml` and `spirv.core.grammar.json`, and writes the bindings and the SPIR-V builder from them |
 | `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding every `<sampleInstance>` example |
 | `PharoVulkan-Documentation` | 4 | The architecture of the project declared to ArchDoc, in the `documentation` group alone |
 | `PharoVulkan-Inspector` | 1 | `PVFactRow`, the one line of the two-column fact table every inspector view of this project shows |
 
 | Test package | Test classes (tests) |
 |---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (339), `VkBindingGeneratorTest` (22), `VkRegistryTest` (11) |
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (339), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) |
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (111), `PVSpirvValidatorTest` (33) |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) |
@@ -92,7 +92,7 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
 
-980 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
+981 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
 the `Tests` tag holds test classes and nothing else.
 
 Which package may depend on which is stated as a test, not as a paragraph:

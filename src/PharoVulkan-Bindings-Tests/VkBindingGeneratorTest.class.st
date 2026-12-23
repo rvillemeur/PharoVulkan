@@ -381,6 +381,20 @@ VkBindingGeneratorTest >> testTheLayoutSaysHowBigEachStructureIsOrWhyItRefusesIt
 ]
 
 { #category : 'tests - constants' }
+VkBindingGeneratorTest >> testTheNamerListsWhatItWouldCallEachEntry [
+	"The Names tab asks the rule for every entry of the registry, so it shows what a generation
+	 would write."
+
+	self
+		assert: (VkRegistryExamples constantNamer nameRows collect: [ :each | each name -> each value ])
+		equals: {
+				('VK_SAMPLE_TYPE_2D_KHR' -> 'type2D').
+				('VK_SAMPLE_TYPE_CLASS_KHR' -> 'classType').
+				('VK_SAMPLE_TYPE_INHERIT_EXT' -> 'inheritEXT').
+				('VK_SAMPLE_TYPE_OPAQUE_KHR' -> 'opaque') }
+]
+
+{ #category : 'tests - constants' }
 VkBindingGeneratorTest >> testTwoEntriesOfOneNameAreRefused [
 	"Two values cannot share a selector: one of them would be lost without a word."
 
