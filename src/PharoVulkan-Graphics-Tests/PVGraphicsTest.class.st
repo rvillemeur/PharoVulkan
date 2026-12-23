@@ -627,6 +627,21 @@ PVGraphicsTest >> testADragMovesThePictureTheWayTheHandGoes [
 	self assert: after y > before y
 ]
 
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testADragOfAPixelMovesTheOrbitByItsNamedSteps [
+	| orbit |
+	orbit := PVCameraOrbit new.
+	orbit dragBy: 10 @ 20.
+	orbit zoomBy: 2.
+	self assert: (orbit angle closeTo: 10 * PVCameraOrbit radiansPerPixel precision: 1.0e-9).
+	self
+		assert: orbit height
+		equals: PVLetterCircleDrawing cameraHeight + (20 * PVCameraOrbit unitsPerPixel).
+	self
+		assert: orbit radius
+		equals: PVLetterCircleDrawing cameraRadius - (2 * PVCameraOrbit unitsPerWheelStep)
+]
+
 { #category : 'tests - drawings' }
 PVGraphicsTest >> testADrawingRecordsItsDrawAndPushesAMatrixOnlyIfItsShadersTakeOne [
 	"The scene binds the pipeline and the vertex buffer; the drawing records the rest. The
@@ -1387,6 +1402,17 @@ PVGraphicsTest >> testAnOrbitNobodyHasTouchedIsTheCameraTheCircleStartsWith [
 	self
 		assert: (PVCameraOrbit new cameraOfAspectRatio: 1) viewProjection pushConstantBytes
 		equals: still viewProjection pushConstantBytes
+]
+
+{ #category : 'tests - camera' }
+PVGraphicsTest >> testAnotherButtonLeavesADragOfTheLeftOneAlone [
+	| watcher angle |
+	watcher := PVCameraMouseWatcher new.
+	watcher handleEvent: (self mouseButton: 1 event: OSMouseButtonPressEvent at: 0 @ 0).
+	watcher handleEvent: (self mouseButton: 3 event: OSMouseButtonReleaseEvent at: 0 @ 0).
+	angle := watcher orbit angle.
+	watcher handleEvent: (OSMouseMoveEvent new position: 10 @ 0).
+	self assert: watcher orbit angle > angle
 ]
 
 { #category : 'tests - textured F' }
@@ -4419,6 +4445,22 @@ PVGraphicsTest >> testTheTurningLettersKeepTheirPixelRulesOnThisMachine [
 					assert: (probes collect: [ :each | each value key ]) asSet size
 					equals: PVLetterCircleDrawing letterCount.
 				self assertEveryPixelRuleOf: scene ] ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheTurningLettersStartATenthOfATurnApartAndKeepTheirSpeeds [
+	| still turnsBeyond |
+	still := PVLetterCircleDrawing new placementsAtTurn: 0.
+	turnsBeyond := [ :radians |
+	               (PVTurningLetterCircleDrawing new placementsAtTurn: radians)
+		               with: still
+		               collect: [ :turning :each |
+		               (turning turn - each turn / Float twoPi roundTo: 1.0e-4) ] ].
+	(turnsBeyond value: 0) with: #( 0.0 0.1 0.2 0.3 0.4 ) do: [ :one :other |
+		self assert: (one closeTo: other precision: 1.0e-6) ].
+	(turnsBeyond value: Float twoPi / 100)
+		with: #( 0.01 0.08 0.22 0.29 0.43 )
+		do: [ :one :other | self assert: (one closeTo: other precision: 1.0e-6) ]
 ]
 
 { #category : 'tests' }
