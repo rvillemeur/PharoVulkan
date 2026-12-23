@@ -56,7 +56,7 @@ VkResult class >> nameForSelector: aSelector [
 VkResult class >> resultCodeProtocol [
 	"The protocol of the codes VkBindingGenerator writes."
 
-	^ #generated
+	^ VkValueConstants constantProtocol
 ]
 
 { #category : 'reflecting' }

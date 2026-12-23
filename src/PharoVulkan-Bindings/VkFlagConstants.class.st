@@ -16,7 +16,7 @@ VkFlagConstants class >> constantProtocol [
 	"The protocol of the constants VkBindingGenerator writes. A mask of several bits this project
 	 makes is in another one."
 
-	^ #generated
+	^ VkValueConstants constantProtocol
 ]
 
 { #category : 'reflecting' }

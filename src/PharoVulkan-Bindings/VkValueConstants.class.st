@@ -15,8 +15,9 @@ Class {
 
 { #category : 'reflecting' }
 VkValueConstants class >> constantProtocol [
-	"The protocol of the constants VkBindingGenerator writes, on which the reverse lookup
-	 selects. A constant this project makes is in another one, so it names no value."
+	"The protocol of everything VkBindingGenerator writes, spelled here and nowhere else: the
+	 bitmasks, the result codes and the generator itself ask for it. The reverse lookup selects
+	 on it. A constant this project makes is in another one, so it names no value."
 
 	^ #generated
 ]

@@ -175,9 +175,10 @@ VkBindingGenerator class >> enumNames [
 { #category : 'constants' }
 VkBindingGenerator class >> generatedProtocol [
 	"The protocol of every method the generator writes. A method in any other protocol was written
-	 by hand, and the generator leaves it alone."
+	 by hand, and the generator leaves it alone. The bindings hold the name, because they select
+	 on it and must load without the generator."
 
-	^ #generated
+	^ VkValueConstants constantProtocol
 ]
 
 { #category : 'instance creation' }
