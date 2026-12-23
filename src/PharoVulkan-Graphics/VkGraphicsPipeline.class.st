@@ -25,6 +25,39 @@ Class {
 }
 
 { #category : 'vertex layout' }
+VkGraphicsPipeline class >> attributeDescriptionsOf: someComponents binding: aBinding firstLocation: aLocation [
+	"The attributes one buffer holds, one after the other. An offset is the width of the
+	 attributes before it in that buffer, so the two cannot drift apart. The descriptions live in
+	 object memory and are copied into an external run when a state structure is built from
+	 them."
+
+	| offset |
+	offset := 0.
+	^ someComponents withIndexCollect: [ :components :index |
+		  | description |
+		  description := VkVertexInputAttributeDescription new
+			                 location: aLocation + index - 1;
+			                 binding: aBinding;
+			                 format: (self floatFormatForComponents: components);
+			                 offset: offset;
+			                 yourself.
+		  offset := offset + (components * self bytesPerFloat).
+		  description ]
+]
+
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> bindingDescriptionOf: someComponents binding: aBinding inputRate: aRate [
+	"The buffer that holds these attributes. The stride is all of them together, so a width
+	 changed in the pair cannot leave it naming a width nothing has."
+
+	^ VkVertexInputBindingDescription new
+		  binding: aBinding;
+		  stride: someComponents sum * self bytesPerFloat;
+		  inputRate: aRate;
+		  yourself
+]
+
+{ #category : 'vertex layout' }
 VkGraphicsPipeline class >> bytesPerFloat [
 	"Every vertex attribute is laid out as 32-bit floats: floatFormatForComponents: answers
 	 only the R32 formats. The drawings and the scenes ask here for the width they write."
@@ -346,6 +379,13 @@ VkGraphicsPipeline class >> inputAssemblyState [
 		  yourself
 ]
 
+{ #category : 'vertex layout' }
+VkGraphicsPipeline class >> instanceBufferBinding [
+	"The binding a pipeline reads the attributes of an instance from, next after the vertices."
+
+	^ self vertexBufferBinding + 1
+]
+
 { #category : 'instance creation' }
 VkGraphicsPipeline class >> layoutOn: aVkDevice forShaders: aShaderPair setLayouts: someSetLayouts [
 	"The layout a pipeline for this pair is created against: the descriptor set layouts its
@@ -574,23 +614,19 @@ VkGraphicsPipeline class >> vertexAttributeDescriptions [
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexAttributeDescriptionsForShaders: aShaderPair [
-	"What one vertex holds for this shader pair: the attributes it declares, one after the other
-	 in the one bound buffer. An offset is the width of the attributes before it, so the two
-	 cannot drift apart. The descriptions live in object memory and are copied into an external
-	 run when a state structure is built from them."
+	"What the vertex half reads for this shader pair: the attributes of a vertex, then those of an
+	 instance, which the pair may not have. The locations count through both, and the offsets
+	 start again in the second buffer."
 
-	| offset |
-	offset := 0.
-	^ aShaderPair attributeComponents withIndexCollect: [ :components :index |
-		  | description |
-		  description := VkVertexInputAttributeDescription new
-			                 location: self positionLocation + index - 1;
-			                 binding: self vertexBufferBinding;
-			                 format: (self floatFormatForComponents: components);
-			                 offset: offset;
-			                 yourself.
-		  offset := offset + (components * self bytesPerFloat).
-		  description ]
+	| perVertex |
+	perVertex := aShaderPair attributeComponents.
+	^ (self
+		   attributeDescriptionsOf: perVertex
+		   binding: self vertexBufferBinding
+		   firstLocation: self positionLocation) , (self
+		   attributeDescriptionsOf: aShaderPair instanceComponents
+		   binding: self instanceBufferBinding
+		   firstLocation: self positionLocation + perVertex size)
 ]
 
 { #category : 'vertex layout' }
@@ -604,22 +640,29 @@ VkGraphicsPipeline class >> vertexBindingDescriptions [
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexBindingDescriptionsForShaders: aShaderPair [
-	"The buffer bindings a pipeline for this shader pair reads vertices from: one buffer,
-	 advanced one vertex at a time. The stride is every attribute the pair declares together, so
-	 a width changed there cannot leave it naming a width no vertex has. The descriptions live in
-	 object memory and are copied into an external run when a state structure is built from them."
+	"The buffers a pipeline for this shader pair reads from: one advanced a vertex at a time, and,
+	 when the pair declares attributes of an instance, a second advanced an instance at a time.
+	 The descriptions live in object memory and are copied into an external run when a state
+	 structure is built from them."
 
-	^ { (VkVertexInputBindingDescription new
-		   binding: self vertexBufferBinding;
-		   stride: aShaderPair attributeComponents sum * self bytesPerFloat;
-		   inputRate: VkVertexInputRate vertex;
-		   yourself) }
+	| vertices |
+	vertices := self
+		            bindingDescriptionOf: aShaderPair attributeComponents
+		            binding: self vertexBufferBinding
+		            inputRate: VkVertexInputRate vertex.
+	aShaderPair instanceComponents ifEmpty: [ ^ { vertices } ].
+	^ {
+		  vertices.
+		  (self
+			   bindingDescriptionOf: aShaderPair instanceComponents
+			   binding: self instanceBufferBinding
+			   inputRate: VkVertexInputRate instance) }
 ]
 
 { #category : 'vertex layout' }
 VkGraphicsPipeline class >> vertexBufferBinding [
-	"The one binding number this project's pipeline reads vertices from. Every attribute reads
-	 the same buffer, so they all name this binding."
+	"The binding a pipeline reads the attributes of a vertex from. A pair that draws one thing has
+	 no other."
 
 	^ 0
 ]

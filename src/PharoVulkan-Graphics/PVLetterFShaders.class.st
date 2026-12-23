@@ -52,6 +52,14 @@ PVLetterFShaders class >> inspectorShaders: aBuilder [
 ]
 
 { #category : 'vertex layout' }
+PVLetterFShaders class >> instanceComponents [
+	"How many floats each attribute of an instance holds, read from a second buffer that moves on
+	 once a letter rather than once a vertex. None here: one letter is drawn."
+
+	^ #(  )
+]
+
+{ #category : 'vertex layout' }
 PVLetterFShaders class >> positionComponents [
 	"Three floats: the letter F is a solid, so its vertices carry a depth as well as a place on
 	 the screen. The vertex half reads a three-component position, which is what the pipeline

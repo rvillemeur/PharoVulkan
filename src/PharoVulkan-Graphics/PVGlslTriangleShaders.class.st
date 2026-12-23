@@ -35,6 +35,13 @@ PVGlslTriangleShaders class >> fragmentShaderBytes [
 ]
 
 { #category : 'vertex layout' }
+PVGlslTriangleShaders class >> instanceComponents [
+	"No attribute belongs to an instance: one triangle is drawn."
+
+	^ #(  )
+]
+
+{ #category : 'vertex layout' }
 PVGlslTriangleShaders class >> positionComponents [
 	"Two floats: the triangle is flat, so its vertices carry a place on the screen and no
 	 depth."

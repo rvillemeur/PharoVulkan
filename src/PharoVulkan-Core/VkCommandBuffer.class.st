@@ -590,14 +590,29 @@ VkCommandBuffer >> bindGraphicsPipeline: aPipeline [
 
 { #category : 'binding' }
 VkCommandBuffer >> bindVertexBuffer: aVkBuffer [
-    | pBufs pOffsets |
-    pBufs := ExternalAddress allocate: 8.
-    [ pOffsets := ExternalAddress allocate: 8.
-      [ pBufs pointerAt: 1 put: aVkBuffer handle getHandle.
-        pOffsets unsignedLongLongAt: 1 put: 0.
-        Vk cmdBindVertexBuffers: handle firstBinding: 0 bindingCount: 1 buffers: pBufs offsets: pOffsets
-      ] ensure: [ pOffsets free ]
-    ] ensure: [ pBufs free ]
+	"The buffer the vertices are read from, which is the first binding."
+
+	self bindVertexBuffer: aVkBuffer atBinding: 0
+]
+
+{ #category : 'binding' }
+VkCommandBuffer >> bindVertexBuffer: aVkBuffer atBinding: aBindingIndex [
+	"One buffer, read from its start. The two one-element runs are outside object memory because
+	 the driver reads them through pointers, and are freed once it has."
+
+	| pBufs pOffsets |
+	pBufs := ExternalAddress allocate: 8.
+	[
+	pOffsets := ExternalAddress allocate: 8.
+	[
+	pBufs pointerAt: 1 put: aVkBuffer handle getHandle.
+	pOffsets unsignedLongLongAt: 1 put: 0.
+	Vk
+		cmdBindVertexBuffers: handle
+		firstBinding: aBindingIndex
+		bindingCount: 1
+		buffers: pBufs
+		offsets: pOffsets ] ensure: [ pOffsets free ] ] ensure: [ pBufs free ]
 ]
 
 { #category : 'accessing' }
@@ -651,7 +666,20 @@ VkCommandBuffer >> do: aBlock [
 
 { #category : 'drawing' }
 VkCommandBuffer >> draw: vertexCount [
-    Vk cmdDraw: handle vertexCount: vertexCount instanceCount: 1 firstVertex: 0 firstInstance: 0
+	self draw: vertexCount instances: 1
+]
+
+{ #category : 'drawing' }
+VkCommandBuffer >> draw: vertexCount instances: instanceCount [
+	"The same vertices drawn once for each instance; a buffer bound at the instance rate moves on
+	 between one and the next."
+
+	Vk
+		cmdDraw: handle
+		vertexCount: vertexCount
+		instanceCount: instanceCount
+		firstVertex: 0
+		firstInstance: 0
 ]
 
 { #category : 'recording' }

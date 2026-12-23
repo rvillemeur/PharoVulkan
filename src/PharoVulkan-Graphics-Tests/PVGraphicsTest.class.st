@@ -549,6 +549,25 @@ PVGraphicsTest >> testACameraReachesFromItsNearPlaneToItsFarOne [
 		at: #( 0.0 0.0 1.0 )
 ]
 
+{ #category : 'tests - pipeline' }
+PVGraphicsTest >> testACommandBufferTakesASecondVertexBufferOnThisMachine [
+	"The bind of a buffer at a binding other than the first is accepted while recording. What a
+	 draw makes of it is asserted on the pixels of the circle of letters."
+
+	| context pool buffer |
+	context := VkContext offscreenGraphicsContext.
+	[
+	pool := VkCommandPool on: context device queueFamilyIndex: context computeQueueFamily.
+	buffer := VkBuffer on: context device size: 20 usage: VkBufferUsage vertexBufferBit.
+	[
+	pool allocateBuffer do: [ :c |
+		c bindVertexBuffer: buffer.
+		c bindVertexBuffer: buffer atBinding: VkGraphicsPipeline instanceBufferBinding ] ]
+		ensure: [
+			buffer destroy.
+			pool destroy ] ] ensure: [ context destroy ]
+]
+
 { #category : 'tests - drawings' }
 PVGraphicsTest >> testADrawingRecordsItsDrawAndPushesAMatrixOnlyIfItsShadersTakeOne [
 	"The scene binds the pipeline and the vertex buffer; the drawing records the rest. The
@@ -831,6 +850,32 @@ PVGraphicsTest >> testAMatrixWritesSixtyFourLittleEndianBytes [
 	self
 		assert: (PVMat4 identity pushConstantByteCount)
 		equals: bytes size
+]
+
+{ #category : 'tests - pipeline' }
+PVGraphicsTest >> testAPairThatDeclaresInstanceAttributesReadsThemFromASecondBufferOneStepAnInstance [
+	"The attributes of an instance follow those of a vertex in location, but they live in a buffer
+	 of their own, so their offsets start again from nought and their stride is their own."
+
+	| pair bindings attributes |
+	pair := PVLetterFShaders newAnonymousSubclass.
+	pair class compile: 'instanceComponents ^ #( 3 2 )'.
+	bindings := VkGraphicsPipeline vertexBindingDescriptionsForShaders: pair.
+	self
+		assert: (bindings collect: [ :each | each binding ]) asArray
+		equals: {
+				VkGraphicsPipeline vertexBufferBinding.
+				VkGraphicsPipeline instanceBufferBinding }.
+	self
+		assert: (bindings collect: [ :each | each inputRate ]) asArray
+		equals: {
+				VkVertexInputRate vertex.
+				VkVertexInputRate instance }.
+	self assert: (bindings collect: [ :each | each stride ]) asArray equals: #( 24 20 ).
+	attributes := VkGraphicsPipeline vertexAttributeDescriptionsForShaders: pair.
+	self assert: (attributes collect: [ :each | each location ]) asArray equals: #( 0 1 2 3 ).
+	self assert: (attributes collect: [ :each | each binding ]) asArray equals: #( 0 0 1 1 ).
+	self assert: (attributes collect: [ :each | each offset ]) asArray equals: #( 0 12 0 12 )
 ]
 
 { #category : 'tests - render pass' }
@@ -1733,6 +1778,15 @@ PVGraphicsTest >> testLifecycleReportTracksReleasedSlots [
 	self
 		assert: (after detect: [ :each | each key = #ctx ]) value
 		equals: PVHelloTriangleScene liveLabel
+]
+
+{ #category : 'tests - pipeline' }
+PVGraphicsTest >> testNoPairDeclaresInstanceAttributesUnlessItSaysSo [
+	{ PVGlslTriangleShaders. PVLetterFShaders. PVTexturedFShaders. PVLitFShaders } do: [ :pair |
+		self assert: pair instanceComponents isEmpty.
+		self
+			assert: (VkGraphicsPipeline vertexBindingDescriptionsForShaders: pair) size
+			equals: 1 ]
 ]
 
 { #category : 'tests - geometry' }
