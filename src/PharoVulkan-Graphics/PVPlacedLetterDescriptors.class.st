@@ -58,13 +58,5 @@ PVPlacedLetterDescriptors >> recordBindInto: aCommandBuffer layout: aPipelineLay
 PVPlacedLetterDescriptors >> writePlacements: somePlacements [
 	"The floats of every letter, one after the other, in the order the letters are drawn."
 
-	| floats bytes |
-	floats := somePlacements flatCollect: [ :each | each floats ].
-	bytes := ByteArray new: floats size * PVMat4 bytesPerElement.
-	floats withIndexDo: [ :each :index |
-		bytes
-			unsignedLongAt: index - 1 * PVMat4 bytesPerElement + 1
-			put: each asIEEE32BitWord
-			bigEndian: false ].
-	placementBuffer copyFromByteArray: bytes
+	placementBuffer putF32s: (somePlacements flatCollect: [ :each | each floats ])
 ]
