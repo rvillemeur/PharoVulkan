@@ -226,6 +226,19 @@ VkXmlParser >> parseTypes [
 ]
 
 { #category : 'parsing' }
+VkXmlParser >> resolveAlias: anAlias [
+	"Give the alias { enum descriptor. alias name. target name } the value of its target, and
+	 answer whether the target had one yet."
+
+	| values |
+	values := anAlias first values.
+	values at: anAlias third ifPresent: [ :value |
+		values at: anAlias second put: value.
+		^ true ].
+	^ false
+]
+
+{ #category : 'parsing' }
 VkXmlParser >> resolveAliases [
 	"An alias may stand for another alias, so the pending ones are resolved round after round;
 	 a round that resolves none leaves an alias naming nothing, which is refused."
@@ -234,14 +247,12 @@ VkXmlParser >> resolveAliases [
 	pending := aliases.
 	[ pending isEmpty ] whileFalse: [
 		| unresolved |
-		unresolved := pending reject: [ :alias |
-			              | values |
-			              values := alias first values.
-			              (values includesKey: alias third) and: [
-				              values at: alias second put: (values at: alias third).
-				              true ] ].
+		unresolved := OrderedCollection new.
+		pending do: [ :alias |
+			(self resolveAlias: alias) ifFalse: [ unresolved add: alias ] ].
 		unresolved size = pending size ifTrue: [
-			self error: 'vk.xml: the alias ' , unresolved first second printString , ' names ' , unresolved first third printString , ', which has no value' ].
+			self error: 'vk.xml: the alias ' , unresolved first second printString , ' names '
+				, unresolved first third printString , ', which has no value' ].
 		pending := unresolved ]
 ]
 
