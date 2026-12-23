@@ -569,13 +569,6 @@ Vk class >> destroyImageView: device imageView: imageView allocator: allocator [
 		void* allocator ) )
 ]
 
-{ #category : 'ffi-primitives' }
-Vk class >> destroyInstance: aVkInstance_H [
-    ^ self ffiCall: #( void vkDestroyInstance (
-        VkInstance_H aVkInstance_H,
-        void* null ) )
-]
-
 { #category : 'generated' }
 Vk class >> destroyInstance: instance allocator: allocator [
 

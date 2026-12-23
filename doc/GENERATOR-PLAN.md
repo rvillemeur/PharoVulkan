@@ -67,7 +67,7 @@ All seven phases are done, one commit each from phase 2 to phase 7.
 - **Commands.** 87 commands, 47 of them under a new selector. Of the argument types, nine places
   differed from the hand-written ones. The ones that matter are handles that may be null: the
   registry marks them `optional`, and they are passed as `void*`, which takes a handle and a null
-  address alike. `Vk class >> destroyInstance:` calls the driver by itself and stays by hand.
+  address alike. `Vk class >> destroyInstance:`, written by hand and sent by nothing, is gone.
 - **The gate.** `VkRegistryTest` has five tests more. Three say, one a kind of binding, that
   regenerating would write nothing and that the manifest names what is bound; one that a stamped
   `sType` is the one the registry requires; one that no constant hides an inherited selector. Its twelve remaining
