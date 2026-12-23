@@ -2395,6 +2395,33 @@ PVGraphicsTest >> testTheAbstractDrawingLeavesWhatIsDrawnToItsSubclasses [
 ]
 
 { #category : 'tests - camera' }
+PVGraphicsTest >> testTheCameraDescriptorsHoldTheMatrixTheVertexStageReadsOnThisMachine [
+	"One set of one uniform buffer, at the binding the pragma names and visible to the vertex
+	 stage alone, holding the sixty-four bytes of the camera last written. Everything is let go
+	 of at the end, and a second release is safe."
+
+	| context camera descriptors bindings |
+	context := VkContext offscreenGraphicsContext.
+	camera := PVCamera circlingAt: 1.0 radius: 500.0 height: 150.0 aspectRatio: 1.0.
+	[
+	descriptors := PVCameraDescriptors on: context.
+	[
+	self assert: descriptors setLayouts size equals: 1.
+	bindings := descriptors setLayouts first bindingRows.
+	self assert: bindings size equals: 1.
+	self assert: (bindings first at: #binding) equals: PVKernelExamples cameraBinding.
+	self assert: (bindings first at: #type) equals: VkDescriptorType uniformBuffer.
+	self assert: (bindings first at: #stages) equals: VkShaderStage vertexBit.
+	descriptors writeCamera: camera.
+	self
+		assert: descriptors uniformBuffer copyToByteArray
+		equals: camera viewProjection pushConstantBytes ] ensure: [ descriptors destroy ].
+	self assert: (descriptors lifecycleReport allSatisfy: [ :each |
+			 each value = PVVertexScene releasedLabel ]).
+	descriptors destroy ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - camera' }
 PVGraphicsTest >> testTheCameraViewSaysWhereTheEyeStandsAndWhatItLooksAt [
 	| camera presenter names |
 	camera := PVCamera circlingAt: 0.0 radius: 500.0 height: 150.0 aspectRatio: 1.5.

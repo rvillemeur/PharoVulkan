@@ -34,6 +34,13 @@ VkDescriptorSetLayout >> addStorageBufferBinding: aBindingIndex stageFlags: stag
 			 stages: stageFlags)
 ]
 
+{ #category : 'building' }
+VkDescriptorSetLayout >> addUniformBufferBinding: aBindingIndex stageFlags: stageFlags [
+	bindings add: (VkDescriptorSetLayoutBinding
+			 uniformBufferAt: aBindingIndex
+			 stages: stageFlags)
+]
+
 { #category : 'accessing' }
 VkDescriptorSetLayout >> bindingRows [
 	"The bindings the driver was given, read back out of the declared structures themselves

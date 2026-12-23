@@ -1,5 +1,5 @@
 "
-Vulkan descriptor set. Binds storage buffers to shader binding slots via vkUpdateDescriptorSets. Key method: bindBuffers: to configure buffer descriptors before dispatch.
+Vulkan descriptor set. Binds buffers and sampled images to shader binding slots via vkUpdateDescriptorSets. Key methods: updateStorageBuffer:atBinding: for what a kernel reads and writes, updateUniformBuffer:atBinding: for a block a shader only reads.
 "
 Class {
 	#name : 'VkDescriptorSet',
@@ -72,20 +72,19 @@ VkDescriptorSet >> handle: aHandle [
 ]
 
 { #category : 'private' }
-VkDescriptorSet >> updateBinding: aBindingIndex fromBufferInfo: aBufferInfo [
+VkDescriptorSet >> updateBinding: aBindingIndex type: aDescriptorType fromBufferInfo: aBufferInfo [
 	"The write, filled through the accessors uFFI generated, so no offset is counted here.
 	 externalInstance runs initialize, so the structure type and the null chain pointer are
 	 already in place and only the set, the binding, the count, the type and the pointer are
-	 written. The descriptor type is the one the pool holds, asked rather than restated, so a
-	 write cannot name a type the set was never allocated for. Its store is freed as soon as
-	 the driver has read it; the buffer info it points at belongs to the caller."
+	 written. Its store is freed as soon as the driver has read it; the buffer info it points at
+	 belongs to the caller."
 
 	| write |
 	write := VkWriteDescriptorSet externalInstance
 		         dstSet: handle;
 		         dstBinding: aBindingIndex;
 		         descriptorCount: self class descriptorsPerWrite;
-		         descriptorType: VkDescriptorPool descriptorType;
+		         descriptorType: aDescriptorType;
 		         pBufferInfo: aBufferInfo;
 		         yourself.
 	^ [
@@ -95,6 +94,21 @@ VkDescriptorSet >> updateBinding: aBindingIndex fromBufferInfo: aBufferInfo [
 		  descriptorWrites: write getHandle
 		  descriptorCopyCount: self class copiesPerUpdate
 		  descriptorCopies: ExternalAddress null ] ensure: [ write getHandle free ]
+]
+
+{ #category : 'private' }
+VkDescriptorSet >> updateBuffer: aBuffer type: aDescriptorType atBinding: aBindingIndex [
+	"Point the descriptor at the given binding of this set at the whole of the given buffer.
+	 The buffer info outlives the write that points at it and is freed here, after the driver
+	 has read both."
+
+	| info |
+	info := self bufferInfoOutsideObjectMemoryFor: aBuffer.
+	^ [
+	  self
+		  updateBinding: aBindingIndex
+		  type: aDescriptorType
+		  fromBufferInfo: info ] ensure: [ info getHandle free ]
 ]
 
 { #category : 'updating' }
@@ -130,12 +144,21 @@ VkDescriptorSet >> updateCombinedImageSampler: aSampler view: anImageView atBind
 
 { #category : 'updating' }
 VkDescriptorSet >> updateStorageBuffer: aBuffer atBinding: aBindingIndex [
-	"Point the descriptor at the given binding of this set at the whole of the given buffer.
-	 The buffer info outlives the write that points at it and is freed here, after the driver
-	 has read both."
+	"A kernel's buffer. The descriptor type is the one the pool holds, asked rather than
+	 restated, so a write cannot name a type the set was never allocated for."
 
-	| info |
-	info := self bufferInfoOutsideObjectMemoryFor: aBuffer.
-	^ [ self updateBinding: aBindingIndex fromBufferInfo: info ]
-		  ensure: [ info getHandle free ]
+	^ self
+		  updateBuffer: aBuffer
+		  type: VkDescriptorPool descriptorType
+		  atBinding: aBindingIndex
+]
+
+{ #category : 'updating' }
+VkDescriptorSet >> updateUniformBuffer: aBuffer atBinding: aBindingIndex [
+	"A block the shader only reads, out of a set allocated from a pool of uniform buffers."
+
+	^ self
+		  updateBuffer: aBuffer
+		  type: VkDescriptorType uniformBuffer
+		  atBinding: aBindingIndex
 ]

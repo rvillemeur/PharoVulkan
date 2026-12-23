@@ -120,3 +120,14 @@ VkDescriptorExamples class >> threeStorageBufferDescriptors [
 		  descriptorCount: VkDescriptorPool exampleDescriptorCount;
 		  yourself
 ]
+
+{ #category : 'textures' }
+VkDescriptorExamples class >> uniformBufferOfTheCamera [
+	"One click: the binding the camera's set layout declares, one uniform buffer at the binding
+	 the vertex half reads its matrix from, visible to that stage alone."
+
+	<sampleInstance>
+	^ VkDescriptorSetLayoutBinding
+		  uniformBufferAt: PVKernelExamples cameraBinding
+		  stages: VkShaderStage vertexBit
+]

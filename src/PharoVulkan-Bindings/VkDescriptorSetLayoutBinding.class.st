@@ -62,6 +62,20 @@ VkDescriptorSetLayoutBinding class >> storageBufferAt: aBindingIndex stages: sta
 		  yourself
 ]
 
+{ #category : 'instance creation' }
+VkDescriptorSetLayoutBinding class >> uniformBufferAt: aBindingIndex stages: stageFlags [
+	"A single uniform buffer at a binding number, visible to the given stages: what a vertex half
+	 that reads the camera's matrix declares. The store lives in object memory, like the storage
+	 buffer binding's."
+
+	^ self new
+		  binding: aBindingIndex;
+		  descriptorType: VkDescriptorType uniformBuffer;
+		  descriptorCount: self descriptorsPerBinding;
+		  stageFlags: stageFlags;
+		  yourself
+]
+
 { #category : 'accessing - structure variables' }
 VkDescriptorSetLayoutBinding >> binding [
 	"This method was automatically generated"

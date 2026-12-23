@@ -166,6 +166,18 @@ VkBindingsTest >> testATypeDescriptorShowsItsMembersAsCDeclaresThem [
 		equals: #( #( 'pNext' 'void*' ) #( 'blendConstants' 'float[4]' ) #( 'mask' 'uint32_t:8' ) )
 ]
 
+{ #category : 'tests - descriptors' }
+VkBindingsTest >> testAUniformBufferBindingIsOneBufferVisibleToTheStagesGiven [
+	| binding |
+	binding := VkDescriptorSetLayoutBinding uniformBufferAt: 2 stages: VkShaderStage vertexBit.
+	self assert: binding binding equals: 2.
+	self assert: binding descriptorType equals: VkDescriptorType uniformBuffer.
+	self
+		assert: binding descriptorCount
+		equals: VkDescriptorSetLayoutBinding descriptorsPerBinding.
+	self assert: binding stageFlags equals: VkShaderStage vertexBit
+]
+
 { #category : 'tests' }
 VkBindingsTest >> testAValueNoConstantCarriesIsLabelledWithItsNumber [
 	"A view shows the name of a value, and never a blank: a driver may answer a value newer than

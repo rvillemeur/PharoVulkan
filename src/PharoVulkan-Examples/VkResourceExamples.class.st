@@ -67,6 +67,25 @@ VkResourceExamples class >> bufferFromTheComputePoolOnThisMachine [
 		  context destroy ]
 ]
 
+{ #category : 'examples' }
+VkResourceExamples class >> cameraDescriptorsOfTheLetterCircle [
+	"One click: the uniform buffer, the layout, the pool and the set a camera's matrix reaches the
+	 vertex half through, built on whatever device this machine offers, given one camera and
+	 released with their context, which is what the Lifecycle tab shows."
+
+	<sampleInstance>
+	| context descriptors |
+	context := [ VkContext offscreenGraphicsContext ]
+		           on: VkError
+		           do: [ :error | nil ].
+	context ifNil: [ ^ PVCameraDescriptors new ].
+	^ [
+	  descriptors := PVCameraDescriptors on: context.
+	  descriptors writeCamera: PVGeometryExamples cameraAnEighthRoundItsCircle.
+	  descriptors destroy.
+	  descriptors ] ensure: [ context destroy ]
+]
+
 { #category : 'textures' }
 VkResourceExamples class >> checkerDescriptorsOnThisMachine [
 	"One click: the checkerboard uploaded, its chain blitted on the GPU, a sampler and a set
