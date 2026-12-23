@@ -1,5 +1,5 @@
 "
-Examples of what the scenes draw, each a PVDrawing: the hello triangle and the coloured letter F. Every one is pure object memory — no device is created and no window opens — so a click costs nothing and frees nothing, and the Drawing tab shows the shader pair, the vertex and byte counts and whether depth is asked for.
+Examples of what the scenes draw, each a PVDrawing: the hello triangle and the letter F, coloured and lit. Every one is pure object memory — no device is created and no window opens — so a click costs nothing and frees nothing, and the Drawing tab shows the shader pair, the vertex and byte counts and whether depth is asked for.
 "
 Class {
 	#name : 'PVDrawingExamples',

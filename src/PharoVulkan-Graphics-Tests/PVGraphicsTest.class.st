@@ -214,34 +214,9 @@ PVGraphicsTest >> assertValidSpirv: bytes description: aDescription [
 
 { #category : 'running' }
 PVGraphicsTest >> colouredFWindowSceneDo: aBlock [
-	"Open a real window, build a context and a scene of the turning F against it, pass the
-	 scene to the block, and answer the scene once everything is released. The teardown mirrors
-	 PVWindowColouredFScene class >> openTurningColouredF exactly: scene, context, window,
-	 driver, each released by its own ensure:, because a raise that strands a live VkInstance
-	 or an SDL window still registered with the driver resurfaces as a segfault on the next run
-	 with the validation layers off."
+	"A window scene of the turning F, through windowScene:do:."
 
-	| attributes |
-	attributes := PVWindowAttributes newVulkan.
-	attributes
-		title: PVWindowColouredFScene windowTitle;
-		extent: PVWindowColouredFScene exampleExtent;
-		windowCentered: true.
-	^ PVVulkanDriver installDuring: [
-		  | window |
-		  window := OSWindow createWithAttributes: attributes.
-		  [
-		  | backendWindow context |
-		  backendWindow := window backendWindow.
-		  context := VkContext graphicsContextForExtensions:
-			             backendWindow requiredInstanceExtensions.
-		  [
-		  | scene |
-		  scene := PVWindowColouredFScene
-			           prepare: context
-			           backendWindow: backendWindow.
-		  [ aBlock value: scene ] ensure: [ scene destroy ].
-		  scene ] ensure: [ context destroy ] ] ensure: [ window destroy ] ]
+	^ self windowScene: PVWindowColouredFScene do: aBlock
 ]
 
 { #category : 'helpers - geometry' }
@@ -2629,6 +2604,20 @@ PVGraphicsTest >> testTheLitDrawingUploadsNineFloatsAVertexAndDrawsWithTheLitPai
 ]
 
 { #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitFDrawsFramesInAWindowAndReleasesEverythingOnThisMachine [
+	"The two pushed matrices reach a swapchain too, frame after frame, and the scene leaves
+	 nothing behind."
+
+	| scene |
+	scene := self windowScene: PVWindowLitFScene do: [ :live |
+		         3 timesRepeat: [ live renderFrame ].
+		         self assert: live framesDrawn equals: 3 ].
+	self assert: (scene lifecycleReport allSatisfy: [ :each |
+			 (PVWindowLitFScene unownedSlotNames includes: each key) or: [
+				 each value = PVVertexScene releasedLabel ] ])
+]
+
+{ #category : 'tests - lit F' }
 PVGraphicsTest >> testTheLitFOffscreenRenderKeepsItsPixelRulesAtEveryTurnOfTheGateOnThisMachine [
 	"The light the shader computes against the light the rules predict, on the pixels: square on,
 	 facing the light, turned away from it, and showing its back. A normal left unturned, turned
@@ -2718,6 +2707,20 @@ PVGraphicsTest >> testTheLitShadersCompileToSpirv [
 	self
 		assertValidSpirv: PVLitFShaders fragmentShaderBytes
 		description: 'PVLitFShaders fragmentShaderBytes'
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitWindowSceneTurnsTheLitFAndHandsItsBoundedLoopToTheWatcher [
+	"The lit window scene is the turning F with another drawing and another title; its bounded
+	 run is the F's own, so the OS close button stops it like every other."
+
+	self assert: PVWindowLitFScene superclass equals: PVWindowColouredFScene.
+	self assert: PVWindowLitFScene drawingClass equals: PVLitFDrawing.
+	self deny: PVWindowLitFScene windowTitle = PVWindowColouredFScene windowTitle.
+	self assert: ((PVWindowLitFScene class >> #turnTheLitF) sendsSelector: #run).
+	self
+		assert: (PVWindowLitFScene class lookupSelector: #turnTheFWith:)
+		equals: PVWindowColouredFScene class >> #turnTheFWith:
 ]
 
 { #category : 'tests - matrix' }
@@ -3740,31 +3743,11 @@ PVGraphicsTest >> testWithoutTheDepthTestTheTexturedRenderShowsTheFarFaceAtTheDe
 
 { #category : 'running' }
 PVGraphicsTest >> texturedFWindowSceneDo: aBlock [
-	"colouredFWindowSceneDo: for the textured scene, with the same teardown, each release in
-	 its own ensure:. It names its scene class rather than taking one, because a device test
-	 must name the class it reaches for the coverage test to see it."
+	"A window scene of the textured F, through windowScene:do:. It names its scene class rather
+	 than taking one, because a device test must name the class it reaches for the coverage test
+	 to see it."
 
-	| attributes |
-	attributes := PVWindowAttributes newVulkan.
-	attributes
-		title: PVWindowTexturedFScene windowTitle;
-		extent: PVWindowTexturedFScene exampleExtent;
-		windowCentered: true.
-	^ PVVulkanDriver installDuring: [
-		  | window |
-		  window := OSWindow createWithAttributes: attributes.
-		  [
-		  | backendWindow context |
-		  backendWindow := window backendWindow.
-		  context := VkContext graphicsContextForExtensions:
-			             backendWindow requiredInstanceExtensions.
-		  [
-		  | scene |
-		  scene := PVWindowTexturedFScene
-			           prepare: context
-			           backendWindow: backendWindow.
-		  [ aBlock value: scene ] ensure: [ scene destroy ].
-		  scene ] ensure: [ context destroy ] ] ensure: [ window destroy ] ]
+	^ self windowScene: PVWindowTexturedFScene do: aBlock
 ]
 
 { #category : 'private - helpers' }
@@ -3801,6 +3784,35 @@ PVGraphicsTest >> windowRunPollInterval [
 	 by much nor wakes this process more often than the run can change it."
 
 	^ 20 milliSeconds
+]
+
+{ #category : 'running' }
+PVGraphicsTest >> windowScene: aSceneClass do: aBlock [
+	"Open a real window, build a context and a scene of this class against it, pass the scene to
+	 the block, and answer the scene once everything is released: scene, context, window, driver,
+	 each by its own ensure:, because a raise that strands a live VkInstance or an SDL window
+	 still registered with the driver resurfaces as a segfault on the next run with the
+	 validation layers off."
+
+	| attributes |
+	attributes := PVWindowAttributes newVulkan.
+	attributes
+		title: aSceneClass windowTitle;
+		extent: aSceneClass exampleExtent;
+		windowCentered: true.
+	^ PVVulkanDriver installDuring: [
+		  | window |
+		  window := OSWindow createWithAttributes: attributes.
+		  [
+		  | backendWindow context |
+		  backendWindow := window backendWindow.
+		  context := VkContext graphicsContextForExtensions:
+			             backendWindow requiredInstanceExtensions.
+		  [
+		  | scene |
+		  scene := aSceneClass prepare: context backendWindow: backendWindow.
+		  [ aBlock value: scene ] ensure: [ scene destroy ].
+		  scene ] ensure: [ context destroy ] ] ensure: [ window destroy ] ]
 ]
 
 { #category : 'running' }

@@ -68,6 +68,18 @@ PVSceneExamples class >> openTurningColouredF [
 	^ PVWindowColouredFScene turnTheF
 ]
 
+{ #category : 'examples' }
+PVSceneExamples class >> openTurningLitF [
+	"One click: the letter F turning in a window under one light until you close it. The light
+	 stands beside the viewer, to the left, so a face is brightest a little before or after it
+	 is seen square on. The inspector opens on the live scene while it turns and shows the
+	 released scene once the window is closed. It opens a window and drives the GPU, so run it
+	 alone."
+
+	<sampleInstance>
+	^ PVWindowLitFScene turnTheLitF
+]
+
 { #category : 'textured F' }
 PVSceneExamples class >> openTurningTexturedF [
 	"One click: the letter F turning in a window with the checkerboard on every face until you
