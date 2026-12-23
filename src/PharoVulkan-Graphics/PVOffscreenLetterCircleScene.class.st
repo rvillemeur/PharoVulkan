@@ -35,6 +35,13 @@ PVOffscreenLetterCircleScene class >> gateTurns [
 ]
 
 { #category : 'probes' }
+PVOffscreenLetterCircleScene >> cameraOn: anExtent [
+	"The camera at my turn, for a picture of this extent."
+
+	^ self drawing cameraAtTurn: self turn aspectRatio: anExtent x / anExtent y
+]
+
+{ #category : 'probes' }
 PVOffscreenLetterCircleScene >> predictedRulesOn: anExtent testingDepth: aBoolean [
 	| projected placements shown |
 	projected := self projectedOn: anExtent.
@@ -54,7 +61,7 @@ PVOffscreenLetterCircleScene >> projectedOn: anExtent [
 	"The letters as the camera at my turn sees them on a picture of this extent."
 
 	^ PVProjectedLetters
-		  camera: (self drawing cameraAtTurn: self turn aspectRatio: anExtent x / anExtent y)
+		  camera: (self cameraOn: anExtent)
 		  placements: (self drawing placementsAtTurn: self turn)
 		  extent: anExtent
 ]
@@ -63,6 +70,6 @@ PVOffscreenLetterCircleScene >> projectedOn: anExtent [
 PVOffscreenLetterCircleScene >> writeFrameData [
 	self drawing
 		writeFrameInto: descriptors
+		camera: (self cameraOn: target extent)
 		atTurn: self turn
-		aspectRatio: target extent x / target extent y
 ]

@@ -181,6 +181,17 @@ PVGraphicsTest class >> testPackageNames [
 ]
 
 { #category : 'helpers - drawing' }
+PVGraphicsTest >> assertCircleWindowScene: aScene draws: aCount [
+	"What every window of the circle leaves behind: the frames it was asked for, and nothing of
+	 the device."
+
+	self assert: aScene framesDrawn equals: aCount.
+	self assert: (aScene lifecycleReport allSatisfy: [ :each |
+			 (aScene class unownedSlotNames includes: each key) or: [
+				 each value = PVVertexScene releasedLabel ] ])
+]
+
+{ #category : 'helpers - drawing' }
 PVGraphicsTest >> assertEveryPixelRuleOf: aScene [
 	aScene pixelRules do: [ :rule |
 		self
@@ -2683,6 +2694,15 @@ PVGraphicsTest >> testTheCircleStandsFiveLettersAtEvenStepsEachFacingOutwards [
 		equals: (placements collect: [ :each | each floats ])
 ]
 
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheCircleWindowRunsUntilItsWindowIsClosedLikeEveryOther [
+	| scene |
+	scene := PVWindowLetterCircleScene new.
+	self assert: scene class drawingClass equals: PVLetterCircleDrawing.
+	self assert: ((scene class class lookupSelector: #showTheCircle) sendsSelector: #run).
+	self deny: scene class windowTitle = PVWindowColouredFScene windowTitle
+]
+
 { #category : 'tests - letter F' }
 PVGraphicsTest >> testTheColouredFComparisonViewShowsAPassForEveryRuleAndChangesNoPixel [
 	"The offscreen F's own view, built through the presenter builder as the inspector builds
@@ -3365,6 +3385,31 @@ PVGraphicsTest >> testTheOffscreenScenesShareOnePresentationAndNameOnlyWhatTheyD
 		do: [ :selector | self assert: (PVOffscreenScene includesSelector: selector) ].
 	self assert: PVOffscreenTriangleScene drawingClass equals: PVTriangleDrawing.
 	self assert: PVOffscreenColouredFScene drawingClass equals: PVColouredFDrawing
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheOrbitingCameraDrawsFramesInAWindowAndReleasesEverythingOnThisMachine [
+	"The camera moves on between two frames and the matrix written for the last one is the one the
+	 uniform buffer holds."
+
+	| scene cameras |
+	cameras := OrderedCollection new.
+	scene := self
+		         windowScene: PVWindowLetterCircleScene
+		         contextFrom: [ :extensions |
+			         VkContext graphicsContextForExtensions: extensions ]
+		         do: [ :live |
+			         3 timesRepeat: [
+				         cameras add: live camera.
+				         live renderFrame.
+				         self
+					         assert: live descriptors uniformBuffer copyToByteArray
+					         equals: cameras last viewProjection pushConstantBytes ] ].
+	self assertCircleWindowScene: scene draws: 3.
+	self assert: (cameras collect: [ :each | each eye ]) asSet size equals: 3.
+	self
+		assert: cameras first eye
+		equals: (PVLetterCircleDrawing new cameraAtTurn: 0 aspectRatio: 1) eye
 ]
 
 { #category : 'tests - matrix' }

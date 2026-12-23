@@ -45,6 +45,16 @@ PVSceneExamples class >> openGlslRenderTriangle [
 ]
 
 { #category : 'examples' }
+PVSceneExamples class >> openLetterCircle [
+	"One click: five lit letters on a circle in a window, the camera going round them until you
+	 close it. The inspector opens on the live scene while it runs and shows the released scene
+	 once the window is closed. It opens a window and drives the GPU, so run it alone."
+
+	<sampleInstance>
+	^ PVWindowLetterCircleScene showTheCircle
+]
+
+{ #category : 'examples' }
 PVSceneExamples class >> openRenderTriangle [
 	"One click: the hand-written SPIR-V triangle in a window of its own, drawn until you close
 	 it; the inspector opens on the live scene. The scene class keeps renderTriangle because
