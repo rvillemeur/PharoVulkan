@@ -4,7 +4,7 @@ Written 2026-12-23, against `bce2a17`. The review read PharoVulkan and VectorGra
 document holds the PharoVulkan findings, the rules both projects share, and the order of work for
 both. The VectorGraphics findings are in `VectorGraphics/doc/REVIEW-2-PLAN.md`.
 
-Points are executed one at a time, each on the user's word. Only point 1 has been started.
+Points are executed one at a time, each on the user's word. Points 1 and 2 are done.
 
 ## Verdict
 
@@ -99,8 +99,8 @@ For PharoVulkan:
 
 | # | Work | Gain | Risk | Status |
 |---|---|---|---|---|
-| 1 | Failing tests, then fix defects A and B | very high | medium | done; device test not run |
-| 2 | Commit `VectorGraphics-Vulkan`, add the extension gate | high | low | |
+| 1 | Failing tests, then fix defects A and B | very high | medium | done |
+| 2 | Commit `VectorGraphics-Vulkan`, add the extension gate | high | low | done |
 | 3 | Correct false documentation; add licence, `.gitignore`, CI for driver-free groups | high | low | |
 | 4 | Change the rules, archive finished plans | high | low | |
 | 5 | Delete dead code, narrow the broad handler | medium | low | |
@@ -138,8 +138,8 @@ the compute path. Only its parameters and its returned value stay its own.
 - `PVBlockSimulation >> withOneRegisterPerTemporary` is fix A. `PVSPIRVEmitter >> emitLoopFrom:in:`
   is the one body both loop paths now share, and `compileLoop:annotation:` went from 87 lines to
   18.
-- `PVComputeTest >> testLoopsOverSharedValuesOnDevice` compares the numbers the device computes.
-  It has not been run yet.
+- `PVComputeTest >> testLoopsOverSharedValuesOnDevice` compares the numbers the device computes
+  with those worked out from the source, and passes.
 
 **Found on the way, fixed: defect C.** A temporary assigned in a loop's condition was not seen by
 the body. In `[ t := b at: i. t < 4.0 ] whileTrue: [ s := s + t. ... ]` the body added the value `t`
@@ -151,7 +151,7 @@ had before the loop, and `spirv-val` accepted the module.
   exit reads it: `PVBlockSimulation >> withOneRegisterPerTemporaryKeeping:`.
 - The tests failed first. Both modules were read in `spirv-dis` form, and every other `<gpu>` method
   loaded in the image, those of VectorGraphics included, compiles to the same bytes as before.
-- `PVComputeTest >> testLoopsAssigningInTheirConditionOnDevice` has not been run yet.
+- `PVComputeTest >> testLoopsAssigningInTheirConditionOnDevice` passes on the device.
 
 **Found on the way, not fixed.**
 
