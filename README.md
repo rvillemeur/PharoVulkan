@@ -75,7 +75,7 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Compiler` | 25 | Pharo bytecode → SPIR-V: decode, register IR, type inference, blocks, recogniser, emit, the DSL selector table, and the `spirv-val` wrapper |
 | `PharoVulkan-Core` | 18 | `VkContext`, `VkDevice`, `VkPhysicalDevice`, `VkQueue`, `VkBuffer`, command pool and buffer, `VkShaderModule`, `VkPipelineLayout`, the device capability survey |
 | `PharoVulkan-Compute` | 19 | Descriptor set layout, descriptor pool and set, compute pipeline, `PVComputeKernel`, the cooperative matrix path, the benchmarks |
-| `PharoVulkan-Graphics` | 64 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
+| `PharoVulkan-Graphics` | 65 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
 | `PharoVulkan-Generator` | 15 | Reads `vk.xml` and `spirv.core.grammar.json`, and writes the bindings and the SPIR-V builder from them |
 | `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding every `<sampleInstance>` example |
 | `PharoVulkan-Documentation` | 4 | The architecture of the project declared to ArchDoc, in the `documentation` group alone |
@@ -88,7 +88,7 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (119), `PVSpirvValidatorTest` (33) |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) |
 | `PharoVulkan-Compute-Tests` | `PVComputeTest` (64) |
-| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (214), `VkImageTest` (28) |
+| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (215), `VkImageTest` (28) |
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
 
