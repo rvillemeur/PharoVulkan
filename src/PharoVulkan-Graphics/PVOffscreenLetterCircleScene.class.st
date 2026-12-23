@@ -43,16 +43,15 @@ PVOffscreenLetterCircleScene >> cameraOn: anExtent [
 
 { #category : 'probes' }
 PVOffscreenLetterCircleScene >> predictedRulesOn: anExtent testingDepth: aBoolean [
-	| projected placements shown |
+	| projected shown |
 	projected := self projectedOn: anExtent.
-	placements := self drawing placementsAtTurn: self turn.
 	shown := (projected faceProbesTestingDepth: aBoolean)
 	         , (projected overlapProbesTestingDepth: aBoolean).
 	^ (shown collect: [ :probe |
 		   self
 			   ruleAt: probe key
 			   showing: probe value value face
-			   turned: (placements at: probe value key) turn ])
+			   turned: (projected placements at: probe value key) turn ])
 	  , (projected gapProbes collect: [ :pixel | self clearedRuleAt: pixel ])
 ]
 

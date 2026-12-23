@@ -106,6 +106,14 @@ PVProjectedLetters >> pixelBetween: anIndex and: anotherIndex [
 	^ (letters at: anIndex) pixelOf: local
 ]
 
+{ #category : 'accessing' }
+PVProjectedLetters >> placements [
+	"Where each letter stands, in the order of letters. A rule reads the turn of a letter here, so
+	 it cannot be predicted for another circle than the one projected."
+
+	^ placements
+]
+
 { #category : 'reporting' }
 PVProjectedLetters >> probeRows [
 	"For each letter, how many of its faces show their middle; then the pixels where one letter
