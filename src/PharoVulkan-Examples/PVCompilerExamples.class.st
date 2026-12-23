@@ -133,6 +133,24 @@ PVCompilerExamples class >> simulationOfAClampConditionBlock [
 ]
 
 { #category : 'examples' }
+PVCompilerExamples class >> simulationOfALoopEntryThatSharesARegister [
+	"One click: the block before the loop of a kernel whose accumulator starts from the value it
+	 adds. Open the Temporaries tab: two temporaries hold one register. Send
+	 withOneRegisterPerTemporary to it to see what the loop is entered with."
+
+	<sampleInstance>
+	| method annotation node |
+	method := PVKernelExamples >> #repeatedSumOf:data:out:.
+	annotation := PVTypeAnnotation fromMethod: method.
+	node := PVStructuredCFGRecognizer recognizeFrom:
+		        (PVCFGBuilder buildBytecodeBlocks: (PVBytecodeDecoder decode: method)).
+	^ PVBlockSimulator new
+		  simulateBlock: node preheaderBlock
+		  initialTempDefs: annotation paramTempDefs
+		  startingNextReg: annotation params size + 1
+]
+
+{ #category : 'examples' }
 PVCompilerExamples class >> standardSelectorTable [
 	"One click: the dispatch table the compiler builds for every kernel it decodes. Open the
 	 Dispatch tab to read every send the DSL maps, the SPIR-V operation it becomes and the type

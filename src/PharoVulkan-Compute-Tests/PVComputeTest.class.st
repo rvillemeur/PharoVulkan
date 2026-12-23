@@ -43,6 +43,30 @@ PVComputeTest >> assertHalf: actual matchesReference: expected [
 ]
 
 { #category : 'helpers' }
+PVComputeTest >> assertKernel: aSelector on: input answers: expected [
+	"Dispatch one invocation per element of the input through a kernel that reads one buffer
+	 and writes another."
+
+	| bufIn bufOut kernel result |
+	bufIn := VkBuffer storageBuffer: input size on: ctx device.
+	bufOut := VkBuffer storageBuffer: input size on: ctx device.
+	[
+	bufIn putF32s: input.
+	bufOut putF32s: (Array new: input size withAll: -1.0).
+	kernel := PVComputeKernel fromMethod: PVCfgShapeFixture >> aSelector on: ctx.
+	kernel bindBuffer: bufIn.
+	kernel bindBuffer: bufOut.
+	kernel prepare.
+	kernel dispatch: 1 y: 1 z: 1.
+	result := bufOut getF32s.
+	expected doWithIndex: [ :each :index |
+		self assert: (result at: index) closeTo: each ].
+	kernel destroy ] ensure: [
+		bufIn destroy.
+		bufOut destroy ]
+]
+
+{ #category : 'helpers' }
 PVComputeTest >> bAtRow: r col: c [
 	^ ((3 * r + c) \\ 5) / 5.0
 ]
@@ -999,6 +1023,28 @@ PVComputeTest >> testLocalInvocationIdOnDevice [
 	kernel destroy ] ensure: [
 		bufIn destroy.
 		bufOut destroy ]
+]
+
+{ #category : 'tests - control flow' }
+PVComputeTest >> testLoopsOverSharedValuesOnDevice [
+	"What each kernel answers for an element v, worked out from its source: v added four times
+	 to itself; v + 4 beside v doubled four times; and three outer steps of sum := 3 * sum + v.
+	 A temporary read as another gives a different number in each."
+
+	| input |
+	input := #( 1.0 2.0 3.0 5.0 ).
+	self
+		assertKernel: #computeLoopFromAValueItReads:data:out:
+		on: input
+		answers: (input collect: [ :v | 5 * v ]).
+	self
+		assertKernel: #computeLoopOfTwoAccumulators:data:out:
+		on: input
+		answers: (input collect: [ :v | v + 4 + (16 * v) ]).
+	self
+		assertKernel: #computeNestedLoopsFromValuesTheyRead:data:out:
+		on: input
+		answers: (input collect: [ :v | 40 * v ])
 ]
 
 { #category : 'tests' }

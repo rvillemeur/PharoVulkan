@@ -513,6 +513,25 @@ PVKernelExamples >> relu: x [
 ]
 
 { #category : 'kernels' }
+PVKernelExamples >> repeatedSumOf: wi data: data out: output [
+	"A compute kernel whose accumulator starts from the value it adds: every invocation writes
+	 five times its own element of data."
+
+	<gpu>
+	<param: #workItem named: #wi>
+	<param: #bufferOf_f32 named: #data>
+	<param: #bufferOf_f32 named: #output>
+	| i start sum |
+	start := data at: wi x.
+	sum := start.
+	i := 0.
+	[ i < 4 ] whileTrue: [
+		sum := sum + start.
+		i := i + 1 ].
+	output at: wi x put: sum
+]
+
+{ #category : 'kernels' }
 PVKernelExamples >> sqrtF32: x [
 <gpu>
 <param: #f32 named: #x>

@@ -48,10 +48,11 @@ PVLoopNode >> emitComputeKernelWith: aCompiler [
 
 { #category : 'emitting' }
 PVLoopNode >> emitKernelWith: aCompiler [
+	"The emitter infers its own types here too; see emitComputeKernelWith:."
+
 	^ PVSPIRVEmitter
 		  compileLoop: self
 		  annotation: aCompiler annotation
-		  typeMap: aCompiler typeMap
 		  selectorTable: aCompiler selectorTable
 ]
 
@@ -101,10 +102,11 @@ PVLoopNode >> simulationsWith: ann selectorTable: st [
 	 preheader may leave a value on the stack that the code after the loop pops."
 
 	| preheaderSim headerSim latchSim exitSim |
-	preheaderSim := PVBlockSimulator new
-		                simulateBlock: self preheaderBlock
-		                initialTempDefs: ann paramTempDefs
-		                startingNextReg: ann params size + 1.
+	preheaderSim := (PVBlockSimulator new
+		                 simulateBlock: self preheaderBlock
+		                 initialTempDefs: ann paramTempDefs
+		                 startingNextReg: ann params size + 1)
+		                withOneRegisterPerTemporary.
 	headerSim := PVBlockSimulator new
 		             simulateBlock: self headerBlock
 		             initialTempDefs: preheaderSim tempDefs

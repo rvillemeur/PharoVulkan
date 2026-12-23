@@ -98,6 +98,20 @@ PVCompilerTest >> arrayStridesIn: bytes [
 ]
 
 { #category : 'private - cfg shapes' }
+PVCompilerTest >> assertNoFloatAdditionReadsOneIdTwice: aSelector [
+	"Every addition of the kernel's source adds two values that differ, so an OpFAdd whose
+	 operands are one id is a temporary that was read as another. spirv-val accepts such a
+	 module. The operands follow the result type and the result id."
+
+	| additions |
+	additions := self
+		             operandsOf: SpvOpcode opFAdd
+		             in: (PVKernelCompiler compileMethod: PVCfgShapeFixture >> aSelector).
+	self deny: additions isEmpty.
+	additions do: [ :each | self deny: each third equals: each fourth ]
+]
+
+{ #category : 'private - cfg shapes' }
 PVCompilerTest >> assertShapeCompiles: aSelector [
 	"A shape the recogniser does represent must emit a SPIR-V module. Checks the magic
 	 word against SpvSerializer rather than a literal byte pattern."
@@ -338,6 +352,12 @@ PVCompilerTest >> suffixOfATestPackage [
 	^ '-Tests'
 ]
 
+{ #category : 'tests - loops over shared values' }
+PVCompilerTest >> testALoopReadsTheValueItsAccumulatorStartedFrom [
+
+	self assertNoFloatAdditionReadsOneIdTwice: #computeLoopFromAValueItReads:data:out:
+]
+
 { #category : 'tests - dispatch' }
 PVCompilerTest >> testAMappingAnswersTheEmitterSelectorOfItsOwnOperation [
 	"A mapping knows how it is emitted: that is what moved out of the emitter. An operation
@@ -359,6 +379,13 @@ PVCompilerTest >> testAMappingAnswersTheEmitterSelectorOfItsOwnOperation [
 	self
 		assert: (PVSelectorMapping spirvOp: #OpFAdd resultType: #f32) emitterSelector
 		equals: nil
+]
+
+{ #category : 'tests - loops over shared values' }
+PVCompilerTest >> testANestedLoopReadsTheValuesItsAccumulatorsStartedFrom [
+
+	self assertNoFloatAdditionReadsOneIdTwice:
+		#computeNestedLoopsFromValuesTheyRead:data:out:
 ]
 
 { #category : 'tests - push constants' }
@@ -462,6 +489,41 @@ PVCompilerTest >> testASampledTextureBecomesAUniformConstantVariableInItsSetAndB
 	self assert: (locations collect: [ :each | each third ]) equals: #( 0 0 )
 ]
 
+{ #category : 'tests - loops over shared values' }
+PVCompilerTest >> testAScalarLoopLacksOnlyItsEntryPoint [
+	"A scalar function is refused as a standalone module for having no entry point. The tool
+	 reports that last, so any other fault in the function shows here in its place."
+
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	#( #loopFromItsParameter: #oneLoop: ) do: [ :each |
+		| report |
+		report := (PVSpirvValidator on:
+			           (PVKernelCompiler compileMethod: PVCfgShapeFixture >> each))
+			          validationOutput.
+		self
+			assert: (report includesSubstring: 'No OpEntryPoint')
+			description: report ]
+]
+
+{ #category : 'tests - loops over shared values' }
+PVCompilerTest >> testAScalarLoopReadsTheParameterItsAccumulatorStartedFrom [
+
+	self assertNoFloatAdditionReadsOneIdTwice: #loopFromItsParameter:
+]
+
+{ #category : 'tests - loops over shared values' }
+PVCompilerTest >> testAScalarLoopTypesEachPhiAsTheValueItCarries [
+	"The counter is an integer and the accumulator a float, so the two phis have two result
+	 types. The result type is the first operand word of an instruction that has one."
+
+	| phis |
+	phis := self
+		        operandsOf: SpvOpcode opPhi
+		        in: (PVKernelCompiler compileMethod: PVCfgShapeFixture >> #loopFromItsParameter:).
+	self assert: phis size equals: 2.
+	self deny: phis first first equals: phis second first
+]
+
 { #category : 'tests - block simulation' }
 PVCompilerTest >> testASimulatedBlockNamesItsFiveParts [
 	| node sim |
@@ -475,6 +537,22 @@ PVCompilerTest >> testASimulatedBlockNamesItsFiveParts [
 	self assert: sim resultReg isNumber.
 	self assert: sim nextReg > 1.
 	self assert: sim stack isCollection
+]
+
+{ #category : 'tests - block simulation' }
+PVCompilerTest >> testATemporaryLeavesTheRegisterTheStackHolds [
+	"The exit block of a loop pops what the entry block left on the stack, so a phi must not
+	 take that register over either."
+
+	| simulator sim |
+	simulator := PVStackSimulator new.
+	simulator tempDefs at: 0 put: 1.
+	simulator stack addLast: 1.
+	simulator nextReg: 1.
+	sim := (PVBlockSimulation ofSimulator: simulator) withOneRegisterPerTemporary.
+	self assert: (sim tempDefs at: 0) equals: 2.
+	self assert: sim stack asArray equals: #( 1 ).
+	self assert: sim regOps size equals: 1
 ]
 
 { #category : 'tests - uniforms' }
@@ -1230,6 +1308,18 @@ PVCompilerTest >> testLoopKernelCompiles [
 	self assertSpirvMagic: bytes description: 'testLoopKernelCompiles'
 ]
 
+{ #category : 'tests - loops over shared values' }
+PVCompilerTest >> testLoopsOverSharedValuesAreValidSpirv [
+
+	PVSpirvValidator isAvailable ifFalse: [ ^ self skip ].
+	#( #computeLoopFromAValueItReads:data:out: #computeLoopOfTwoAccumulators:data:out:
+	   #computeNestedLoopsFromValuesTheyRead:data:out: ) do: [ :each |
+		| validator |
+		validator := PVSpirvValidator on:
+			             (PVKernelCompiler compileMethod: PVCfgShapeFixture >> each).
+		self assert: validator isValid description: validator validationReport ]
+]
+
 { #category : 'tests' }
 PVCompilerTest >> testMat4MulCompiles [
 | bytes |
@@ -1476,6 +1566,29 @@ PVCompilerTest >> testSelectorTableMapsHalfBufferAccess [
 	self
 		assert: (st at: 'at:put:' receiverType: #bufferOf_f16) resultTypeSymbol
 		equals: #void
+]
+
+{ #category : 'tests - block simulation' }
+PVCompilerTest >> testSeparatedTemporariesShareNoRegister [
+	| sim entered registers |
+	sim := PVCompilerExamples simulationOfALoopEntryThatSharesARegister.
+	self assert: sim tempDefs values asSet size < sim tempDefs size.
+	entered := sim withOneRegisterPerTemporary.
+	registers := entered tempDefs values.
+	self assert: registers asSet size equals: registers size.
+	self assert: entered tempDefs keys asSet equals: sim tempDefs keys asSet.
+	self assert: entered nextReg equals: registers max
+]
+
+{ #category : 'tests - block simulation' }
+PVCompilerTest >> testSeparatingTemporariesLeavesTheSimulationItIsSentToAlone [
+	| sim definitions operationCount |
+	sim := PVCompilerExamples simulationOfALoopEntryThatSharesARegister.
+	definitions := sim tempDefs copy.
+	operationCount := sim regOps size.
+	sim withOneRegisterPerTemporary.
+	self assert: sim tempDefs equals: definitions.
+	self assert: sim regOps size equals: operationCount
 ]
 
 { #category : 'tests - selector table' }
@@ -1926,6 +2039,18 @@ PVCompilerTest >> testTheSetAndTheBindingOfAUniformAreReadEachFromItsOwnArgument
 	self assert: uniform binding equals: PVBoundParamFixture matrixBinding
 ]
 
+{ #category : 'tests - block simulation' }
+PVCompilerTest >> testTheTemporariesTabHasOneRowPerTemporary [
+	| sim |
+	sim := PVCompilerExamples simulationOfALoopEntryThatSharesARegister.
+	self assert: sim temporaryRows size equals: sim tempDefs size.
+	self assert:
+		((sim temporaryRows select: [ :each | each value includesSubstring: 'shared' ]) size
+			 >= 2).
+	self assert: (sim withOneRegisterPerTemporary temporaryRows noneSatisfy: [ :each |
+			 each value includesSubstring: 'shared' ])
+]
+
 { #category : 'tests - sampling' }
 PVCompilerTest >> testTheTexturedFragmentModuleIsValidSpirv [
 	"Only the tool says the module is legal: an image type with an operand out of place, or a
@@ -2029,6 +2154,12 @@ PVCompilerTest >> testTiledHalfMatmulModuleIsValidSpirv [
 		             (PVKernelCompiler compileMethod:
 			              (PVKernelExamples tiledMatmulFor: #f16)).
 	self assert: validator isValid description: validator validationOutput
+]
+
+{ #category : 'tests - loops over shared values' }
+PVCompilerTest >> testTwoAccumulatorsStartedFromOneValueStaySeparate [
+
+	self assertNoFloatAdditionReadsOneIdTwice: #computeLoopOfTwoAccumulators:data:out:
 ]
 
 { #category : 'tests - uniforms' }

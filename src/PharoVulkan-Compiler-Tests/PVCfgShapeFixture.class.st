@@ -9,6 +9,45 @@ Class {
 	#tag : 'Fixtures'
 }
 
+{ #category : 'loops over shared values' }
+PVCfgShapeFixture >> computeLoopFromAValueItReads: aWorkItem data: aBuffer out: anOutput [
+	"The accumulator starts from the value the body adds to it, so before the loop one value
+	 has two names and inside the loop only one of them changes."
+
+	<gpu>
+	<param: #workItem named: #aWorkItem>
+	<param: #bufferOf_f32 named: #aBuffer>
+	<param: #bufferOf_f32 named: #anOutput>
+	| i start sum |
+	start := aBuffer at: aWorkItem x.
+	sum := start.
+	i := 0.
+	[ i < 4 ] whileTrue: [
+		sum := sum + start.
+		i := i + 1 ].
+	anOutput at: aWorkItem x put: sum
+]
+
+{ #category : 'loops over shared values' }
+PVCfgShapeFixture >> computeLoopOfTwoAccumulators: aWorkItem data: aBuffer out: anOutput [
+	"Two accumulators start from one value and then go separate ways."
+
+	<gpu>
+	<param: #workItem named: #aWorkItem>
+	<param: #bufferOf_f32 named: #aBuffer>
+	<param: #bufferOf_f32 named: #anOutput>
+	| i start sum product |
+	start := aBuffer at: aWorkItem x.
+	sum := start.
+	product := start.
+	i := 0.
+	[ i < 4 ] whileTrue: [
+		sum := sum + 1.0.
+		product := product * 2.0.
+		i := i + 1 ].
+	anOutput at: aWorkItem x put: sum + product
+]
+
 { #category : 'recognised shapes' }
 PVCfgShapeFixture >> computeLoopSum: aWorkItem data: aBuffer out: anOutput [
 	"One whileTrue: in a compute kernel. The loop was flattened to a single pass before
@@ -49,6 +88,30 @@ PVCfgShapeFixture >> computeNestedLoops: aWorkItem data: aBuffer out: anOutput [
 	anOutput at: aWorkItem x put: acc
 ]
 
+{ #category : 'loops over shared values' }
+PVCfgShapeFixture >> computeNestedLoopsFromValuesTheyRead: aWorkItem data: aBuffer out: anOutput [
+	"The same sharing at both entries of a nested loop: sum starts from start before the outer
+	 loop, and partial starts from sum before the inner one."
+
+	<gpu>
+	<param: #workItem named: #aWorkItem>
+	<param: #bufferOf_f32 named: #aBuffer>
+	<param: #bufferOf_f32 named: #anOutput>
+	| i j start sum partial |
+	start := aBuffer at: aWorkItem x.
+	sum := start.
+	i := 0.
+	[ i < 3 ] whileTrue: [
+		partial := sum.
+		j := 0.
+		[ j < 2 ] whileTrue: [
+			partial := partial + sum.
+			j := j + 1 ].
+		sum := partial + start.
+		i := i + 1 ].
+	anOutput at: aWorkItem x put: sum
+]
+
 { #category : 'recognised shapes' }
 PVCfgShapeFixture >> computeSelectionClamp: aWorkItem data: aBuffer out: anOutput [
 	"One ifTrue:ifFalse: in a compute kernel. Raised PVTypeError: No mapping for at:put:
@@ -79,6 +142,21 @@ PVCfgShapeFixture >> computeTwoSequentialSelections: aWorkItem data: aBuffer out
 	r := v < 0.0 ifTrue: [ 0.0 ] ifFalse: [ v ].
 	r := r < 1.0 ifTrue: [ r ] ifFalse: [ 1.0 ].
 	anOutput at: aWorkItem x put: r
+]
+
+{ #category : 'loops over shared values' }
+PVCfgShapeFixture >> loopFromItsParameter: x [
+	"An f32 accumulator beside an integer counter, started from the parameter the body reads."
+
+	<gpu>
+	<param: #f32 named: #x>
+	| i sum |
+	sum := x.
+	i := 0.
+	[ i < 4 ] whileTrue: [
+		sum := sum + x.
+		i := i + 1 ].
+	^ sum
 ]
 
 { #category : 'rejected shapes' }

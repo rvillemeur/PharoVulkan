@@ -119,9 +119,8 @@ PVSPIRVEmitter class >> compileKernel: regOps typeMap: aTypeMap annotation: ann 
 ]
 
 { #category : 'compilation' }
-PVSPIRVEmitter class >> compileLoop: loopNode annotation: ann typeMap: aTypeMap selectorTable: st [
+PVSPIRVEmitter class >> compileLoop: loopNode annotation: ann selectorTable: st [
 	^ self new
-			typeMap: aTypeMap;
 			selectorTable: st;
 			compileLoop: loopNode annotation: ann
 ]
@@ -545,16 +544,16 @@ PVSPIRVEmitter >> compileComputeKernelLoop: loopNode annotation: ann [
 	 simulation produces. Passing the whole-method map in was what made a compute kernel
 	 with a selection raise No mapping for at:put:."
 
-	| interfaces sims phis |
+	| interfaces sims spvFunc |
 	self annotation: ann.
 	self module beShaderModule.
 	interfaces := self emitComputeInterfaces.
 	sims := loopNode simulationsWith: ann selectorTable: selectorTable.
 	self typeMap: (sims at: #typeMap).
-	phis := (sims at: #preheader) loopPhisWithLatch: (sims at: #latch).
-	^ self
-		  finishComputeMain: (self emitComputeLoopFrom: sims phis: phis)
-		  interfaces: interfaces
+	spvFunc := self newComputeMainFunction.
+	(self emitLoopFrom: sims in: spvFunc) terminate:
+		(SpvInstruction opcode: SpvOpcode opReturn operands: #(  )).
+	^ self finishComputeMain: spvFunc interfaces: interfaces
 ]
 
 { #category : 'compiling - compute' }
@@ -608,101 +607,23 @@ PVSPIRVEmitter >> compileKernel: regOps annotation: ann name: funcName [
 
 { #category : 'emitting - compute' }
 PVSPIRVEmitter >> compileLoop: loopNode annotation: ann [
-	"A compute kernel whose body is one loop, answering a value. The four blocks are the
-	 preheader, the header that tests the condition, the latch that runs the body and branches
-	 back, and the exit that answers.
+	"A function whose body is one loop, answering a value. Its types are inferred over the
+	 per-block simulations, as in the compute entry point, so that a counter and an accumulator
+	 of different types each get a phi of their own type."
 
-	 A temporary the body changes is loop-carried: the header needs an OpPhi joining the value
-	 the preheader left with the value the latch produced. The phi instructions are prepended to
-	 the header once both ids are known, because a phi must stand at the top of its block."
-
-	| mod paramTempDefs preheaderSim headerSim latchSim exitSim carried preInitRegs latchResultRegs phiInitIds phiLatchIds phiIds spvFunc preBlock headerBlock latchBlock exitBlock phiType |
+	| sims spvFunc |
 	self annotation: ann.
-	mod := self module.
-	mod beShaderModule.
-	paramTempDefs := Dictionary new.
-	ann params doWithIndex: [ :param :index |
-		| paramId |
-		paramId := mod newId.
-		self regMap at: index put: paramId.
-		paramTempDefs at: index - 1 put: index.
-		typeMap at: index put: param type ].
-	preheaderSim := PVBlockSimulator new
-		                simulateBlock: loopNode preheaderBlock
-		                initialTempDefs: paramTempDefs
-		                startingNextReg: ann params size + 1.
-	headerSim := PVBlockSimulator new
-		             simulateBlock: loopNode headerBlock
-		             initialTempDefs: preheaderSim tempDefs
-		             startingNextReg: preheaderSim nextReg.
-	latchSim := PVBlockSimulator new
-		            simulateBlock: loopNode bodyBlocks first
-		            initialTempDefs: preheaderSim tempDefs
-		            startingNextReg: headerSim nextReg.
-	exitSim := PVBlockSimulator new
-		           simulateBlock: loopNode exitBlock
-		           initialTempDefs: preheaderSim tempDefs
-		           startingNextReg: latchSim nextReg
-		           initialStack: preheaderSim stack.
-	carried := OrderedCollection new.
-	preInitRegs := Dictionary new.
-	latchResultRegs := Dictionary new.
-	preheaderSim tempDefs keysAndValuesDo: [ :key :preRegister |
-		| latchRegister |
-		latchRegister := latchSim tempDefs at: key ifAbsent: [ preRegister ].
-		latchRegister ~= preRegister ifTrue: [
-			carried add: key.
-			preInitRegs at: key put: preRegister.
-			latchResultRegs at: key put: latchRegister ] ].
-	carried do: [ :key |
-		typeMap at: (preInitRegs at: key) put: ann params first type ].
-	spvFunc := self valueFunctionFor: ann in: mod.
-	preBlock := spvFunc addBlock.
-	headerBlock := spvFunc addBlock.
-	latchBlock := spvFunc addBlock.
-	exitBlock := spvFunc addBlock.
-	self emitRegOps: preheaderSim regOps block: preBlock.
-	phiInitIds := Dictionary new.
-	carried do: [ :key |
-		phiInitIds at: key put: (self spvIdFor: (preInitRegs at: key)) ].
-	preBlock terminate: (self branchTo: headerBlock).
-	phiIds := Dictionary new.
-	carried do: [ :key |
-		| phiId |
-		phiId := mod newId.
-		phiIds at: key put: phiId.
-		self regMap at: (preInitRegs at: key) put: phiId ].
-	self emitRegOps: headerSim regOps block: headerBlock.
-	self
-		loopOn: (self spvIdFor: headerSim resultReg)
-		in: headerBlock
-		continue: latchBlock
-		enter: latchBlock
-		merge: exitBlock.
-	self emitRegOps: latchSim regOps block: latchBlock.
-	phiLatchIds := Dictionary new.
-	carried do: [ :key |
-		phiLatchIds at: key put: (self spvIdFor: (latchResultRegs at: key)) ].
-	latchBlock terminate: (self branchTo: headerBlock).
-	phiType := self spvTypeFor: ann params first type.
-	carried do: [ :key |
-		headerBlock prependInstruction: (SpvInstruction
-				 opcode: SpvOpcode opPhi
-				 resultType: phiType id
-				 resultId: (phiIds at: key)
-				 operands: {
-						 (phiInitIds at: key).
-						 preBlock id.
-						 (phiLatchIds at: key).
-						 latchBlock id }) ].
-	self emitRegOps: exitSim regOps block: exitBlock.
-	exitBlock terminate: (SpvInstruction
+	self module beShaderModule.
+	1 to: ann params size do: [ :index |
+		self regMap at: index put: self module newId ].
+	sims := loopNode simulationsWith: ann selectorTable: selectorTable.
+	self typeMap: (sims at: #typeMap).
+	spvFunc := self valueFunctionFor: ann in: self module.
+	(self emitLoopFrom: sims in: spvFunc) terminate: (SpvInstruction
 			 opcode: SpvOpcode opReturnValue
-			 resultType: nil
-			 resultId: nil
-			 operands: { (self spvIdFor: exitSim resultReg) }).
-	mod addFunction: spvFunc.
-	^ self emitted: mod serialize
+			 operands: { (self spvIdFor: (sims at: #exit) resultReg) }).
+	self module addFunction: spvFunc.
+	^ self emitted: self module serialize
 ]
 
 { #category : 'emitting - compute' }
@@ -1152,29 +1073,6 @@ PVSPIRVEmitter >> emitComputeInterfaces [
 	^ interfaces
 ]
 
-{ #category : 'compiling' }
-PVSPIRVEmitter >> emitComputeLoopFrom: sims phis: phis [
-	"Build the four blocks of a compute loop and answer the function holding them. The
-	 context dictionary carries what every step needs — the simulations, the phi pairs and
-	 the four blocks — because the steps have to agree on all of it."
-
-	| spvFunc ctx |
-	spvFunc := self newComputeMainFunction.
-	ctx := Dictionary newFrom: {
-			       (#sims -> sims).
-			       (#phis -> phis).
-			       (#preBlock -> spvFunc addBlock).
-			       (#headerBlock -> spvFunc addBlock).
-			       (#latchBlock -> spvFunc addBlock).
-			       (#exitBlock -> spvFunc addBlock) }.
-	self emitLoopPreheaderIn: ctx.
-	self emitLoopHeaderIn: ctx.
-	self emitLoopLatchIn: ctx.
-	self prependLoopPhisIn: ctx.
-	self emitLoopExitIn: ctx.
-	^ spvFunc
-]
-
 { #category : 'emitting - compute' }
 PVSPIRVEmitter >> emitComputeNestedLoopFrom: sims outerPhis: outerPhis innerPhis: innerPhis [
 	"Build the eight blocks of a nested compute loop and answer the function holding them.
@@ -1472,17 +1370,27 @@ PVSPIRVEmitter >> emitLocalInvocationComponent: compIdx op: op block: blk [
 ]
 
 { #category : 'compiling' }
-PVSPIRVEmitter >> emitLoopExitIn: ctx [
-	"The exit block carries the work after the loop, which for a compute kernel is the
-	 store through the output buffer, then returns."
+PVSPIRVEmitter >> emitLoopFrom: sims in: spvFunc [
+	"Build the four blocks of a loop in the function and answer the last one, open: the work
+	 after the loop is emitted there, and what ends it is what tells an entry point from a
+	 function that answers a value. The context dictionary carries what every step needs -- the
+	 simulations, the phi pairs and the four blocks -- because the steps have to agree on all
+	 of it."
 
-	| sims blk |
-	sims := ctx at: #sims.
-	blk := ctx at: #exitBlock.
-	self emitRegOps: (sims at: #exit) regOps block: blk.
-	blk isTerminated ifFalse: [
-			blk terminate:
-				(SpvInstruction opcode: SpvOpcode opReturn operands: #(  )) ]
+	| ctx |
+	ctx := Dictionary newFrom: {
+			       (#sims -> sims).
+			       (#phis -> ((sims at: #preheader) loopPhisWithLatch: (sims at: #latch))).
+			       (#preBlock -> spvFunc addBlock).
+			       (#headerBlock -> spvFunc addBlock).
+			       (#latchBlock -> spvFunc addBlock).
+			       (#exitBlock -> spvFunc addBlock) }.
+	self emitLoopPreheaderIn: ctx.
+	self emitLoopHeaderIn: ctx.
+	self emitLoopLatchIn: ctx.
+	self prependLoopPhisIn: ctx.
+	self emitRegOps: (sims at: #exit) regOps block: (ctx at: #exitBlock).
+	^ ctx at: #exitBlock
 ]
 
 { #category : 'emitting - compute' }

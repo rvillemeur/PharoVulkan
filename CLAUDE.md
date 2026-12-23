@@ -12,7 +12,7 @@ existing `OSSDL2BackendWindow` infrastructure.
 
 Phases 1 to 7, the graphics items G-0 to G-6, `DEFECTS-PLAN.md`, `LAYOUT-PLAN.md`,
 `PACKAGE-PLAN.md`, `doc/LETTER-F-PLAN.md`, `doc/TEXTURED-F-PLAN.md`, `doc/REGISTRY-GATE-PLAN.md`,
-`doc/GENERATOR-PLAN.md`, `doc/LIT-F-PLAN.md` and `doc/CAMERA-PLAN.md` are all done. The suite is 1054
+`doc/GENERATOR-PLAN.md`, `doc/LIT-F-PLAN.md` and `doc/CAMERA-PLAN.md` are all done. The suite is 1066
 tests over seventeen concrete test classes.
 `doc/REVIEW-PLAN.md` holds the first architecture and code review; all twelve of its points are
 done, and each section records what was decided and how it was verified. `doc/REVIEW-2-PLAN.md`
@@ -44,9 +44,9 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 |---|---|---|
 | `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (340), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) | `VkRegistryResource` |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) | — |
-| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (119), `PVSpirvValidatorTest` (33) | `PVBoundParamFixture`, `PVCfgShapeFixture`, `PVMissingToolValidatorStub`, `PVUninferableTypeFixture` |
+| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (130), `PVSpirvValidatorTest` (33) | `PVBoundParamFixture`, `PVCfgShapeFixture`, `PVMissingToolValidatorStub`, `PVUninferableTypeFixture` |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) | `PVQueueFamilyStub` |
-| `PharoVulkan-Compute-Tests` | `PVComputeTest` (64) | `PVNoSubgroupArithmeticStub` |
+| `PharoVulkan-Compute-Tests` | `PVComputeTest` (65) | `PVNoSubgroupArithmeticStub` |
 | `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (215), `VkImageTest` (28) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub`, `PVRecordingWindowStub`, `PVClosingSceneStub`, `PVRefusingVulkanWindowStub`, `PVRecordingCommandBufferStub`, `PVFrameDataSceneStub` |
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8), under the abstract `PVArchDocReadingTest`, which holds the four helpers both readings ask ArchDoc with and no test of its own | — |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
@@ -58,7 +58,7 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 The class counts are what `package definedClasses size` answers, so a manifest class counts. The
 test counts are `testSelectors size` asked of each concrete class, which is the figure that does not
 double-count an abstract `TestCase` through its subclasses; `PVArchDocReadingTest` is the one
-abstract class here, which is why seventeen classes carry the 1054 tests and the table names seventeen.
+abstract class here, which is why seventeen classes carry the 1066 tests and the table names seventeen.
 
 ### Which package may depend on which
 

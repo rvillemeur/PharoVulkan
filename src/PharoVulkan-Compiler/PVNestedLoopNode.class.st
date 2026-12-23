@@ -207,18 +207,20 @@ PVNestedLoopNode >> simulationsWith: ann selectorTable: st [
 	 loop pops."
 
 	| preheaderSim outerHeaderSim innerPreSim innerHeaderSim innerBodySim innerMergeSim exitSim |
-	preheaderSim := PVBlockSimulator new
-		                simulateBlock: self preheaderBlock
-		                initialTempDefs: ann paramTempDefs
-		                startingNextReg: ann params size + 1.
+	preheaderSim := (PVBlockSimulator new
+		                 simulateBlock: self preheaderBlock
+		                 initialTempDefs: ann paramTempDefs
+		                 startingNextReg: ann params size + 1)
+		                withOneRegisterPerTemporary.
 	outerHeaderSim := PVBlockSimulator new
 		                  simulateBlock: self headerBlock
 		                  initialTempDefs: preheaderSim tempDefs
 		                  startingNextReg: preheaderSim nextReg.
-	innerPreSim := PVBlockSimulator new
-		               simulateBlock: self innerPreheaderBlock
-		               initialTempDefs: preheaderSim tempDefs
-		               startingNextReg: outerHeaderSim nextReg.
+	innerPreSim := (PVBlockSimulator new
+		                simulateBlock: self innerPreheaderBlock
+		                initialTempDefs: preheaderSim tempDefs
+		                startingNextReg: outerHeaderSim nextReg)
+		               withOneRegisterPerTemporary.
 	innerHeaderSim := PVBlockSimulator new
 		                  simulateBlock: self innerHeaderBlock
 		                  initialTempDefs: innerPreSim tempDefs

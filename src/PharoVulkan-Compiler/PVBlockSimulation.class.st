@@ -1,7 +1,7 @@
 "
 I am what PVBlockSimulator answers: the state a PVStackSimulator reached at the end of one bytecode block, frozen, with each part named.
 My five parts are what the next block needs. `regOps` is the register operations the block performed, which the emitter turns into SPIR-V instructions. `tempDefs` is the temporary-to-register map as the block left it, and becomes the next block's `initialTempDefs:`. `resultReg` is the register holding the value left on the simulated stack, nil when the block left none; the emitter reads it as the condition of a selection, as the value an arm produces, and as a key into the type map. `nextReg` is the first register no block has defined, and becomes the next block's `startingNextReg:` and, in a selection, the phi register. `stack` is the simulated stack as the block left it, which a loop's exit block resumes from.
-I also answer what is a pure function of those parts, which the emitter used to compute for itself: `loopPhisWithLatch:` the phis a loop header joins, `nestedOuterPhisWithInnerMerge:innerPhis:` the outer phis of a nested loop, `mergeStackWithPhiReg:` the stack a selection's merge block resumes from, and, on my class side, `typesOver:annotation:selectorTable:` the type map inferred over a sequence of simulations.
+I also answer what is a pure function of those parts, which the emitter used to compute for itself: `loopPhisWithLatch:` the phis a loop header joins, `nestedOuterPhisWithInnerMerge:innerPhis:` the outer phis of a nested loop, `mergeStackWithPhiReg:` the stack a selection's merge block resumes from, `withOneRegisterPerTemporary` the simulation a loop is entered with, and, on my class side, `typesOver:annotation:selectorTable:` the type map inferred over a sequence of simulations.
 I am frozen on purpose: `regOps` is an Array and `stack` a copy, because the loop path reads the preheader's stack after the header and the latch have been simulated. Build me through PVBlockSimulator, never by hand.
 "
 Class {
@@ -56,6 +56,17 @@ PVBlockSimulation >> inspectorParts: aBuilder [
 				  (PVFactRow name: 'stack' value: self stack size printString , ' deep') }
 		  nameColumn: 'Part'
 		  valueColumn: 'Value'
+		  in: aBuilder
+]
+
+{ #category : 'inspector' }
+PVBlockSimulation >> inspectorTemporaries: aBuilder [
+
+	<inspectorPresentationOrder: 20 title: 'Temporaries'>
+	^ PVFactRow
+		  tableOf: self temporaryRows
+		  nameColumn: 'Temporary'
+		  valueColumn: 'Register'
 		  in: aBuilder
 ]
 
@@ -140,6 +151,32 @@ PVBlockSimulation >> resultReg [
 ]
 
 { #category : 'private' }
+PVBlockSimulation >> separateTemporaries [
+	"Sent to a fresh copy only. The temporaries are walked in index order so that compiling a
+	 method twice answers the same bytes, and a parameter keeps the register its position gives
+	 it. A move emits no instruction."
+
+	| taken moves |
+	taken := stack asSet.
+	moves := OrderedCollection new.
+	tempDefs := tempDefs copy.
+	tempDefs keys sorted do: [ :each |
+		| register |
+		register := tempDefs at: each.
+		(taken includes: register) ifTrue: [
+			nextReg := nextReg + 1.
+			moves add: (PVRegisterOp
+					 pc: nil
+					 opcode: #move
+					 result: nextReg
+					 inputs: { register }
+					 literal: nil).
+			tempDefs at: each put: nextReg ].
+		taken add: (tempDefs at: each) ].
+	regOps := regOps , moves asArray
+]
+
+{ #category : 'private' }
 PVBlockSimulation >> setFromSimulator: aStackSimulator [
 	"The copies are taken here rather than in the accessors, so what the simulator does next
 	 cannot change a simulation already answered."
@@ -160,4 +197,31 @@ PVBlockSimulation >> stack [
 { #category : 'accessing' }
 PVBlockSimulation >> tempDefs [
 	^ tempDefs
+]
+
+{ #category : 'inspector' }
+PVBlockSimulation >> temporaryRows [
+	"One row per temporary, in index order, with the register that holds it. A register two
+	 temporaries hold is marked, because that is what a loop must not be entered with."
+
+	^ (tempDefs keys sorted collect: [ :each |
+		   | register |
+		   register := tempDefs at: each.
+		   PVFactRow
+			   name: each
+			   value: register printString
+				   , ((tempDefs occurrencesOf: register) > 1
+						    ifTrue: [ ' (shared)' ]
+						    ifFalse: [ '' ]) ]) asArray
+]
+
+{ #category : 'phis' }
+PVBlockSimulation >> withOneRegisterPerTemporary [
+	"What a loop must be entered with. An assignment of one temporary to another leaves both in
+	 one register, which is right until a loop header points that register at the phi of one of
+	 them: the other would then read the phi too. Answer a copy of me in which no two
+	 temporaries share a register, and none shares one with the stack the exit block resumes
+	 from."
+
+	^ self copy separateTemporaries
 ]
