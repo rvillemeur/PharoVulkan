@@ -890,12 +890,12 @@ PVGraphicsTest >> testALookAtMatrixSeesATargetAwayFromTheOriginFromASlantedPlace
 
 	| view above |
 	view := PVMat4
-		        lookAtFrom: #( 1.0 2.0 3.0 )
-		        to: #( 3.0 5.0 9.0 )
+		        lookAtFrom: #( 1.0 2.0 4.0 )
+		        to: #( 3.0 5.0 10.0 )
 		        up: #( 0.0 -1.0 0.0 ).
-	self assertMatrix: view maps: #( 1.0 2.0 3.0 ) to: #( 0.0 0.0 0.0 ).
-	self assertMatrix: view maps: #( 3.0 5.0 9.0 ) to: #( 0.0 0.0 7.0 ).
-	above := view transformX: 3.0 y: -5.0 z: 9.0.
+	self assertMatrix: view maps: #( 1.0 2.0 4.0 ) to: #( 0.0 0.0 0.0 ).
+	self assertMatrix: view maps: #( 3.0 5.0 10.0 ) to: #( 0.0 0.0 7.0 ).
+	above := view transformX: 3.0 y: -5.0 z: 10.0.
 	self assert: above first closeTo: 0.0 precision: self matrixPrecision.
 	self assert: above second < 0.
 	self
