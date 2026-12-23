@@ -27,7 +27,7 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 
 | Package | Classes | Purpose |
 |---|---|---|
-| `PharoVulkan-Bindings` | 161 | Generated Vulkan uFFI bindings: commands, structures, handles, the named constant classes (tag `Constants`), `VkResult` and `VkError` |
+| `PharoVulkan-Bindings` | 160 | Generated Vulkan uFFI bindings: commands, structures, handles, the named constant classes (tag `Constants`), `VkResult` and `VkError` |
 | `PharoVulkan-SPIRV` | 45 | SPIR-V binary builder: module, builder, types, constant pool, serialiser, validator, `PVTypeError` |
 | `PharoVulkan-Compiler` | 25 | Pharo bytecode → SPIR-V in seven stages (tag `Pipeline`), the DSL selector table, and the `spirv-val` wrapper |
 | `PharoVulkan-Core` | 18 | Vulkan lifecycle: instance, physical device, device, queue, buffer, memory, command pool and buffer, shader module, pipeline layout |

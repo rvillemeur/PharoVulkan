@@ -113,7 +113,8 @@ Planned 2026-12-22. Done 2026-12-22.
   whole name after `VK` (`VkResult vkSuccess`, `VkRenderConfig sharingModeExclusive`). Names are
   compared without underscores and in lower case, so `type2D` and `TYPE_2D` meet without a
   snake-case rule. Beside the constant classes the gate reads the three classes that hold registry
-  constants outside the `Constants` tag: `VkStructureType`, `VkResult` and `VkQueueFlags`.
+  constants outside the `Constants` tag: `VkStructureType`, `VkResult` and `VkQueueFlags`. The
+  design review below left only `VkResult` there.
 - The gate found a second wrong binding while it was being built: `VkCommandPoolCreateFlag
   resetCommandBufferBit` answered 1, the transient bit, where the registry declares the reset bit
   at position 1. It was fixed in `0edc4e2`, with
@@ -121,3 +122,10 @@ Planned 2026-12-22. Done 2026-12-22.
 - Phase 4: critics are clean on every changed class, the foreground suites pass, the forked device
   set ran 325 tests with no failure, and `CLAUDE.md` gives the suite as 940 tests over sixteen
   concrete test classes.
+- Design review, 2026-12-23. `VkQueueFlags` duplicated `VkQueueFlag` and is gone (`ee818dc`), so the
+  gate now checks 198 constants and its tables hold 33 entries. `VkStructureType` moved to the
+  `Constants` tag (`34c1b7f`). The queue family finders name the bits they test (`674d70e`).
+  `VkXmlParser` gained `textOfChildNamed:in:`, `resolveAlias:` and `enumFrom:` (`5f68c71`,
+  `32468d1`, `f2fbe8a`), and reads the same types, commands and enums from `vk.xml` as
+  before. The exception entries stay arrays judged by `perform:`: one method builds them, and the
+  stale tests and the Exceptions tab share the predicates.
