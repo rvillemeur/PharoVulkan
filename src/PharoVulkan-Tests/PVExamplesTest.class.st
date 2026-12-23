@@ -6,7 +6,7 @@ argument so the browser runs it with one click, and sit on a holder with a class
 for a class the image holds.
 
 No gate here runs an example. Many of them name the machine in their selector and need a
-Vulkan driver, and four open a window, so a gate that ran examples would make this suite report
+Vulkan driver, and some open a window, so a gate that ran examples would make this suite report
 the machine it runs on rather than the code. An example that opens a window is named open... ,
 and the gate below holds the naming both ways so that the ones no gate may run stay recognisable.
 "

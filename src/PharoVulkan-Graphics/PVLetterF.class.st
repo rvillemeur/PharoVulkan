@@ -1,5 +1,5 @@
 "
-PVLetterF is the solid letter F the two Vulkan examples draw, computed from the flat outline of the WebGL fundamentals lesson on 3D orthographic projection rather than transcribed: the lesson's page prints the eighteen-vertex flat F and one colour, not the ninety-six-vertex solid.
+PVLetterF is the solid letter F every F example draws, computed from the flat outline of the WebGL fundamentals lesson on 3D orthographic projection rather than transcribed: the lesson's page prints the eighteen-vertex flat F and one colour, not the ninety-six-vertex solid.
 
 The flat letter is three rectangles — columnRectangle, topRungRectangle and middleRungRectangle — in the lesson's units, with the origin at the top left and y increasing down the screen, which is the direction Vulkan's y already points. Extruded by thickness, that is a front and a back face for each rectangle and one face for each of the ten edges of outlinePoints, so sixteen quads, thirty-two triangles and ninety-six vertices. Key methods: faces, which builds them all; vertexFloats, the whole vertex buffer as a position and a colour per vertex; and quadCount, vertexCount and triangleCount, counted from the outline and from the faces so the two can be held against each other.
 
@@ -154,7 +154,7 @@ PVLetterF class >> marginAroundTheSolid [
 PVLetterF class >> matrixForTurn: aNumber [
 	"The matrix a scene pushes to show the letter turned this far: move the solid's centre to
 	 the origin, turn it about the y axis, and project the box the turned solid fits in onto
-	 Vulkan's clip space. Both scenes of the F send this, so the window shows what the suite
+	 Vulkan's clip space. Every scene of the F sends this, so the window shows what the suite
 	 asserts."
 
 	| letterF centre |

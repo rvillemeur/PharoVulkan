@@ -62,3 +62,22 @@ before anything is edited.
   (328 of 350 mutants killed, 87 before three tests were added), 99 on the changed compiler methods
   (one of 154 alive). The two kernels, the inspector rows and the attribute descriptions of
   `VkGraphicsPipeline` were left out.
+
+### Design review
+
+Four points, agreed and done on 2026-12-23, one commit each, with the 1001 tests passing after each.
+
+1. `PVOffscreenScene >> clearedRuleAt:` builds the rule of a cleared pixel, which four scenes each
+   wrote.
+2. `PVMat4 class >> dot:with:` is the one dot product of three coordinates. The face, the projected
+   letter and the light of the shaders each had their own.
+3. `PVOffscreenLitFScene >> predictedRulesOn:testingDepth:` joins two lists built by a method each:
+   the rules of the faces and the rules of the notches.
+4. Comments that counted two or four F examples no longer count them.
+
+The mutation score is 93 before and after: 351 of 377 mutants killed, the two pulled-up or moved
+methods included.
+
+Left as they are: `pixelRules` written alike in the textured and the lit scene, which is two copies
+and not three; the light figures stated in the kernel and in `PVLitFShaders`; and
+`PVSPIRVEmitter >> emitPushConstantBlockOf:`, long but one sequence.
