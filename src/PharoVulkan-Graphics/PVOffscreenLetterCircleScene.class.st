@@ -49,9 +49,9 @@ PVOffscreenLetterCircleScene >> predictedRulesOn: anExtent testingDepth: aBoolea
 	         , (projected overlapProbesTestingDepth: aBoolean).
 	^ (shown collect: [ :probe |
 		   self
-			   ruleAt: probe key
-			   showing: probe value value face
-			   turned: (projected placements at: probe value key) turn ])
+			   ruleAt: probe pixel
+			   showing: probe face
+			   turned: (projected placements at: probe letterIndex) turn ])
 	  , (projected gapProbes collect: [ :pixel | self clearedRuleAt: pixel ])
 ]
 

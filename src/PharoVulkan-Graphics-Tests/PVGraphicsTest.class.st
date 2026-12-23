@@ -1237,6 +1237,24 @@ PVGraphicsTest >> testAPlacementTurnsALetterAboutItsMiddleAndPutsTheMiddleInItsP
 		self assert: (expected closeTo: found precision: 1.0e-6) ]
 ]
 
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testAProbeNamesThePixelTheLetterAndTheFaceItLooksAt [
+	"What a probe says of itself is what the projection answered, and its rows say the same."
+
+	| projected probe hit |
+	projected := self projectedLettersAtTurn: 0.0.
+	probe := (projected faceProbesTestingDepth: true) first.
+	hit := projected visibleHitAt: probe pixel testingDepth: true.
+	self assert: probe letterIndex equals: hit key.
+	self assert: probe face normal equals: hit value face normal.
+	self
+		assert: (probe probeRows collect: [ :each | each value ])
+		equals: {
+				probe pixel printString.
+				hit key printString.
+				probe face printString }
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testAProductAppliesItsRightHandFirst [
 	"The order is the one the shader reads: in a * b, b maps the point first. A quarter turn
@@ -1756,7 +1774,7 @@ PVGraphicsTest >> testEveryLetterOfTheCircleShowsTheMiddleOfAFaceAtEveryTurnOfTh
 		| probes |
 		probes := (self projectedLettersAtTurn: angle) faceProbesTestingDepth: true.
 		self
-			assert: (probes collect: [ :each | each value key ]) asSet size
+			assert: (probes collect: [ :each | each letterIndex ]) asSet size
 			equals: PVLetterCircleDrawing letterCount ]
 ]
 
@@ -1790,15 +1808,14 @@ PVGraphicsTest >> testEveryProbeLooksAtTheMiddleOfTheFaceItNamesAwayFromItsEdges
 				           { found key. found value recordingIndex } ] ].
 		faces := projected faceProbesTestingDepth: true.
 		faces do: [ :each |
-			| letter face |
-			letter := projected letters at: each value key.
-			face := letter letter faces at: each value value recordingIndex.
+			| letter |
+			letter := projected letters at: each letterIndex.
 			self
-				assert: (letter pixelOf: (face pointAtTextureCoordinates: 0.5 @ 0.5))
-				equals: each key ].
+				assert: (letter pixelOf: (each face pointAtTextureCoordinates: 0.5 @ 0.5))
+				equals: each pixel ].
 		(projected overlapProbesTestingDepth: true) do: [ :each |
-			self deny: (faces anySatisfy: [ :other | other key = each key ]) ].
-		(faces collect: [ :each | each key ]) , projected gapProbes do: [ :pixel |
+			self deny: (faces anySatisfy: [ :other | other pixel = each pixel ]) ].
+		(faces collect: [ :each | each pixel ]) , projected gapProbes do: [ :pixel |
 			pixel fourNeighbors do: [ :each |
 				self assert: (shownAt value: each) equals: (shownAt value: pixel) ] ].
 		projected gapProbes do: [ :pixel | self assert: (shownAt value: pixel) isNil ] ]
@@ -3121,7 +3138,7 @@ PVGraphicsTest >> testTheGateSeesALetterHideALetterDrawnAfterItAndAGapBetweenTwo
 		projected := self projectedLettersAtTurn: angle.
 		overlaps := projected overlapProbesTestingDepth: true.
 		self assert: (overlaps anySatisfy: [ :each |
-				 each value key < (projected visibleHitAt: each key testingDepth: false) key ]).
+				 each letterIndex < (projected visibleHitAt: each pixel testingDepth: false) key ]).
 		self deny: projected gapProbes isEmpty ]
 ]
 
@@ -3892,9 +3909,9 @@ PVGraphicsTest >> testTheRulesOfTheCircleHoldEachProbeToTheColourOfItsOwnLetter 
 			probes with: (rules first: probes size) do: [ :probe :rule |
 				| colour |
 				colour := scene drawing
-					          litColourOf: probe value value face
-					          atTurn: (placements at: probe value key) turn.
-				self assert: rule position equals: probe key.
+					          litColourOf: probe face
+					          atTurn: (placements at: probe letterIndex) turn.
+				self assert: rule position equals: probe pixel.
 				self assert: (rule holdsFor: (colour first: 3) , #( 255 )).
 				self deny: (rule holdsFor: #( 0 0 0 0 )) ].
 			(rules allButFirst: probes size) with: projected gapProbes do: [ :rule :pixel |
@@ -4535,7 +4552,7 @@ PVGraphicsTest >> testTheTurningLettersKeepTheirPixelRulesOnThisMachine [
 				scene renderOnce.
 				probes := (scene projectedOn: scene target extent) faceProbesTestingDepth: true.
 				self
-					assert: (probes collect: [ :each | each value key ]) asSet size
+					assert: (probes collect: [ :each | each letterIndex ]) asSet size
 					equals: PVLetterCircleDrawing letterCount.
 				self assertEveryPixelRuleOf: scene ] ] ] ensure: [ context destroy ]
 ]

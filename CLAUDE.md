@@ -12,7 +12,7 @@ existing `OSSDL2BackendWindow` infrastructure.
 
 Phases 1 to 7, the graphics items G-0 to G-6, `DEFECTS-PLAN.md`, `LAYOUT-PLAN.md`,
 `PACKAGE-PLAN.md`, `doc/LETTER-F-PLAN.md`, `doc/TEXTURED-F-PLAN.md`, `doc/REGISTRY-GATE-PLAN.md`,
-`doc/GENERATOR-PLAN.md`, `doc/LIT-F-PLAN.md` and `doc/CAMERA-PLAN.md` are all done. The suite is 1053
+`doc/GENERATOR-PLAN.md`, `doc/LIT-F-PLAN.md` and `doc/CAMERA-PLAN.md` are all done. The suite is 1054
 tests over seventeen concrete test classes.
 `doc/REVIEW-PLAN.md` holds the first architecture and code review; all twelve of its points are
 done, and each section records what was decided and how it was verified. `doc/REVIEW-2-PLAN.md`
@@ -34,7 +34,7 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Compiler` | 25 | Pharo bytecode → SPIR-V in seven stages (tag `Pipeline`), the DSL selector table, and the `spirv-val` wrapper |
 | `PharoVulkan-Core` | 18 | Vulkan lifecycle: instance, physical device, device, queue, buffer, memory, command pool and buffer, shader module, pipeline layout |
 | `PharoVulkan-Compute` | 19 | Compute path: descriptor layout and pool, compute pipeline, kernel runner, cooperative matrix, benchmarks, and the two abstract superclasses of the hand-built kernels (`PVSpirvKernel`) and of the runs that allocate their buffers around a dispatch (`PVDeviceRun`) |
-| `PharoVulkan-Graphics` | 64 | Graphics path: surface, swapchain, render pass, framebuffer, graphics pipeline, offscreen targets with the `PVPixelRule` each render is held to, the scenes under `PVVertexScene`, the solid letter F with its matrix and its shaders under `PVLetterFDrawing`, the textured F with its image, sampler, checkerboard and descriptors (tag `Textures`) and the inverse projection its gates predict through, the lit F, whose drawing pushes a second matrix for its normals, the circle of lit letters seen through a `PVCamera`, drawn in one instanced call and steered by the mouse in one of its three windows, and the SDL2 integration (tag `SDL2`) |
+| `PharoVulkan-Graphics` | 65 | Graphics path: surface, swapchain, render pass, framebuffer, graphics pipeline, offscreen targets with the `PVPixelRule` each render is held to, the scenes under `PVVertexScene`, the solid letter F with its matrix and its shaders under `PVLetterFDrawing`, the textured F with its image, sampler, checkerboard and descriptors (tag `Textures`) and the inverse projection its gates predict through, the lit F, whose drawing pushes a second matrix for its normals, the circle of lit letters seen through a `PVCamera`, drawn in one instanced call and steered by the mouse in one of its three windows, and the SDL2 integration (tag `SDL2`) |
 | `PharoVulkan-Generator` | 15 | Reads `vk.xml` and writes the bindings (`VkBindingGenerator`), reads `spirv.core.grammar.json` and writes the SPIR-V builder; `VkRegistryTest` reads `vk.xml` through its parser. Dev time only, outside `default`, loaded by `examples` |
 | `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding the `<sampleInstance>` examples the inspector views and the tests read |
 | `PharoVulkan-Documentation` | 4 | This project's architecture declared to ArchDoc and the prose of its compile route: `PVCompilerRouteMap`, which cuts `PharoVulkan-Compiler` into six parts in the order a compile passes through them, `PVSpirvBuilderMap`, which cuts `PharoVulkan-SPIRV` into seven parts in the order a module is made, `PVDocumentation`, the project declaration that turns the four ArchDoc tabs on for every package whose name shares this project's prefix, and `PVCompileRecording`, one recorded compile of one kernel method with a note per phase and the fixture rows of a real run. It also extends Pharo's `CompiledMethod` with `pvCompileRecording`, so an example can build a recording without naming a class of this package. In the `documentation` group alone |
@@ -47,7 +47,7 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (119), `PVSpirvValidatorTest` (33) | `PVBoundParamFixture`, `PVCfgShapeFixture`, `PVMissingToolValidatorStub`, `PVUninferableTypeFixture` |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) | `PVQueueFamilyStub` |
 | `PharoVulkan-Compute-Tests` | `PVComputeTest` (64) | `PVNoSubgroupArithmeticStub` |
-| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (214), `VkImageTest` (28) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub`, `PVRecordingWindowStub`, `PVClosingSceneStub`, `PVRefusingVulkanWindowStub`, `PVRecordingCommandBufferStub`, `PVFrameDataSceneStub` |
+| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (215), `VkImageTest` (28) | `PVFailingTriangleSceneStub`, `PVRecordingContextStub`, `PVRecordingWindowStub`, `PVClosingSceneStub`, `PVRefusingVulkanWindowStub`, `PVRecordingCommandBufferStub`, `PVFrameDataSceneStub` |
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8), under the abstract `PVArchDocReadingTest`, which holds the four helpers both readings ask ArchDoc with and no test of its own | — |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) | `PVNestedBlockReferenceFixture` |
 
@@ -58,7 +58,7 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 The class counts are what `package definedClasses size` answers, so a manifest class counts. The
 test counts are `testSelectors size` asked of each concrete class, which is the figure that does not
 double-count an abstract `TestCase` through its subclasses; `PVArchDocReadingTest` is the one
-abstract class here, which is why seventeen classes carry the 1053 tests and the table names seventeen.
+abstract class here, which is why seventeen classes carry the 1054 tests and the table names seventeen.
 
 ### Which package may depend on which
 

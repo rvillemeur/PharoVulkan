@@ -256,6 +256,7 @@ the same SPIR-V words whether or not a recording is running.
 | `PVCameraDescriptors` / `PVPlacedLetterDescriptors` | The uniform buffer of the camera with its descriptor set; and the second vertex buffer beside it, five floats a letter, rewritten before each frame |
 | `PVLetterCircleDrawing` / `PVTurningLetterCircleDrawing` | Five lit letters on a circle in one instanced draw, standing still or each turning at its own whole speed |
 | `PVProjectedLetters` | Every letter of the circle run backwards at once: which letter and which face a pixel sees, and the pixels where one letter hides another or nothing stands |
+| `PVLetterProbe` | One pixel the gate of the circle looks at, with the letter and the face that show there |
 | `PVOffscreenLetterCircleScene` / `PVOffscreenTurningLetterCircleScene` | The circle drawn into an image of its own, each pixel rule predicted through the camera |
 | `PVWindowLetterCircleScene` / `PVWindowTurningLetterCircleScene` / `PVWindowSteeredLetterCircleScene` | The circle in a window: the camera going round, the letters turning as well, or the mouse moving the camera |
 | `PVCameraMouseWatcher` | The event handler of the steered window: the close button, the drag of the left button and the wheel |

@@ -121,6 +121,15 @@ PVGeometryExamples class >> placementOfTheSecondLetterOfTheCircle [
 	^ (PVLetterCircleDrawing new placementsAtTurn: 0) second
 ]
 
+{ #category : 'examples' }
+PVGeometryExamples class >> probeOfTheFirstFaceTheCircleShows [
+	"One click: the first pixel the gate of the circle looks at, with the letter and the face it
+	 expects there in the Probe tab."
+
+	<sampleInstance>
+	^ (self projectedLettersOfTheCircle faceProbesTestingDepth: true) first
+]
+
 { #category : 'textured F' }
 PVGeometryExamples class >> projectedLetterFTurnedASixth [
 	"One click: the letter F as the textured gate's render sees it, a sixth of a turn round at

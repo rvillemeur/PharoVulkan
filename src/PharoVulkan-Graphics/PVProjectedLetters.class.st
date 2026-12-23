@@ -1,7 +1,7 @@
 "
 Several letters F as one camera sees them: one PVProjectedLetterF for each placement, its matrix the camera's after the placement's own. visibleHitAt:testingDepth: asks each of them what the pixel shows and picks among the answers: every letter is asked along the ray of the same pixel, from the near plane to the far one, so their depths compare directly. Its answer pairs the place of the letter in the drawing order with the PVFaceHit.
 
-faceProbesTestingDepth:, overlapProbesTestingDepth: and gapProbes are the pixels the gate of the circle looks at: the middle of a face that shows, the middle of a face another letter hides, and the point halfway between two neighbours with nothing behind it. A probe next to an edge is left out, because there the rounding of the rasteriser decides.
+faceProbesTestingDepth:, overlapProbesTestingDepth: and gapProbes are the pixels the gate of the circle looks at: the middle of a face that shows, the middle of a face another letter hides, and the point halfway between two neighbours with nothing behind it. The first two are answered as PVLetterProbe objects, the third as bare pixels. A probe next to an edge is left out, because there the rounding of the rasteriser decides.
 "
 Class {
 	#name : 'PVProjectedLetters',
@@ -124,18 +124,18 @@ PVProjectedLetters >> probeRows [
 	^ (letters withIndexCollect: [ :each :index |
 		   PVFactRow
 			   name: 'Letter ' , index printString , ' shows'
-			   value: (faces count: [ :probe | probe value key = index ]) printString , ' faces' ])
+			   value: (faces count: [ :probe | probe letterIndex = index ]) printString , ' faces' ])
 	  , {
 		  (PVFactRow
 			   name: 'One hides another at'
-			   value: ((self overlapProbesTestingDepth: true) collect: [ :each | each key ])
+			   value: ((self overlapProbesTestingDepth: true) collect: [ :each | each pixel ])
 					   printString).
 		  (PVFactRow name: 'Nothing between two at' value: self gapProbes printString) }
 ]
 
 { #category : 'private' }
 PVProjectedLetters >> probesTestingDepth: aBoolean where: aBlock [
-	"The middle of every face of every letter, paired with what shows there, where the block
+	"The middle of every face of every letter, as a probe of what shows there, where the block
 	 accepts the letter, the face's place in the recording and what was found."
 
 	^ Array streamContents: [ :stream |
@@ -146,7 +146,10 @@ PVProjectedLetters >> probesTestingDepth: aBoolean where: aBlock [
 				  (self visibleHitAt: pixel testingDepth: aBoolean) ifNotNil: [ :found |
 					  ((aBlock value: letterIndex value: faceIndex value: found) and: [
 						   self isAwayFromEdges: pixel testingDepth: aBoolean ]) ifTrue: [
-						  stream nextPut: pixel -> found ] ] ] ] ]
+						  stream nextPut: (PVLetterProbe
+								pixel: pixel
+								letterIndex: found key
+								face: found value face) ] ] ] ] ]
 ]
 
 { #category : 'initialization' }

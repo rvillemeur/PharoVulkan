@@ -70,3 +70,10 @@ before anything is edited.
   found. The kernel, the inspector rows, the descriptors and the pipeline were left out. Most
   survivors change nothing a caller can see; one real gap is left, that a gap probe lies halfway
   between its two letters and not merely where nothing stands.
+- **Design review,** agreed and done on the same day, in four commits. `writePlacements:` fills its
+  buffer through `VkBuffer >> putF32s:` instead of a loop of its own. The rules of the circle read
+  the turn of a letter from the projection, which holds the placements already. A probe is a
+  `PVLetterProbe` with a pixel, a letter and a face, where it was a pair inside a pair; five tests of
+  this feature were rewritten for it, as agreed, and one was added. `VkPipelineExamples` shows the
+  binding that advances an instance at a time. Left alone: the messages the circle scenes inherit
+  from the single lit letter and do not use, and `showTheCircle`, which follows the other scenes.
