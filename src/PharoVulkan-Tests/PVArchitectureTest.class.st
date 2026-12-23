@@ -45,8 +45,7 @@ PVArchitectureTest class >> allowedDependencies [
 		  'PharoVulkan-Compute' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
 			   'PharoVulkan-Core' 'PharoVulkan-Inspector' 'PharoVulkan-SPIRV' ).
 		  'PharoVulkan-Graphics' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Compiler'
-			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Inspector'
-			   'PharoVulkan-SPIRV' ).
+			   'PharoVulkan-Compute' 'PharoVulkan-Core' 'PharoVulkan-Inspector' ).
 		  'PharoVulkan-Generator' -> #( 'PharoVulkan-Bindings' 'PharoVulkan-Inspector'
 			   'PharoVulkan-SPIRV' ).
 		  "The documentation of this project, read by ArchDoc. It names no package of ours:

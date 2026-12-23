@@ -91,8 +91,7 @@ BaselineOfPharoVulkan >> baseline: spec [
 			with: [
 				spec requires:
 					#( 'PharoVulkan-Bindings' 'PharoVulkan-Core' 'PharoVulkan-Compute'
-					   'PharoVulkan-Compiler' 'PharoVulkan-Inspector'
-					   'PharoVulkan-SPIRV' ) ];
+					   'PharoVulkan-Compiler' 'PharoVulkan-Inspector' ) ];
 			package: 'PharoVulkan-Generator'
 			with: [
 				spec requires: #( 'PharoVulkan-SPIRV' 'PharoVulkan-Bindings'

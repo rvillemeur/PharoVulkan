@@ -1,7 +1,9 @@
 "
 Runnable examples of this project, one click each, and the demonstrations they show.
 
-Every class-side <sampleInstance> method of PharoVulkan lives here, on a class named after its subject and ending in Examples. Beside them stand the classes that exist to demonstrate something rather than to be built on: the comparisons of two kernels, the subgroup reduction, and the module that sends every opcode once.
+Every class-side <sampleInstance> method of PharoVulkan lives here, on a class named after its subject and ending in Examples. Beside them stand the classes that exist to demonstrate something rather than to be built on: the comparisons of two kernels, the subgroup reduction, the module that sends every opcode once, and the scenes of the triangle and of the letter F with their drawings, their shaders and their geometry.
+
+A scene keeps the class-side method that opens its window, such as renderTriangle, because a scene a reader writes inherits it. Load the examples group to subclass one.
 
 Nothing in the project may depend on this package but the tests. It is the top of the dependency order and may reach into any other package.
 
