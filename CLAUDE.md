@@ -11,7 +11,8 @@ existing `OSSDL2BackendWindow` infrastructure.
 ## Current state
 
 Phases 1 to 7, the graphics items G-0 to G-6, `DEFECTS-PLAN.md`, `LAYOUT-PLAN.md`,
-`PACKAGE-PLAN.md`, `doc/LETTER-F-PLAN.md`, `doc/TEXTURED-F-PLAN.md` and `doc/REGISTRY-GATE-PLAN.md` are all done. The suite is 940 tests over sixteen concrete test classes and passes.
+`PACKAGE-PLAN.md`, `doc/LETTER-F-PLAN.md`, `doc/TEXTURED-F-PLAN.md`, `doc/REGISTRY-GATE-PLAN.md` and
+`doc/GENERATOR-PLAN.md` are all done. The suite is 978 tests over seventeen concrete test classes.
 `doc/REVIEW-PLAN.md` holds the first architecture and code review; all twelve of its points are
 done, and each section records what was decided and how it was verified. `doc/REVIEW-2-PLAN.md`
 holds the second review, run after the package split: all eight of its points are done and recorded
@@ -27,20 +28,20 @@ format. Iceberg manages commits of `src/` — do not use git directly for it.
 
 | Package | Classes | Purpose |
 |---|---|---|
-| `PharoVulkan-Bindings` | 160 | Generated Vulkan uFFI bindings: commands, structures, handles, the named constant classes (tag `Constants`), `VkResult` and `VkError` |
+| `PharoVulkan-Bindings` | 162 | Vulkan uFFI bindings: commands, structures, handles, the named constant classes (tag `Constants`), `VkResult` and `VkError`. `VkBindingGenerator` writes them from `vk.xml`, in the protocol `generated`; what is in any other protocol is written by hand |
 | `PharoVulkan-SPIRV` | 45 | SPIR-V binary builder: module, builder, types, constant pool, serialiser, validator, `PVTypeError` |
 | `PharoVulkan-Compiler` | 25 | Pharo bytecode → SPIR-V in seven stages (tag `Pipeline`), the DSL selector table, and the `spirv-val` wrapper |
 | `PharoVulkan-Core` | 18 | Vulkan lifecycle: instance, physical device, device, queue, buffer, memory, command pool and buffer, shader module, pipeline layout |
 | `PharoVulkan-Compute` | 19 | Compute path: descriptor layout and pool, compute pipeline, kernel runner, cooperative matrix, benchmarks, and the two abstract superclasses of the hand-built kernels (`PVSpirvKernel`) and of the runs that allocate their buffers around a dispatch (`PVDeviceRun`) |
 | `PharoVulkan-Graphics` | 45 | Graphics path: surface, swapchain, render pass, framebuffer, graphics pipeline, offscreen targets with the `PVPixelRule` each render is held to, the scenes under `PVVertexScene`, the solid letter F with its matrix and its shaders under `PVLetterFDrawing`, the textured F with its image, sampler, checkerboard and descriptors (tag `Textures`) and the inverse projection its gates predict through, and the SDL2 integration (tag `SDL2`) |
-| `PharoVulkan-Generator` | 13 | Reads `vk.xml` and `spirv.core.grammar.json` and emits binding classes; `VkRegistryTest` reads `vk.xml` through its parser. Dev time only, outside `default`, loaded by `examples` |
+| `PharoVulkan-Generator` | 14 | Reads `vk.xml` and writes the bindings (`VkBindingGenerator`), reads `spirv.core.grammar.json` and writes the SPIR-V builder; `VkRegistryTest` reads `vk.xml` through its parser. Dev time only, outside `default`, loaded by `examples` |
 | `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding the `<sampleInstance>` examples the inspector views and the tests read |
 | `PharoVulkan-Documentation` | 4 | This project's architecture declared to ArchDoc and the prose of its compile route: `PVCompilerRouteMap`, which cuts `PharoVulkan-Compiler` into six parts in the order a compile passes through them, `PVSpirvBuilderMap`, which cuts `PharoVulkan-SPIRV` into seven parts in the order a module is made, `PVDocumentation`, the project declaration that turns the four ArchDoc tabs on for every package whose name shares this project's prefix, and `PVCompileRecording`, one recorded compile of one kernel method with a note per phase and the fixture rows of a real run. It also extends Pharo's `CompiledMethod` with `pvCompileRecording`, so an example can build a recording without naming a class of this package. In the `documentation` group alone |
 | `PharoVulkan-Inspector` | 1 | `PVFactRow`, one line of the two-column fact table every inspector view of this project shows, and the one declaration of that table. Depends on nothing, so every other package may require it |
 
 | Test package | Test classes | Fixtures |
 |---|---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (326), `VkRegistryTest` (6) | `VkRegistryResource` |
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (337), `VkBindingGeneratorTest` (22), `VkRegistryTest` (11) | `VkRegistryResource` |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) | — |
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (111), `PVSpirvValidatorTest` (33) | `PVCfgShapeFixture`, `PVMissingToolValidatorStub`, `PVUninferableTypeFixture` |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) | `PVQueueFamilyStub` |
@@ -56,7 +57,7 @@ test classes and its `Fixtures` tag holds the stubs those tests build.
 The class counts are what `package definedClasses size` answers, so a manifest class counts. The
 test counts are `testSelectors size` asked of each concrete class, which is the figure that does not
 double-count an abstract `TestCase` through its subclasses; `PVArchDocReadingTest` is the one
-abstract class here, which is why sixteen classes carry the 940 tests and the table names sixteen.
+abstract class here, which is why seventeen classes carry the 978 tests and the table names seventeen.
 
 ### Which package may depend on which
 
@@ -96,6 +97,10 @@ group of its own: the packages that build rows require it, so every group that l
 4. Do not start the next phase until the current one is fully testable.
 5. Keep generated code in `PharoVulkan-Bindings` and `PharoVulkan-SPIRV`
    separate from hand-written code — regeneration must not destroy edits.
+   To bind a structure, an enum or a command, add its registry name to
+   `VkBindingGenerator class >> structureNames`, `enumNames` or `commandNames`
+   and generate again; never write or edit a method of the `generated`
+   protocol by hand. `VkRegistryTest` fails when the two disagree.
 
 ## MCP usage
 

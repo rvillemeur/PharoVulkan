@@ -98,6 +98,12 @@ Instance variables: `name`, `type` (Symbol: `#enum` or `#bitmask`),
 
 #### Class: `VkBindingGenerator`
 
+> Superseded by `doc/GENERATOR-PLAN.md`. The generator owns the methods of the `generated`
+> protocol and touches no other; its class side lists what is bound; enums are subclasses of
+> `VkValueConstants` or `VkFlagConstants`. There is no `generateAll` and no `isIdempotent`: send
+> `generateStructures`, `generateEnums` and `generateCommands`, and read `changes`, which is empty
+> when nothing had to be written. The specification below is kept as it was first written.
+
 **Purpose**: Takes `VkXmlParser` output and creates Pharo classes in the live
 image. The generator is the only place allowed to create binding classes — do
 not write bindings by hand.

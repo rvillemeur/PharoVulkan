@@ -276,7 +276,9 @@ the same SPIR-V words whether or not a recording is running.
 
 | Class | Role |
 |---|---|
-| `VkBindingGenerator` | Reads `vk.xml` and emits the binding classes |
+| `VkXmlParser` | Reads `vk.xml` into descriptors of its types, enums and commands |
+| `VkRegistryLayout` | Works out where C places each member of a structure, without uFFI |
+| `VkBindingGenerator` | Writes the structures, handles, enums and commands its class side lists, in the protocol `generated` of `PharoVulkan-Bindings`, and leaves every other protocol alone |
 | `SpvBuilderGenerator`, `SpvGrammarParser` | Read `spirv.core.grammar.json` and emit the builder |
 
 ### PharoVulkan-Examples
@@ -455,7 +457,7 @@ Every numeric Vulkan constant is a named class-side method:
 
 | Enum family | Class |
 |---|---|
-| `VkStructureType` | `VkStructureType` (37 methods) |
+| `VkStructureType` | `VkStructureType` |
 | `VkFormat` | `VkFormat` |
 | `VkShaderStageFlagBits` | `VkShaderStage` |
 | `VkDescriptorType` | `VkDescriptorType` |

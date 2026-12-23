@@ -55,8 +55,8 @@ to open a device, dispatch a kernel and draw. Named groups load less, or more:
 | `graphics` | the graphics path, including SDL2 | yes, and a display server |
 | `default` | bindings, core, compute, graphics | yes |
 | `examples` | the `<Subject>Examples` classes | depends on the example |
-| `generator` | the `vk.xml` and grammar readers | no |
-| `tests` | everything, including all seven test packages | yes for most of the suite |
+| `generator` | the readers of `vk.xml` and the grammar, and the generators that write the bindings and the builder from them | no |
+| `tests` | everything, including all eight test packages | yes for most of the suite |
 
 The `compiler` group is the one that loads on a machine with no `libvulkan.so.1`: nothing in it
 reaches the bindings, which is a rule `PVArchitectureTest` enforces rather than a claim.
@@ -65,37 +65,39 @@ reaches the bindings, which is a rule `PVArchitectureTest` enforces rather than 
 
 ## Package layout
 
-Sixteen packages: nine of code and seven of tests. Inside each, class tags group the classes for
+Eighteen packages: ten of code and eight of tests. Inside each, class tags group the classes for
 the browser and carry no meaning beyond that.
 
 | Package | Classes | What it contains |
 |---|---|---|
-| `PharoVulkan-Bindings` | 144 | uFFI Vulkan commands, structures, handle wrappers, every named constant class, `VkResult` and `VkError` |
-| `PharoVulkan-SPIRV` | 39 | SPIR-V builder: `SpvModule`, `SpvBuilder`, `SpvFunction`, `SpvBlock`, the type hierarchy, constant pool, serialiser, validator |
-| `PharoVulkan-Compiler` | 24 | Pharo bytecode → SPIR-V: decode, register IR, type inference, blocks, recogniser, emit, the DSL selector table, and the `spirv-val` wrapper |
-| `PharoVulkan-Core` | 17 | `VkContext`, `VkDevice`, `VkPhysicalDevice`, `VkQueue`, `VkBuffer`, command pool and buffer, `VkShaderModule`, `VkPipelineLayout`, the device capability survey |
-| `PharoVulkan-Compute` | 18 | Descriptor set layout, descriptor pool and set, compute pipeline, `PVComputeKernel`, the cooperative matrix path, the benchmarks |
-| `PharoVulkan-Graphics` | 17 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
-| `PharoVulkan-Generator` | 12 | Reads `vk.xml` and `spirv.core.grammar.json` and emits binding classes |
-| `PharoVulkan-Examples` | 20 | One `<Subject>Examples` class per subject, holding every `<sampleInstance>` example |
+| `PharoVulkan-Bindings` | 162 | uFFI Vulkan commands, structures, handle wrappers, every named constant class, `VkResult` and `VkError` |
+| `PharoVulkan-SPIRV` | 45 | SPIR-V builder: `SpvModule`, `SpvBuilder`, `SpvFunction`, `SpvBlock`, the type hierarchy, constant pool, serialiser, validator |
+| `PharoVulkan-Compiler` | 25 | Pharo bytecode → SPIR-V: decode, register IR, type inference, blocks, recogniser, emit, the DSL selector table, and the `spirv-val` wrapper |
+| `PharoVulkan-Core` | 18 | `VkContext`, `VkDevice`, `VkPhysicalDevice`, `VkQueue`, `VkBuffer`, command pool and buffer, `VkShaderModule`, `VkPipelineLayout`, the device capability survey |
+| `PharoVulkan-Compute` | 19 | Descriptor set layout, descriptor pool and set, compute pipeline, `PVComputeKernel`, the cooperative matrix path, the benchmarks |
+| `PharoVulkan-Graphics` | 45 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
+| `PharoVulkan-Generator` | 14 | Reads `vk.xml` and `spirv.core.grammar.json`, and writes the bindings and the SPIR-V builder from them |
+| `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding every `<sampleInstance>` example |
+| `PharoVulkan-Documentation` | 4 | The architecture of the project declared to ArchDoc, in the `documentation` group alone |
 | `PharoVulkan-Inspector` | 1 | `PVFactRow`, the one line of the two-column fact table every inspector view of this project shows |
 
 | Test package | Test classes (tests) |
 |---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (286) |
-| `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (24) |
-| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (86), `PVSpirvValidatorTest` (33) |
-| `PharoVulkan-Core-Tests` | `VkCoreTest` (68) |
-| `PharoVulkan-Compute-Tests` | `PVComputeTest` (63) |
-| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (53), `VkImageTest` (8) |
-| `PharoVulkan-Tests` | `PVArchitectureTest` (22), `PVDocumentationTest` (7), `PVExamplesTest` (7), `PVFactRowTest` (5) |
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (337), `VkBindingGeneratorTest` (22), `VkRegistryTest` (11) |
+| `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) |
+| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (111), `PVSpirvValidatorTest` (33) |
+| `PharoVulkan-Core-Tests` | `VkCoreTest` (75) |
+| `PharoVulkan-Compute-Tests` | `PVComputeTest` (64) |
+| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (151), `VkImageTest` (28) |
+| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
+| `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
 
-662 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
+978 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
 the `Tests` tag holds test classes and nothing else.
 
 Which package may depend on which is stated as a test, not as a paragraph:
 `PVArchitectureTest class >> allowedDependencies` declares the allowed outgoing edges of all
-sixteen packages, and its twenty-two tests fail both on an edge the code makes and the table does
+eighteen packages, and its twenty-nine tests fail both on an edge the code makes and the table does
 not grant, and on an edge the table grants that the baseline does not declare.
 
 See `doc/architecture.md` for the full layer diagram and class descriptions.

@@ -1,7 +1,5 @@
 "
-Describes one Vulkan function (command) as parsed from vk.xml.
-params is an OrderedCollection of VkParamDescriptor.
-successCodes and errorCodes are Arrays of String.
+Describes one Vulkan command as parsed from vk.xml: its name, the type it returns and, in params, one VkMemberDescriptor an argument, in the order of the C declaration.
 "
 Class {
 	#name : 'VkCommandDescriptor',

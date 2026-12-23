@@ -57,3 +57,19 @@ change during this work; only a renamed field or selector may change in a test.
    gets its design review.
 
 ## Record
+
+All seven phases are done, one commit each from phase 2 to phase 7.
+
+- **Structures.** The 82 structures bound by hand are laid out as the calculator says, and every
+  size and offset figure of `VkBindingsTest` held.
+- **Enums.** A bound enum holds every value of the registry. An alias is not written: it is a second
+  spelling of a value that has a name. Three hand names changed in what the views show.
+- **Commands.** 87 commands, 47 of them under a new selector. Of the argument types, nine places
+  differed from the hand-written ones. The ones that matter are handles that may be null: the
+  registry marks them `optional`, and they are passed as `void*`, which takes a handle and a null
+  address alike. `Vk class >> destroyInstance:` calls the driver by itself and stays by hand.
+- **The gate.** `VkRegistryTest` has five tests more. Three say, one a kind of binding, that
+  regenerating would write nothing and that the manifest names what is bound; one that a stamped
+  `sType` is the one the registry requires; one that no constant hides an inherited selector. Its twelve remaining
+  exceptions are all still needed. `enumOverrides` could be read from the manifest, and is not: the
+  gate finds the enum of a class by its own rule, which is what lets it check the manifest.
