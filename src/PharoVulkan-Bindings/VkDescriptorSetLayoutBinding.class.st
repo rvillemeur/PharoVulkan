@@ -38,10 +38,14 @@ VkDescriptorSetLayoutBinding class >> descriptorsPerBinding [
 	^ 1
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDescriptorSetLayoutBinding class >> fieldsDesc [
-	^ #( uint32 binding; uint32 descriptorType; uint32 descriptorCount;
-		uint32 stageFlags; void* pImmutableSamplers )
+	^ #(
+		uint32 binding;
+		int32 descriptorType;
+		uint32 descriptorCount;
+		uint32 stageFlags;
+		void* pImmutableSamplers )
 ]
 
 { #category : 'instance creation' }
@@ -85,13 +89,13 @@ VkDescriptorSetLayoutBinding >> descriptorCount: anObject [
 { #category : 'accessing - structure variables' }
 VkDescriptorSetLayoutBinding >> descriptorType [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_DESCRIPTORTYPE
+	^handle signedLongAt: OFFSET_DESCRIPTORTYPE
 ]
 
 { #category : 'accessing - structure variables' }
 VkDescriptorSetLayoutBinding >> descriptorType: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_DESCRIPTORTYPE put: anObject
+	handle signedLongAt: OFFSET_DESCRIPTORTYPE put: anObject
 ]
 
 { #category : 'accessing - structure variables' }

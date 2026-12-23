@@ -1,5 +1,7 @@
 "
 VkDescriptorSetAllocateInfo, the allocate info vkAllocateDescriptorSets reads. Declared field by field, so uFFI computes every offset including the four byte hole it puts between descriptorSetCount and the eight byte aligned pSetLayouts; the struct is forty bytes. descriptorPool is a handle and therefore pointer wide, not a count. pSetLayouts points at an array of descriptorSetCount set layout handles rather than at one handle, which is why VkDescriptorPool builds that array separately and frees it after the driver has read it. initialize names the structure type and clears the chain pointer, and FFIStructure class >> fromHandle: sends it, so an instance from externalInstance is as ready as one from new; VkDescriptorPool >> allocateSet: writes only the pool, the count and the array. Key methods: descriptorPool:, descriptorSetCount:, pSetLayouts:, layoutRows.
+
+Layout: VkDescriptorSetAllocateInfo, read by vkAllocateDescriptorSets. descriptorPool is a handle, so it is pointer wide; pNext, descriptorPool and pSetLayouts are all eight byte aligned, which makes uFFI put a four byte hole between descriptorSetCount and pSetLayouts by itself. The struct is forty bytes. pSetLayouts points at an array of descriptorSetCount layout handles, not at one handle.
 "
 Class {
 	#name : 'VkDescriptorSetAllocateInfo',
@@ -16,20 +18,14 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDescriptorSetAllocateInfo class >> fieldsDesc [
-	"VkDescriptorSetAllocateInfo, read by vkAllocateDescriptorSets. descriptorPool is a handle,
-	 so it is pointer wide; pNext, descriptorPool and pSetLayouts are all eight byte aligned,
-	 which makes uFFI put a four byte hole between descriptorSetCount and pSetLayouts by
-	 itself. The struct is forty bytes. pSetLayouts points at an array of descriptorSetCount
-	 layout handles, not at one handle."
 	^ #(
 		int32 sType;
 		void* pNext;
 		VkDescriptorPool_H* descriptorPool;
 		uint32 descriptorSetCount;
-		void* pSetLayouts
-	)
+		void* pSetLayouts )
 ]
 
 { #category : 'accessing - structure variables' }

@@ -2,6 +2,8 @@
 One bound vertex buffer, as the vertex input state of a pipeline describes it: which binding number a shader reads it at, how many bytes one vertex occupies, and whether the buffer advances per vertex or per instance — see VkVertexInputRate. Declared field by field, so uFFI computes all three offsets; twelve bytes with no hole, because three uint32 fields need no padding.
 
 It carries no chain header, because it is an element of the run the state points at rather than a structure the driver is handed on its own, so it stamps no constant field either. VkGraphicsPipeline class >> vertexBindingDescriptions builds the one this project draws with, in object memory; VkGraphicsPipeline class >> runOf: copies it into the contiguous external run the driver reads, because the garbage collector may move a store that lives inside the image. Key methods: bindingRows, class-side exampleBindingOfTheVertexThisProjectDraws.
+
+Layout: How wide one vertex is in the buffer bound at a binding number, and whether the buffer advances per vertex or per instance. Three four-byte fields with no chain header: the driver reads it as an element of the run the vertex input state points at.
 "
 Class {
 	#name : 'VkVertexInputBindingDescription',
@@ -16,13 +18,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkVertexInputBindingDescription class >> fieldsDesc [
-	"How wide one vertex is in the buffer bound at a binding number, and whether the buffer
-	 advances per vertex or per instance. Three uint32 fields with no chain header: the driver
-	 reads it as an element of the run the vertex input state points at."
-
-	^ #( uint32 binding; uint32 stride; uint32 inputRate )
+	^ #(
+		uint32 binding;
+		uint32 stride;
+		int32 inputRate )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -57,13 +58,13 @@ VkVertexInputBindingDescription >> bindingRows [
 { #category : 'accessing - structure variables' }
 VkVertexInputBindingDescription >> inputRate [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_INPUTRATE
+	^handle signedLongAt: OFFSET_INPUTRATE
 ]
 
 { #category : 'accessing - structure variables' }
 VkVertexInputBindingDescription >> inputRate: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_INPUTRATE put: anObject
+	handle signedLongAt: OFFSET_INPUTRATE put: anObject
 ]
 
 { #category : 'inspector' }

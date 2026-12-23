@@ -2,6 +2,8 @@
 The request passed to `vkAllocateMemory`: a chain header, the number of bytes to allocate and the index of the memory type to take them from. Both numbers come from a `VkMemoryRequirements` block the driver filled for the resource being backed, narrowed by `VkPhysicalDevice >> findMemoryType:properties:`. The layout is declared in `fieldsDesc` and `initializeConstantFields` writes only the structure type, because nothing else about an allocation is constant.
 
 `VkBuffer >> allocate` and `VkImage >> allocate` both build one of these.
+
+Layout: allocationSize is a VkDeviceSize and so eight bytes wide and eight byte aligned, which pads the chain header out to sixteen before it.
 "
 Class {
 	#name : 'VkMemoryAllocateInfo',
@@ -17,12 +19,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkMemoryAllocateInfo class >> fieldsDesc [
-	"allocationSize is a VkDeviceSize and so eight bytes wide and eight byte aligned, which
-	 pads the chain header out to sixteen before it."
-
-	^ #( int32 sType; void* pNext; uint64 allocationSize; uint32 memoryTypeIndex )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint64 allocationSize;
+		uint32 memoryTypeIndex )
 ]
 
 { #category : 'accessing - structure variables' }

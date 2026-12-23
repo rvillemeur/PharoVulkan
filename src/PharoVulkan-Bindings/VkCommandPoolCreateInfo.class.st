@@ -15,9 +15,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkCommandPoolCreateInfo class >> fieldsDesc [
-	^ #( int32 sType; void* pNext; uint32 flags; uint32 queueFamilyIndex )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		uint32 queueFamilyIndex )
 ]
 
 { #category : 'accessing - structure variables' }

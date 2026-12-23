@@ -2,6 +2,8 @@
 VkPipelineDynamicStateCreateInfo: which parts of the pipeline are set while a command buffer is recorded rather than fixed when the pipeline is built, and the run of state values naming them. Declared field by field, so uFFI computes the five offsets; the count at twenty and the run pointer at twenty-four pad the structure out to thirty-two bytes.
 
 The run holds VkDynamicState values rather than structures, so uFFI gives no indexable view of it: dynamicStateByteCount names the stride, and the builder and dynamicStateValues both ask for it instead of counting bytes. VkGraphicsPipeline class >> dynamicState is the one writer; the state owns the run, so freeDynamicState: frees the run and nulls the field before freeing the state's own store. initializeConstantFields stamps sType, the only field fixed by the type. dynamicStateRows decodes it for the Dynamic state tab, naming each state through VkDynamicState.
+
+Layout: A count at twenty and the run of state values at twenty-four, which the pointer pads out to thirty-two. The run holds VkDynamicState values, which are enumerations rather than structures, so the field is a plain pointer and the run is read by the stride this class declares.
 "
 Class {
 	#name : 'VkPipelineDynamicStateCreateInfo',
@@ -27,20 +29,14 @@ VkPipelineDynamicStateCreateInfo class >> dynamicStateByteCount [
 	^ 4
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineDynamicStateCreateInfo class >> fieldsDesc [
-	"A count at twenty and the run of state values at twenty-four, which the pointer pads out
-	 to thirty-two. The run holds VkDynamicState values, which are enumerations rather than
-	 structures, so the field is a plain pointer and the run is read by the stride this class
-	 declares."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 flags;
 		uint32 dynamicStateCount;
-		void* pDynamicStates
-	)
+		void* pDynamicStates )
 ]
 
 { #category : 'accessing - structure variables' }

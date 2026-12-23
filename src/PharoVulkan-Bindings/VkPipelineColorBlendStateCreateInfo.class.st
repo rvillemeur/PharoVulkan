@@ -1,17 +1,16 @@
 "
-VkPipelineColorBlendStateCreateInfo: how the fragments of every colour attachment are combined with what is already in them — the run of per-attachment states, the logic operation that can replace blending, and the four blend constants. Declared field by field, so uFFI computes the eleven offsets; C declares the constants as one array of four floats, which uFFI here cannot do, so they are declared one component at a time at the same offsets and the structure is fifty-six bytes either way.
+VkPipelineColorBlendStateCreateInfo: how the fragments of every colour attachment are combined with what is already in them — the run of per-attachment states, the logic operation that can replace blending, and the four blend constants. Declared field by field, so uFFI computes the eleven offsets of its fifty-six bytes.
 
 VkGraphicsPipeline class >> colorBlendState is the one writer: it allocates the attachment run, writes it and points the state at it. The state owns that run, so freeColorBlendState: frees the run and nulls the field before freeing the state's own store. initializeConstantFields stamps sType, the only field fixed by the type. colorBlendRows decodes it for the Colour blend tab and nests the attachment's own report where the run is there.
+
+Layout: The logic operation flag and its operation are a pair at twenty and twenty-four, the attachment count follows at twenty-eight and the run pointer re-aligns to thirty-two. The blend constants are one array of four floats at forty, which makes fifty-six bytes. blendConstantRed and its three siblings read and write one component of it.
 "
 Class {
 	#name : 'VkPipelineColorBlendStateCreateInfo',
 	#superclass : 'VkStructure',
 	#classVars : [
 		'OFFSET_ATTACHMENTCOUNT',
-		'OFFSET_BLENDCONSTANTALPHA',
-		'OFFSET_BLENDCONSTANTBLUE',
-		'OFFSET_BLENDCONSTANTGREEN',
-		'OFFSET_BLENDCONSTANTRED',
+		'OFFSET_BLENDCONSTANTS',
 		'OFFSET_FLAGS',
 		'OFFSET_LOGICOP',
 		'OFFSET_LOGICOPENABLE',
@@ -24,14 +23,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineColorBlendStateCreateInfo class >> fieldsDesc [
-	"The logic operation flag and its operation are a pair at twenty and twenty-four, the
-	 attachment count follows at twenty-eight and the run pointer re-aligns to thirty-two.
-	 C declares the blend constants as one array of four floats at forty; uFFI here cannot
-	 declare an array field, so the four components are declared one at a time and land at the
-	 same offsets, which makes the same fifty-six bytes."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -39,12 +32,8 @@ VkPipelineColorBlendStateCreateInfo class >> fieldsDesc [
 		uint32 logicOpEnable;
 		int32 logicOp;
 		uint32 attachmentCount;
-		void* pAttachments;
-		float blendConstantRed;
-		float blendConstantGreen;
-		float blendConstantBlue;
-		float blendConstantAlpha
-	)
+		VkPipelineColorBlendAttachmentState* pAttachments;
+		Float_4 blendConstants )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -59,52 +48,56 @@ VkPipelineColorBlendStateCreateInfo >> attachmentCount: anObject [
 	handle unsignedLongAt: OFFSET_ATTACHMENTCOUNT put: anObject
 ]
 
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkPipelineColorBlendStateCreateInfo >> blendConstantAlpha [
-	"This method was automatically generated"
-	^handle floatAt: OFFSET_BLENDCONSTANTALPHA
+	^ handle floatAt: OFFSET_BLENDCONSTANTS + 12
 ]
 
-{ #category : 'accessing - structure variables' }
-VkPipelineColorBlendStateCreateInfo >> blendConstantAlpha: anObject [
-	"This method was automatically generated"
-	handle floatAt: OFFSET_BLENDCONSTANTALPHA put: anObject
+{ #category : 'accessing' }
+VkPipelineColorBlendStateCreateInfo >> blendConstantAlpha: aNumber [
+	handle floatAt: OFFSET_BLENDCONSTANTS + 12 put: aNumber
 ]
 
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkPipelineColorBlendStateCreateInfo >> blendConstantBlue [
-	"This method was automatically generated"
-	^handle floatAt: OFFSET_BLENDCONSTANTBLUE
+	^ handle floatAt: OFFSET_BLENDCONSTANTS + 8
 ]
 
-{ #category : 'accessing - structure variables' }
-VkPipelineColorBlendStateCreateInfo >> blendConstantBlue: anObject [
-	"This method was automatically generated"
-	handle floatAt: OFFSET_BLENDCONSTANTBLUE put: anObject
+{ #category : 'accessing' }
+VkPipelineColorBlendStateCreateInfo >> blendConstantBlue: aNumber [
+	handle floatAt: OFFSET_BLENDCONSTANTS + 8 put: aNumber
 ]
 
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkPipelineColorBlendStateCreateInfo >> blendConstantGreen [
-	"This method was automatically generated"
-	^handle floatAt: OFFSET_BLENDCONSTANTGREEN
+	^ handle floatAt: OFFSET_BLENDCONSTANTS + 4
 ]
 
-{ #category : 'accessing - structure variables' }
-VkPipelineColorBlendStateCreateInfo >> blendConstantGreen: anObject [
-	"This method was automatically generated"
-	handle floatAt: OFFSET_BLENDCONSTANTGREEN put: anObject
+{ #category : 'accessing' }
+VkPipelineColorBlendStateCreateInfo >> blendConstantGreen: aNumber [
+	handle floatAt: OFFSET_BLENDCONSTANTS + 4 put: aNumber
 ]
 
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkPipelineColorBlendStateCreateInfo >> blendConstantRed [
-	"This method was automatically generated"
-	^handle floatAt: OFFSET_BLENDCONSTANTRED
+	^ handle floatAt: OFFSET_BLENDCONSTANTS
+]
+
+{ #category : 'accessing' }
+VkPipelineColorBlendStateCreateInfo >> blendConstantRed: aNumber [
+	handle floatAt: OFFSET_BLENDCONSTANTS put: aNumber
 ]
 
 { #category : 'accessing - structure variables' }
-VkPipelineColorBlendStateCreateInfo >> blendConstantRed: anObject [
+VkPipelineColorBlendStateCreateInfo >> blendConstants [
 	"This method was automatically generated"
-	handle floatAt: OFFSET_BLENDCONSTANTRED put: anObject
+	^(FFIArray ofType: #FFIFloat32 size: 4) fromHandle: (handle copyFrom: OFFSET_BLENDCONSTANTS to: OFFSET_BLENDCONSTANTS + 15)
+]
+
+{ #category : 'accessing - structure variables' }
+VkPipelineColorBlendStateCreateInfo >> blendConstants: anObject [
+	"This method was automatically generated"
+	handle replaceFrom: OFFSET_BLENDCONSTANTS to: OFFSET_BLENDCONSTANTS + 15 with: anObject getHandle startingAt: 1
 ]
 
 { #category : 'accessing' }
@@ -211,7 +204,7 @@ VkPipelineColorBlendStateCreateInfo >> logicOpEnable: anObject [
 { #category : 'accessing - structure variables' }
 VkPipelineColorBlendStateCreateInfo >> pAttachments [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PATTACHMENTS) type: ExternalType void asPointerType
+	^VkPipelineColorBlendAttachmentState fromHandle: (handle pointerAt: OFFSET_PATTACHMENTS)
 ]
 
 { #category : 'accessing - structure variables' }

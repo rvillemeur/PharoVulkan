@@ -1,5 +1,7 @@
 "
 The request vkCreateRenderPass reads: the attachments of the pass, its subpasses and the dependencies between them, each as a count and a pointer. Every pass in this project has one subpass and no dependency, so the dependency count and pointer stay as the zeroed block left them; the attachment count is one for a pass with colour alone and two where a depth attachment follows it. VkRenderPass class >> createInfoForAttachments:subpass: is its one writer, and passRequestRows is what the Request tab reads.
+
+Layout: A count and a pointer for each of the three lists the request carries: the attachments, the subpasses and the dependencies between them.
 "
 Class {
 	#name : 'VkRenderPassCreateInfo',
@@ -20,14 +22,18 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkRenderPassCreateInfo class >> fieldsDesc [
-	"A count and a pointer for each of the three lists the request carries: the attachments,
-	 the subpasses and the dependencies between them."
-
-	^ #( int32 sType; void* pNext; uint32 flags; uint32 attachmentCount;
-	     void* pAttachments; uint32 subpassCount; void* pSubpasses;
-	     uint32 dependencyCount; void* pDependencies )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		uint32 attachmentCount;
+		VkAttachmentDescription* pAttachments;
+		uint32 subpassCount;
+		VkSubpassDescription* pSubpasses;
+		uint32 dependencyCount;
+		void* pDependencies )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -111,7 +117,7 @@ VkRenderPassCreateInfo >> inspectorRequest: aBuilder [
 { #category : 'accessing - structure variables' }
 VkRenderPassCreateInfo >> pAttachments [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PATTACHMENTS) type: ExternalType void asPointerType
+	^VkAttachmentDescription fromHandle: (handle pointerAt: OFFSET_PATTACHMENTS)
 ]
 
 { #category : 'accessing - structure variables' }
@@ -147,7 +153,7 @@ VkRenderPassCreateInfo >> pNext: anObject [
 { #category : 'accessing - structure variables' }
 VkRenderPassCreateInfo >> pSubpasses [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PSUBPASSES) type: ExternalType void asPointerType
+	^VkSubpassDescription fromHandle: (handle pointerAt: OFFSET_PSUBPASSES)
 ]
 
 { #category : 'accessing - structure variables' }

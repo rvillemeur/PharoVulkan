@@ -25,9 +25,14 @@ VkShaderModuleCreateInfo class >> codeWordByteCount [
 	^ 4
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkShaderModuleCreateInfo class >> fieldsDesc [
-	^ #( int32 sType; void* pNext; uint32 flags; uint64 codeSize; void* pCode )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		uint64 codeSize;
+		void* pCode )
 ]
 
 { #category : 'accessing - structure variables' }

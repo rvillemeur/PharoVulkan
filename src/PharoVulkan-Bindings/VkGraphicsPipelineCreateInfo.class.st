@@ -4,6 +4,8 @@ Declared VkGraphicsPipelineCreateInfo: the one request a graphics pipeline is cr
 VkGraphicsPipeline class >> requestForStages:vertexInput:layout:renderPass:depthStencil: is the only writer: it builds the six states that need no device and points at the stage run and the vertex input state the caller passed in, which need a module and a vertex layout to build. The request owns the six it built — freeNestedStatesOf: gives them back and nulls each field, freeRequest: does that and then the request's own store. The states this project does not ask for, tessellation and depth stencil, stay as the zeroed block left them.
 
 statesGiven reads which state pointers are there, over the field names stateFieldNames takes from the declared layout, so a state added to fieldsDesc is reported without the report being touched; graphicsRequestRows adds the counts and the handles and is what the Request tab shows. No row follows a pointer, because a request whose states have been given back holds freed addresses.
+
+Layout: The one request a graphics pipeline is created from. Every nested state is pointed at rather than nested by value, unlike the single stage of a compute request, so each of those fields is one pointer wide and the states are allocated and freed separately. flags and stageCount are a uint32 pair at sixteen and twenty; subpass is a word at one hundred and twenty which uFFI pads to one hundred and twenty-eight for the handle after it. layout, renderPass and basePipelineHandle are handles and therefore pointer wide. basePipelineIndex is a signed int32, which is why the sentinel for no base pipeline is minus one rather than the unsigned value with every bit set.
 "
 Class {
 	#name : 'VkGraphicsPipelineCreateInfo',
@@ -34,17 +36,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkGraphicsPipelineCreateInfo class >> fieldsDesc [
-	"The one request a graphics pipeline is created from. Every nested state is pointed at
-	 rather than nested by value, unlike the single stage of a compute request, so each of those
-	 fields is one pointer wide and the states are allocated and freed separately. flags and
-	 stageCount are a uint32 pair at sixteen and twenty; subpass is a word at one hundred and
-	 twenty which uFFI pads to one hundred and twenty-eight for the handle after it. layout,
-	 renderPass and basePipelineHandle are handles and therefore pointer wide. basePipelineIndex
-	 is a signed int32, which is why the sentinel for no base pipeline is minus one rather than
-	 the unsigned value with every bit set."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -64,8 +57,7 @@ VkGraphicsPipelineCreateInfo class >> fieldsDesc [
 		VkRenderPass_H* renderPass;
 		uint32 subpass;
 		VkPipeline_H* basePipelineHandle;
-		int32 basePipelineIndex
-	)
+		int32 basePipelineIndex )
 ]
 
 { #category : 'accessing' }

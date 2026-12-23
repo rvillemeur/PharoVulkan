@@ -71,7 +71,7 @@ VkCommandBuffer class >> clearValuesOfAColourAndDepthPass [
 { #category : 'recording' }
 VkCommandBuffer class >> clearValuesOutsideObjectMemory: anArray [
 	"The clear values a pass loads with, as r, g, b, a floats in nought to one. A clear value is
-	 a union of arrays, which uFFI in this image cannot declare, so this is a block with no
+	 a union, which no structure here declares, so this is a block with no
 	 field specification and the stride is the named one. The caller owns the block and must
 	 free it. The components are numbers rather than a Color, so this layer stays independent of
 	 the image format's channel order."
@@ -90,8 +90,8 @@ VkCommandBuffer class >> clearValuesOutsideObjectMemory: anArray [
 { #category : 'private' }
 VkCommandBuffer class >> clearValuesOutsideObjectMemoryForColour: anArray depth: aNumber [
 	"The clear values a pass with a colour and a depth attachment loads with, in the order the
-	 attachments are declared. A clear value is a union of arrays, which uFFI in this image
-	 cannot declare, so this is a block with no field specification and the stride is the named
+	 attachments are declared. A clear value is a union, which no structure here
+	 declares, so this is a block with no field specification and the stride is the named
 	 one; the depth value is the first float of the second block, where VkClearDepthStencilValue
 	 puts it, and the stencil word after it stays nought, which is what a pass with no stencil
 	 attachment reads. The caller owns the block and must free it."

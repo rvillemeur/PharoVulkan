@@ -1,5 +1,7 @@
 "
 A VkPhysicalDeviceSubgroupProperties block, chained onto VkPhysicalDeviceProperties2 through pNext. Key methods: subgroupSize, supportedOperations, supportedStages; the operation bits are named by VkSubgroupFeature.
+
+Layout: quadOperationsInAllStages is a VkBool32, so it is declared as the uint32 it is.
 "
 Class {
 	#name : 'VkPhysicalDeviceSubgroupProperties',
@@ -17,18 +19,15 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceSubgroupProperties class >> fieldsDesc [
-	"quadOperationsInAllStages is a VkBool32, so it is declared as the uint32 it is."
-
 	^ #(
-		uint32 sType;
-		void *pNext;
+		int32 sType;
+		void* pNext;
 		uint32 subgroupSize;
 		uint32 supportedStages;
 		uint32 supportedOperations;
-		uint32 quadOperationsInAllStages
-	)
+		uint32 quadOperationsInAllStages )
 ]
 
 { #category : 'accessing' }
@@ -83,13 +82,13 @@ VkPhysicalDeviceSubgroupProperties >> quadOperationsInAllStages: anObject [
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceSubgroupProperties >> sType [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_STYPE
+	^handle signedLongAt: OFFSET_STYPE
 ]
 
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceSubgroupProperties >> sType: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_STYPE put: anObject
+	handle signedLongAt: OFFSET_STYPE put: anObject
 ]
 
 { #category : 'accessing - structure variables' }

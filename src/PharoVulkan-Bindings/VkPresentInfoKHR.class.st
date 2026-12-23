@@ -2,6 +2,8 @@
 The request vkQueuePresentKHR reads: which semaphores the present waits on, which swapchains it carries, which image of each is ready, and where the driver should write a result code per swapchain. Sixty-four bytes, with every list pointed at rather than carried, so each pointer field is one pointer wide however many entries sit behind it.
 
 Only VkSwapchain class >> presentInfoForSwapchain:imageIndex:waitSemaphore: fills it, and only VkSwapchain >> present:queue:waitSemaphore: hands it to the driver. The request owns the three runs of one entry it points at, so VkSwapchain class >> freePresentInfo: gives them back through it: the request is the only record of where they are. No run of per-swapchain results is asked for, because a present of one swapchain learns everything from the code the call itself answers. presentRows is what the Present tab reads; it reports each run as there or not rather than following it, because a run's address says nothing to a reader and the example clears its runs before it is kept.
+
+Layout: A count and a run for the semaphores the present waits on, a count and a run for the swapchains, one image index per swapchain, and an optional run of per-swapchain results. Every run is an array rather than a single structure, so each is declared void* and walked by a named stride; uFFI pads after each count.
 "
 Class {
 	#name : 'VkPresentInfoKHR',
@@ -21,16 +23,17 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPresentInfoKHR class >> fieldsDesc [
-	"A count and a run for the semaphores the present waits on, a count and a run for the
-	 swapchains, one image index per swapchain, and an optional run of per-swapchain results.
-	 Every run is an array rather than a single structure, so each is declared void* and
-	 walked by a named stride; uFFI pads after each count."
-
-	^ #( int32 sType; void* pNext; uint32 waitSemaphoreCount;
-	     void* pWaitSemaphores; uint32 swapchainCount; void* pSwapchains;
-	     void* pImageIndices; void* pResults )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 waitSemaphoreCount;
+		void* pWaitSemaphores;
+		uint32 swapchainCount;
+		void* pSwapchains;
+		void* pImageIndices;
+		void* pResults )
 ]
 
 { #category : 'initialization' }

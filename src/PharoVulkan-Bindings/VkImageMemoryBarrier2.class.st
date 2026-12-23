@@ -5,6 +5,8 @@ families it moves between, the image itself and the subresource range the transi
 It is the barrier a copy into an image needs, because a copy destination has to be in the
 transfer destination layout and the layout before it is whatever the last user left.
 VkCommandBuffer records it; fieldsDesc states the layout and VkStructure maps it.
+
+Layout: Synchronization2 widened the stage and access masks to sixty-four bits, so each of the four is a quad word. The image is a handle, and the subresource range is carried by value, which is why its getter answers a view onto this structure's own store.
 "
 Class {
 	#name : 'VkImageMemoryBarrier2',
@@ -28,18 +30,21 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkImageMemoryBarrier2 class >> fieldsDesc [
-	"Synchronization2 widened the stage and access masks to sixty-four bits, so each of the four
-	 is a quad word. The image is a handle, and the subresource range is carried by value, which
-	 is why its getter answers a view onto this structure''s own store."
-
-	^ #( int32 sType; void* pNext;
-	     uint64 srcStageMask; uint64 srcAccessMask;
-	     uint64 dstStageMask; uint64 dstAccessMask;
-	     int32 oldLayout; int32 newLayout;
-	     uint32 srcQueueFamilyIndex; uint32 dstQueueFamilyIndex;
-	     VkImage_H* image; VkImageSubresourceRange subresourceRange )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint64 srcStageMask;
+		uint64 srcAccessMask;
+		uint64 dstStageMask;
+		uint64 dstAccessMask;
+		int32 oldLayout;
+		int32 newLayout;
+		uint32 srcQueueFamilyIndex;
+		uint32 dstQueueFamilyIndex;
+		VkImage_H* image;
+		VkImageSubresourceRange subresourceRange )
 ]
 
 { #category : 'accessing - structure variables' }

@@ -1,5 +1,7 @@
 "
 The VkOffset2D a rectangle carries by value: the x and y corner in pixels, signed because Vulkan allows a negative offset. Nested by value inside VkRect2D.
+
+Layout: Signed, because Vulkan allows a negative offset.
 "
 Class {
 	#name : 'VkOffset2D',
@@ -13,11 +15,11 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkOffset2D class >> fieldsDesc [
-	"Signed, because Vulkan allows a negative offset."
-
-	^ #( int32 x; int32 y )
+	^ #(
+		int32 x;
+		int32 y )
 ]
 
 { #category : 'accessing - structure variables' }

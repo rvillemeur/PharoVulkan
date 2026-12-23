@@ -1,5 +1,7 @@
 "
 The VkBufferImageCopy that vkCmdCopyImageToBuffer takes: where in the buffer the copy starts, how the rows are packed there, and which part of the image is read. It nests three structures by value — the subresource, the offset and the extent — so declaring it declares them too and uFFI places the lot. No field is fixed by the type, because the structure carries no chain header. VkCommandBuffer class >> regionForExtent: is the only writer, and copyRows is what the Copy tab reads.
+
+Layout: The three nested structures are carried by value, not by pointer, so they are declared by name and uFFI places their fields inside these fifty-six bytes.
 "
 Class {
 	#name : 'VkBufferImageCopy',
@@ -25,15 +27,15 @@ VkBufferImageCopy class >> exampleExtent [
 	^ 3 @ 2
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkBufferImageCopy class >> fieldsDesc [
-	"The three nested structures are carried by value, not by pointer, so they are declared by
-	 name and uFFI places their fields inside these fifty-six bytes."
-
-	^ #( uint64 bufferOffset; uint32 bufferRowLength;
-	     uint32 bufferImageHeight;
-	     VkImageSubresourceLayers imageSubresource; VkOffset3D imageOffset;
-	     VkExtent3D imageExtent )
+	^ #(
+		uint64 bufferOffset;
+		uint32 bufferRowLength;
+		uint32 bufferImageHeight;
+		VkImageSubresourceLayers imageSubresource;
+		VkOffset3D imageOffset;
+		VkExtent3D imageExtent )
 ]
 
 { #category : 'accessing - structure variables' }

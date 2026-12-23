@@ -1,6 +1,8 @@
 "
 The VkPhysicalDeviceLimits block of VkPhysicalDeviceProperties, declared field by field rather than as a byte blob, so every limit is reached through a generated accessor at an offset uFFI computed instead of a hand counted one.
 Key methods: maxComputeSharedMemorySize, maxComputeWorkGroupInvocations, maxComputeWorkGroupSize. It is a by-value member of VkPhysicalDeviceProperties and the driver never allocates it on its own.
+
+Layout: The members of VkPhysicalDeviceLimits in specification order. The eight byte aligned VkDeviceSize and size_t members are declared as the scalars they are, so uFFI inserts the pads the C layout has; a byte array member would carry alignment one and lose them.
 "
 Class {
 	#name : 'VkPhysicalDeviceLimits',
@@ -118,12 +120,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceLimits class >> fieldsDesc [
-	"The members of VkPhysicalDeviceLimits in specification order. The eight byte aligned
-	 VkDeviceSize and size_t members are declared as the scalars they are, so uFFI inserts the
-	 pads the C layout has; a byte array member would carry alignment one and lose them."
-
 	^ #(
 		uint32 maxImageDimension1D;
 		uint32 maxImageDimension2D;
@@ -230,8 +228,7 @@ VkPhysicalDeviceLimits class >> fieldsDesc [
 		uint32 standardSampleLocations;
 		uint64 optimalBufferCopyOffsetAlignment;
 		uint64 optimalBufferCopyRowPitchAlignment;
-		uint64 nonCoherentAtomSize
-	)
+		uint64 nonCoherentAtomSize )
 ]
 
 { #category : 'accessing - structure variables' }

@@ -1,5 +1,7 @@
 "
 The VkDependencyInfo vkCmdPipelineBarrier2 takes: a dependency flag word and three count-and-pointer pairs, one pair per kind of barrier — memory, buffer and image. This project records memory barriers only, so the other two pairs stay at zero and null. The fields are declared, so uFFI places them and pads after the counts that a pointer follows. VkCommandBuffer class >> dependencyForBarrier: is the only writer.
+
+Layout: Each count is one word and each pointer eight byte aligned, so uFFI pads after the second and the third count. Declaring the pairs is what keeps that padding out of our hands.
 "
 Class {
 	#name : 'VkDependencyInfo',
@@ -20,15 +22,18 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDependencyInfo class >> fieldsDesc [
-	"Each count is one word and each pointer eight byte aligned, so uFFI pads after the second
-	 and the third count. Declaring the pairs is what keeps that padding out of our hands."
-
-	^ #( int32 sType; void* pNext; uint32 dependencyFlags;
-	     uint32 memoryBarrierCount; void* pMemoryBarriers;
-	     uint32 bufferMemoryBarrierCount; void* pBufferMemoryBarriers;
-	     uint32 imageMemoryBarrierCount; void* pImageMemoryBarriers )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 dependencyFlags;
+		uint32 memoryBarrierCount;
+		void* pMemoryBarriers;
+		uint32 bufferMemoryBarrierCount;
+		void* pBufferMemoryBarriers;
+		uint32 imageMemoryBarrierCount;
+		void* pImageMemoryBarriers )
 ]
 
 { #category : 'accessing - structure variables' }

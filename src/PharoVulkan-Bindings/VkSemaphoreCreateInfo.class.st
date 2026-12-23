@@ -1,5 +1,7 @@
 "
 The request `vkCreateSemaphore` reads: a chain header and a word of flags Vulkan reserves and requires to be zero. `initializeConstantFields` stamps the structure type and nothing else, so no writer ever touches the flags — a fresh block is already the whole request. `VkSemaphoreWrapper >> handleForCreateInfo:` is its one writer, and `VkSemaphoreWrapper >> semaphoreRows` reads the reserved word back off this structure rather than restating the zero.
+
+Layout: VkSemaphoreCreateInfo, read by vkCreateSemaphore. The same shape as the fence request, but the flags are reserved by Vulkan and must be zero, so no writer ever sets them.
 "
 Class {
 	#name : 'VkSemaphoreCreateInfo',
@@ -14,16 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkSemaphoreCreateInfo class >> fieldsDesc [
-	"VkSemaphoreCreateInfo, read by vkCreateSemaphore. The same shape as the fence request, but
-	 the flags are reserved by Vulkan and must be zero, so no writer ever sets them."
-
 	^ #(
 		int32 sType;
 		void* pNext;
-		uint32 flags;
-	 )
+		uint32 flags )
 ]
 
 { #category : 'accessing - structure variables' }

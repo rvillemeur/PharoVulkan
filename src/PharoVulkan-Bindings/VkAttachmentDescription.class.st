@@ -1,5 +1,7 @@
 "
 One attachment of a render pass, as the driver reads it: its format and sample count, what happens to its contents on load and on store, the same for its stencil half, and the layouts it enters and leaves the pass in. Carries no chain header, because the driver reads a description in place rather than through a chain, which is also why it has no initializer. VkAttachmentOp names the load and store operations and VkImageLayout the layouts. VkRenderPass class >> describeColourAttachment:format:finalLayout: fills the colour attachment of a pass and describeDepthAttachment:format: the depth one, both into an element of the run attachmentRunForFormat:finalLayout:depthFormat: allocates, and attachmentRows is what the Attachment tab reads.
+
+Layout: Nine words, no chain header: the driver reads an attachment description in place rather than through a chain. The stencil halves are declared because the C structure has them, even though no pass here uses a stencil.
 "
 Class {
 	#name : 'VkAttachmentDescription',
@@ -20,15 +22,18 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkAttachmentDescription class >> fieldsDesc [
-	"Nine words, no chain header: the driver reads an attachment description in place rather
-	 than through a chain. The stencil halves are declared because the C structure has them,
-	 even though no pass here uses a stencil."
-
-	^ #( uint32 flags; int32 format; uint32 samples; int32 loadOp; int32 storeOp;
-	     int32 stencilLoadOp; int32 stencilStoreOp; int32 initialLayout;
-	     int32 finalLayout )
+	^ #(
+		uint32 flags;
+		int32 format;
+		uint32 samples;
+		int32 loadOp;
+		int32 storeOp;
+		int32 stencilLoadOp;
+		int32 stencilStoreOp;
+		int32 initialLayout;
+		int32 finalLayout )
 ]
 
 { #category : 'reporting' }

@@ -2,6 +2,8 @@
 What vkGetPhysicalDeviceSurfaceCapabilitiesKHR reports for a surface: how many images it allows a swapchain to hold, the smallest, largest and current extents it accepts, the transforms and composite alpha modes it supports, and the ways its images may be used. Fifty-two bytes, with three VkExtent2D carried by value.
 
 The driver is the only writer, so this structure carries no chain header and declares no initializeConstantFields; VkSurface >> capabilities allocates the block, hands it over and answers a copy in object memory the caller can keep. surfaceRows is what the Surface tab reads, and its image count row asks VkSwapchain what it would request for these capabilities rather than restating that rule. The example fills the fields through the generated accessors, because an example must run on a machine with no display and so with no surface to ask.
+
+Layout: The capabilities the driver reports for a surface. The three extents are VkExtent2D carried by value. supportedTransforms and supportedCompositeAlpha are masks; currentTransform is a single bit of the same set.
 "
 Class {
 	#name : 'VkSurfaceCapabilitiesKHR',
@@ -31,17 +33,19 @@ VkSurfaceCapabilitiesKHR class >> exampleMinImageCount [
 	^ 2
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkSurfaceCapabilitiesKHR class >> fieldsDesc [
-	"The capabilities the driver reports for a surface. The three extents are VkExtent2D
-	 carried by value. supportedTransforms and supportedCompositeAlpha are masks;
-	 currentTransform is a single bit of the same set."
-
-	^ #( uint32 minImageCount; uint32 maxImageCount; VkExtent2D currentExtent;
-	     VkExtent2D minImageExtent; VkExtent2D maxImageExtent;
-	     uint32 maxImageArrayLayers; uint32 supportedTransforms;
-	     uint32 currentTransform; uint32 supportedCompositeAlpha;
-	     uint32 supportedUsageFlags )
+	^ #(
+		uint32 minImageCount;
+		uint32 maxImageCount;
+		VkExtent2D currentExtent;
+		VkExtent2D minImageExtent;
+		VkExtent2D maxImageExtent;
+		uint32 maxImageArrayLayers;
+		uint32 supportedTransforms;
+		uint32 currentTransform;
+		uint32 supportedCompositeAlpha;
+		uint32 supportedUsageFlags )
 ]
 
 { #category : 'constants' }

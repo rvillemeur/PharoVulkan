@@ -82,6 +82,28 @@ VkBindingsTest >> spanWrittenByDevicePropertiesOf: aPhysicalDeviceHandle sentine
 	  written ] ensure: [ probe free ]
 ]
 
+{ #category : 'tests - colour blend' }
+VkBindingsTest >> testABlendConstantIsOneComponentOfTheArray [
+	"C declares the four constants as one array of floats. Each component has its own accessor,
+	 which writes the store in place, where the driver reads red, green, blue and alpha in
+	 turn."
+
+	| state |
+	state := VkPipelineColorBlendStateCreateInfo new.
+	state
+		blendConstantRed: 0.25;
+		blendConstantGreen: 0.5;
+		blendConstantBlue: 0.75;
+		blendConstantAlpha: 1.0.
+	self
+		assert: ((0 to: 3) collect: [ :index | state getHandle floatAt: 41 + (index * 4) ])
+		equals: #( 0.25 0.5 0.75 1.0 ).
+	self assert: state blendConstantRed equals: 0.25.
+	self assert: state blendConstantGreen equals: 0.5.
+	self assert: state blendConstantBlue equals: 0.75.
+	self assert: state blendConstantAlpha equals: 1.0
+]
+
 { #category : 'tests - descriptors' }
 VkBindingsTest >> testACombinedImageSamplerBindingIsOneSampledTextureVisibleToTheStagesGiven [
 	| binding |
@@ -430,8 +452,7 @@ VkBindingsTest >> testBufferImageCopyLayoutMatchesTheCLayout [
 
 { #category : 'tests - structures' }
 VkBindingsTest >> testClearValueArrayIsReadByItsNamedStride [
-	"A clear value is a union of arrays, and uFFI in this image cannot declare an array field,
-	 so the clear values are a block with no field specification: the stride and the component
+	"A clear value is a union, which no structure here declares, so the clear values are a block with no field specification: the stride and the component
 	 count are named and the block is read back by them. The components are written in the order
 	 Vulkan reads them, which the test pins by giving each one a different value."
 
@@ -597,20 +618,17 @@ VkBindingsTest >> testColorBlendStateInitializesOnlyWhatIsConstantForTheType [
 { #category : 'tests - colour blend' }
 VkBindingsTest >> testColorBlendStateLayoutMatchesTheCLayout [
 	"The state over the attachment run: the logic operation, the run itself, and the four blend
-	 constants. C declares the constants as one array of four floats; uFFI here cannot declare
-	 an array field, so they are declared one component at a time and land at the same four
-	 offsets, which makes the same fifty-six bytes."
+	 constants, one array of four floats at forty, which makes fifty-six bytes."
 
 	| rows |
 	rows := VkPipelineColorBlendStateCreateInfo layoutRows.
 	self
 		assert: (rows collect: [ :each | each first ]) asArray
 		equals: #( #sType #pNext #flags #logicOpEnable #logicOp
-		   #attachmentCount #pAttachments #blendConstantRed
-		   #blendConstantGreen #blendConstantBlue #blendConstantAlpha ).
+		   #attachmentCount #pAttachments #blendConstants ).
 	self
 		assert: (rows collect: [ :each | each second ]) asArray
-		equals: #( 0 8 16 20 24 28 32 40 44 48 52 ).
+		equals: #( 0 8 16 20 24 28 32 40 ).
 	self assert: VkPipelineColorBlendStateCreateInfo byteSize equals: 56
 ]
 
@@ -4151,17 +4169,20 @@ VkBindingsTest >> testPhysicalDevicePropertiesHoldsEverythingTheDriverWrites [
 { #category : 'tests' }
 VkBindingsTest >> testPhysicalDevicePropertiesLayoutTilesItsWholeStore [
 	"The layout the inspector shows is read back from the field specification the class really
-	 compiled. The fact to state is that the fields tile the store with no hole and no overlap:
-	 the first starts at zero, each one begins where the previous ends, and the last ends at the
-	 declared size. An alignment pad removed or put in the wrong place breaks one of the three."
+	 compiled. The fields cover the store in order, with no overlap. The two holes are the
+	 padding C puts there because limits holds VkDeviceSize members: four bytes before limits
+	 and four at the end."
 
-	| rows |
+	| rows ends holes |
 	rows := VkPhysicalDeviceProperties layoutRows.
 	self assert: rows first second equals: 0.
-	rows overlappingPairsDo: [ :a :b | self assert: b second equals: a second + a third ].
+	ends := rows collect: [ :each | each second + each third ].
+	holes := (rows allButFirst collect: [ :each | each second ]) asArray , { VkPhysicalDeviceProperties byteSize }.
+	holes := holes with: ends collect: [ :start :end | start - end ].
 	self
-		assert: rows last second + rows last third
-		equals: VkPhysicalDeviceProperties byteSize
+		assert: (holes select: [ :each | each ~= 0 ]) asArray
+		equals: #( 4 4 ).
+	self assert: (rows at: (holes findFirst: [ :each | each = 4 ]) + 1) first equals: #limits
 ]
 
 { #category : 'tests - graphics request' }

@@ -16,10 +16,14 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDescriptorSetLayoutCreateInfo class >> fieldsDesc [
-	^ #( int32 sType; void* pNext; uint32 flags; uint32 bindingCount;
-		void* pBindings )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		uint32 bindingCount;
+		VkDescriptorSetLayoutBinding* pBindings )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -58,7 +62,7 @@ VkDescriptorSetLayoutCreateInfo >> initializeConstantFields [
 { #category : 'accessing - structure variables' }
 VkDescriptorSetLayoutCreateInfo >> pBindings [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PBINDINGS) type: ExternalType void asPointerType
+	^VkDescriptorSetLayoutBinding fromHandle: (handle pointerAt: OFFSET_PBINDINGS)
 ]
 
 { #category : 'accessing - structure variables' }

@@ -5,9 +5,9 @@ The package holds four kinds of thing. The `Bindings` tag holds the declared str
 
 Nothing here reaches any other PharoVulkan package: the bindings are the bottom of the stack, and `VkBindingsTest >> testNoBindingReachesAnotherPharoVulkanPackage` states that fact. A structure therefore reports itself through its own accessors and through the constant classes, and asks `VkRenderConfig` for a policy constant rather than asking a lifecycle class above it.
 
-A structure declares its fields field by field, never an array field, because uFFI in this image cannot declare one; where a field points at a run of values, the structure that declares the pointer also names the stride of an entry. Nothing is written in `initialize`, because a struct-pointer getter runs `fromHandle:`; a structure that must set constant fields does so in `initializeConstantFields`.
+A structure declares its fields as the registry does, a fixed array included: a variable of the `VkTypes` pool names its type. Where a field points at a run of values, the structure that declares the pointer also names the stride of an entry. Nothing is written in `initialize`, because a struct-pointer getter runs `fromHandle:`; a structure that must set constant fields does so in `initializeConstantFields`.
 
-The generator writes the structures, handles and enumerations from `vk.xml` into this package. A generated class is never edited here by hand unless the generator is taught the same change.
+`VkBindingGenerator` writes the `generated` protocol of this package from `vk.xml`. A method in any other protocol was written by hand, and the generator leaves it alone.
 "
 Class {
 	#name : 'ManifestPharoVulkanBindings',

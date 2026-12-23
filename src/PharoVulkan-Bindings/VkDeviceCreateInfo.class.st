@@ -4,6 +4,8 @@ A VkDeviceCreateInfo, declared field by field: seventy two bytes over offsets 0,
 Only sType is constant for the type. pNext carries the feature chain, which differs per device, so initializeConstantFields must not write it: uFFI's getter for a field that points at a structure runs initialize over the pointee, which would clear a live chain. The array pointers are declared void* for the same reason, and because the arrays behind them are arrays of C strings and of queue create infos, not single structures, so they are walked by VkContext class >> pointerSize.
 
 Everything a builder allocates is released by VkContext >> freeDeviceCreateInfo:, which reads the chain and the name array back through the accessors. Key methods: fieldsDesc (class side), initializeConstantFields. The Layout and Fields tabs come from VkStructure.
+
+Layout: VkDeviceCreateInfo as the C header declares it. The three array pointers and pQueueCreateInfos are declared void* rather than as pointers to their element types, because uFFI's getter for a field pointing at a structure answers the pointee through fromHandle:, which runs initialize over memory the driver is reading; nothing here needs a typed getter, and the readers walk these arrays by stride anyway.
 "
 Class {
 	#name : 'VkDeviceCreateInfo',
@@ -25,14 +27,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDeviceCreateInfo class >> fieldsDesc [
-	"VkDeviceCreateInfo as the C header declares it. The three array pointers and
-	 pQueueCreateInfos are declared void* rather than as pointers to their element types,
-	 because uFFI's getter for a field pointing at a structure answers the pointee through
-	 fromHandle:, which runs initialize over memory the driver is reading; nothing here needs a
-	 typed getter, and the readers walk these arrays by stride anyway."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -43,8 +39,7 @@ VkDeviceCreateInfo class >> fieldsDesc [
 		void* ppEnabledLayerNames;
 		uint32 enabledExtensionCount;
 		void* ppEnabledExtensionNames;
-		void* pEnabledFeatures
-	)
+		VkPhysicalDeviceFeatures* pEnabledFeatures )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -95,7 +90,7 @@ VkDeviceCreateInfo >> initializeConstantFields [
 { #category : 'accessing - structure variables' }
 VkDeviceCreateInfo >> pEnabledFeatures [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PENABLEDFEATURES) type: ExternalType void asPointerType
+	^VkPhysicalDeviceFeatures fromHandle: (handle pointerAt: OFFSET_PENABLEDFEATURES)
 ]
 
 { #category : 'accessing - structure variables' }

@@ -1,5 +1,7 @@
 "
 The VK_KHR_synchronization2 feature flag, chained onto a VkPhysicalDeviceFeatures2 query or onto a VkDeviceCreateInfo feature chain. This project submits every batch of work through `vkQueueSubmit2`, so the flag is not optional here: `VkContext >> buildFeatureChain` enables it on every device it creates, and a device that clears it cannot run anything this project builds. There is no `VkPhysicalDevice` predicate for it precisely because nothing branches on it.
+
+Layout: VkPhysicalDeviceSynchronization2Features as the C header declares it. VkBool32 is uint32. pNext is void* rather than a typed pointer, because a chained structure's successor is read through VkBaseOutStructure and nothing may run over the structures a walker reads.
 "
 Class {
 	#name : 'VkPhysicalDeviceSynchronization2Features',
@@ -14,17 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceSynchronization2Features class >> fieldsDesc [
-	"VkPhysicalDeviceSynchronization2Features as the C header declares it. VkBool32 is uint32.
-	 pNext is void* rather than a typed pointer, because a chained structure's successor is
-	 read through VkBaseOutStructure and nothing may run over the structures a walker reads."
-
 	^ #(
 		int32 sType;
 		void* pNext;
-		uint32 synchronization2
-	)
+		uint32 synchronization2 )
 ]
 
 { #category : 'constants' }

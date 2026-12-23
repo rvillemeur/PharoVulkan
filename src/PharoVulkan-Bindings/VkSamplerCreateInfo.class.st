@@ -1,5 +1,7 @@
 "
 The request vkCreateSampler reads: how a texture is filtered when it is magnified and minified, how the mip levels are blended, what happens to a coordinate outside 0..1 on each axis, and which levels of detail may be used. initializeConstantFields stamps the structure type, the one field fixed by the type. VkSampler class >> handleForCreateInfo: is its writer, and samplerRows is what the Sampler tab reads.
+
+Layout: VkSamplerCreateInfo, read by vkCreateSampler. A chain header and then seventeen four-byte fields, tightly packed from sixteen to eighty: the flags, the two filters and the mipmap mode, the three address modes, the level-of-detail bias, the anisotropy pair, the compare pair, the level-of-detail clamp and the border colour. The enumerations are declared signed, as every other enumeration field here is; the VkBool32 fields are the uint32 they are, and the bias, the anisotropy and the two clamps are floats.
 "
 Class {
 	#name : 'VkSamplerCreateInfo',
@@ -29,15 +31,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkSamplerCreateInfo class >> fieldsDesc [
-	"VkSamplerCreateInfo, read by vkCreateSampler. A chain header and then seventeen four-byte
-	 fields, tightly packed from sixteen to eighty: the flags, the two filters and the mipmap
-	 mode, the three address modes, the level-of-detail bias, the anisotropy pair, the compare
-	 pair, the level-of-detail clamp and the border colour. The enumerations are declared signed,
-	 as every other enumeration field here is; the VkBool32 fields are the uint32 they are, and
-	 the bias, the anisotropy and the two clamps are floats."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -56,8 +51,7 @@ VkSamplerCreateInfo class >> fieldsDesc [
 		float minLod;
 		float maxLod;
 		int32 borderColor;
-		uint32 unnormalizedCoordinates
-	)
+		uint32 unnormalizedCoordinates )
 ]
 
 { #category : 'accessing - structure variables' }

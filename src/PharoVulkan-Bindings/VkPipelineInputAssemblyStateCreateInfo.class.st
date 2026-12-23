@@ -2,6 +2,8 @@
 VkPipelineInputAssemblyStateCreateInfo: how the driver assembles primitives from the vertex run — the topology, and whether an index value restarts the primitive. Declared field by field, so uFFI computes the five offsets; the structure is thirty-two bytes, the uint32 pair at twenty and twenty-four padded out to a pointer boundary.
 
 VkGraphicsPipeline class >> inputAssemblyState is the one writer, and it owns nothing: the state points at nothing and is freed by its own store alone. initializeConstantFields stamps sType, which is the only field fixed by the type. inputAssemblyRows decodes it for the Input assembly tab, naming the topology through VkPrimitiveTopology.
+
+Layout: The topology and the restart flag are a uint32 pair after the flags, so uFFI puts them at twenty and twenty-four and pads the structure to thirty-two. The topology is an enumeration and so declared signed, as every VkStructureType and VkFormat here is; primitiveRestartEnable is a VkBool32, declared as the uint32 it is.
 "
 Class {
 	#name : 'VkPipelineInputAssemblyStateCreateInfo',
@@ -18,20 +20,14 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineInputAssemblyStateCreateInfo class >> fieldsDesc [
-	"The topology and the restart flag are a uint32 pair after the flags, so uFFI puts them at
-	 twenty and twenty-four and pads the structure to thirty-two. The topology is an enumeration
-	 and so declared signed, as every VkStructureType and VkFormat here is; primitiveRestartEnable
-	 is a VkBool32, declared as the uint32 it is."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 flags;
 		int32 topology;
-		uint32 primitiveRestartEnable
-	)
+		uint32 primitiveRestartEnable )
 ]
 
 { #category : 'accessing - structure variables' }

@@ -182,6 +182,23 @@ VkBindingGeneratorTest >> testAnArrayAndANestedStructureKeepTheAlignmentOfWhatTh
 	self assert: (layout sizeOfTypeNamed: 'VkSample') equals: 72
 ]
 
+{ #category : 'tests - structures' }
+VkBindingGeneratorTest >> testAnArrayOfStructuresAnswersItsElementsInPlace [
+	"The getter uFFI writes for such a field fails on its first element, so the generator writes
+	 its own. Each element is a view on the store of the structure that holds it."
+
+	| generator region |
+	generator := VkBindingGenerator on: (self parserOfTypes: '<type category="struct" name="VkOffset3D"><member><type>int32_t</type> <name>x</name></member><member><type>int32_t</type> <name>y</name></member><member><type>int32_t</type> <name>z</name></member></type><type category="struct" name="VkGeneratedSample"><member><type>uint32_t</type> <name>count</name></member><member><type>VkOffset3D</type> <name>offsets</name>[2]</member></type>').
+	self removeGeneratedSampleAfter: [
+		generator generateStructureNamed: 'VkGeneratedSample'.
+		region := (self class environment at: #VkGeneratedSample) new.
+		self assert: region offsets size equals: 2.
+		region offsets second x: 9.
+		self assert: region offsets second x equals: 9.
+		self assert: region offsets first x equals: 0.
+		self assert: (region getHandle signedLongAt: 17) equals: 9 ]
+]
+
 { #category : 'tests - views' }
 VkBindingGeneratorTest >> testTheGeneratorSaysWhatItWouldDoWithAMethod [
 	"The state of a method against the source the generator has for it. compile:in: and the

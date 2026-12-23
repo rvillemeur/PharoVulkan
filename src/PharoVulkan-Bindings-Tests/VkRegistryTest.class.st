@@ -1,5 +1,5 @@
 "
-Holds the hand-written bindings to vk.xml, the Khronos registry the repository carries at its root: every constant equals the value the registry gives its name, every structure declares the registry's members in the registry's order, and every Vk ffiCall names a registry command and passes it as many arguments as the registry declares. A rule maps a constant to its registry name, and the class-side exceptions tables (enumOverrides, registryNameOverrides, classesOutsideTheRegistry, constantsOutsideTheRegistry, fieldOverrides) list only what the rule gets wrong; two more tests fail when an exception names something the bindings do not define or repeats what the rule derives, and the class-side Exceptions tab shows each entry with its status. This is a second test class in PharoVulkan-Bindings-Tests because it reads a file of the checkout through VkRegistryResource and skips without one, while VkBindingsTest stays fast and needs nothing outside the image.
+Holds the hand-written bindings to vk.xml, the Khronos registry the repository carries at its root: every constant equals the value the registry gives its name, every structure declares the registry's members in the registry's order, and every Vk ffiCall names a registry command and passes it as many arguments as the registry declares. A rule maps a constant to its registry name, and the class-side exceptions tables (enumOverrides, registryNameOverrides, classesOutsideTheRegistry, constantsOutsideTheRegistry) list only what the rule gets wrong; two more tests fail when an exception names something the bindings do not define or repeats what the rule derives, and the class-side Exceptions tab shows each entry with its status. This is a second test class in PharoVulkan-Bindings-Tests because it reads a file of the checkout through VkRegistryResource and skips without one, while VkBindingsTest stays fast and needs nothing outside the image.
 "
 Class {
 	#name : 'VkRegistryTest',
@@ -74,32 +74,6 @@ VkRegistryTest class >> enumSuffixes [
 	^ #( '' 'FlagBits' 'Bits' 'KHR' 'FlagBitsKHR' )
 ]
 
-{ #category : 'exceptions' }
-VkRegistryTest class >> fieldOverrides [
-	"Structure name -> field -> the registry member it is part of, or padding. uFFI declares a
-	 fixed array of a structure or of floats as one field per element, and the two padding
-	 fields of VkPhysicalDeviceProperties align its limits as the C compiler does."
-
-	^ Dictionary newFrom: {
-			  (#VkImageBlit -> (Dictionary newFrom: {
-					    (#srcOffsetFirst -> #srcOffsets).
-					    (#srcOffsetSecond -> #srcOffsets).
-					    (#dstOffsetFirst -> #dstOffsets).
-					    (#dstOffsetSecond -> #dstOffsets) })).
-			  (#VkQueueFamilyProperties -> (Dictionary newFrom: {
-					    (#minImageTransferGranularityWidth -> #minImageTransferGranularity).
-					    (#minImageTransferGranularityHeight -> #minImageTransferGranularity).
-					    (#minImageTransferGranularityDepth -> #minImageTransferGranularity) })).
-			  (#VkPipelineColorBlendStateCreateInfo -> (Dictionary newFrom: {
-					    (#blendConstantRed -> #blendConstants).
-					    (#blendConstantGreen -> #blendConstants).
-					    (#blendConstantBlue -> #blendConstants).
-					    (#blendConstantAlpha -> #blendConstants) })).
-			  (#VkPhysicalDeviceProperties -> (Dictionary newFrom: {
-					    (#limitsAlignmentPad -> self padding).
-					    (#tailAlignmentPad -> self padding) })) }
-]
-
 { #category : 'inspecting' }
 VkRegistryTest class >> inspectorExceptions: aBuilder [
 	"The exceptions tables, judged by the predicates the stale tests ask, on a registry read
@@ -120,14 +94,6 @@ VkRegistryTest class >> inspectorExceptions: aBuilder [
 { #category : 'rule' }
 VkRegistryTest class >> namePrefix [
 	^ 'vk'
-]
-
-{ #category : 'exceptions' }
-VkRegistryTest class >> padding [
-	"What a field override maps a field to when the field is alignment padding the registry
-	 does not declare."
-
-	^ #padding
 ]
 
 { #category : 'exceptions' }
@@ -275,7 +241,6 @@ VkRegistryTest >> exceptionEntries [
 		entries add: { #statusOfClassOutside:. class. nil. reason } ].
 	self entriesOf: self class registryNameOverrides judgedBy: #statusOfNameOverride: into: entries.
 	self entriesOf: self class constantsOutsideTheRegistry judgedBy: #statusOfConstantOutside: into: entries.
-	self entriesOf: self class fieldOverrides judgedBy: #statusOfFieldOverride: into: entries.
 	^ entries asArray
 ]
 
@@ -334,7 +299,7 @@ VkRegistryTest >> faultOfStructure: aStructure [
 		        at: aStructure name
 		        ifAbsent: [ ^ aStructure name , ' is not a type of vk.xml' ].
 	expected := (type members collect: [ :each | each name asSymbol ]) asArray.
-	actual := self registryMembersOf: aStructure.
+	actual := aStructure fieldSpec fieldNames asArray.
 	^ actual = expected
 		  ifTrue: [ nil ]
 		  ifFalse: [
@@ -395,23 +360,6 @@ VkRegistryTest >> registry: aRegistryResource [
 	"Lets the class-side view build a gate on a resource of its own, outside a test run."
 
 	registry := aRegistryResource
-]
-
-{ #category : 'rule' }
-VkRegistryTest >> registryMembersOf: aStructure [
-	"The fields of aStructure read as registry members: an override maps a field, padding is
-	 dropped, and the fields of one split array collapse into that array."
-
-	| overrides members |
-	overrides := self class fieldOverrides at: aStructure name ifAbsent: [ Dictionary new ].
-	members := OrderedCollection new.
-	aStructure fieldSpec fieldNames do: [ :field |
-		| member |
-		member := overrides at: field ifAbsent: [ field ].
-		(member = self class padding or: [
-			 member ~= field and: [ members notEmpty and: [ members last = member ] ] ])
-			ifFalse: [ members add: member ] ].
-	^ members asArray
 ]
 
 { #category : 'rule' }
@@ -480,22 +428,6 @@ VkRegistryTest >> statusOfEnumOverride: anEntry [
 	(class isNil or: [ (registry parser enums includesKey: anEntry fourth) not ])
 		ifTrue: [ ^ #undefined ].
 	^ ((self ruleEnumFor: class) ifNotNil: [ :enum | enum name ]) = anEntry fourth
-		  ifTrue: [ #derived ]
-		  ifFalse: [ #needed ]
-]
-
-{ #category : 'exceptions' }
-VkRegistryTest >> statusOfFieldOverride: anEntry [
-	| structure members |
-	structure := self structuresUnderTheGate
-		             detect: [ :each | each name = anEntry second ]
-		             ifNone: [ ^ #undefined ].
-	members := (registry parser types at: anEntry second ifAbsent: [ ^ #undefined ]) members
-		           collect: [ :each | each name asSymbol ].
-	((structure fieldSpec fieldNames includes: anEntry third) and: [
-		 anEntry fourth = self class padding or: [ members includes: anEntry fourth ] ])
-		ifFalse: [ ^ #undefined ].
-	^ (members includes: anEntry third)
 		  ifTrue: [ #derived ]
 		  ifFalse: [ #needed ]
 ]
@@ -572,6 +504,20 @@ VkRegistryTest >> testEveryExceptionNamesSomethingTheBindingsDefine [
 ]
 
 { #category : 'tests' }
+VkRegistryTest >> testEveryStampedStructureTypeIsTheOneOfTheRegistry [
+	"A structure that stamps its sType stamps the value vk.xml requires there. Zero is a
+	 structure whose sType the builder writes, as it does for one nested by value."
+
+	| wrong |
+	wrong := self structuresUnderTheGate reject: [ :each |
+		         ((registry parser types at: each name) members detect: [ :member | member requiredValue notNil ] ifNone: [ nil ])
+			         ifNil: [ true ]
+			         ifNotNil: [ :member |
+				         { 0. (registry parser enums at: member type) values at: member requiredValue } includes: each new sType ] ].
+	self assert: (wrong collect: [ :each | each name ]) asArray equals: #(  )
+]
+
+{ #category : 'tests' }
 VkRegistryTest >> testEveryStructureHasTheRegistryMembersInTheirOrder [
 	| faults |
 	faults := OrderedCollection new.
@@ -604,6 +550,20 @@ VkRegistryTest >> testTheExceptionsViewShowsEachEntryWithItsStatus [
 	self assert: rows size equals: self exceptionEntries size.
 	self assert: ((rows collect: [ :each | each name ]) includes: 'VkAttachmentOp >> storeDiscard').
 	self assert: (rows allSatisfy: [ :each | each value endsWith: 'still needed' ])
+]
+
+{ #category : 'tests' }
+VkRegistryTest >> testTheStructuresAreWhatTheGeneratorWrites [
+	"Regenerating from this vk.xml would write no field list, and the manifest with what it holds
+	 by value is every structure of the bindings: a structure bound without an entry would be
+	 missed by the next regeneration."
+
+	| generator |
+	generator := VkBindingGenerator on: registry parser.
+	self assert: ((generator structureRows reject: [ :each | each value = 'current' ]) collect: [ :each | each name ]) asArray equals: #(  ).
+	self
+		assert: (generator structuresNeededBy: VkBindingGenerator structureNames) sorted asArray
+		equals: (self structuresUnderTheGate collect: [ :each | each name asString ]) sorted asArray
 ]
 
 { #category : 'rule' }

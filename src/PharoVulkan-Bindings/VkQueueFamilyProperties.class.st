@@ -7,9 +7,7 @@ Class {
 	#name : 'VkQueueFamilyProperties',
 	#superclass : 'VkStructure',
 	#classVars : [
-		'OFFSET_MINIMAGETRANSFERGRANULARITYDEPTH',
-		'OFFSET_MINIMAGETRANSFERGRANULARITYHEIGHT',
-		'OFFSET_MINIMAGETRANSFERGRANULARITYWIDTH',
+		'OFFSET_MINIMAGETRANSFERGRANULARITY',
 		'OFFSET_QUEUECOUNT',
 		'OFFSET_QUEUEFLAGS',
 		'OFFSET_TIMESTAMPVALIDBITS'
@@ -19,52 +17,25 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'fields' }
+{ #category : 'generated' }
 VkQueueFamilyProperties class >> fieldsDesc [
-    ^ #(
-        uint32 queueFlags;
-        uint32 queueCount;
-        uint32 timestampValidBits;
-        uint32 minImageTransferGranularityWidth;
-        uint32 minImageTransferGranularityHeight;
-        uint32 minImageTransferGranularityDepth
-    )
+	^ #(
+		uint32 queueFlags;
+		uint32 queueCount;
+		uint32 timestampValidBits;
+		VkExtent3D minImageTransferGranularity )
 ]
 
 { #category : 'accessing - structure variables' }
-VkQueueFamilyProperties >> minImageTransferGranularityDepth [
+VkQueueFamilyProperties >> minImageTransferGranularity [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_MINIMAGETRANSFERGRANULARITYDEPTH
+	^ VkExtent3D fromHandle: (handle referenceStructAt: OFFSET_MINIMAGETRANSFERGRANULARITY length: VkExtent3D byteSize)
 ]
 
 { #category : 'accessing - structure variables' }
-VkQueueFamilyProperties >> minImageTransferGranularityDepth: anObject [
+VkQueueFamilyProperties >> minImageTransferGranularity: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_MINIMAGETRANSFERGRANULARITYDEPTH put: anObject
-]
-
-{ #category : 'accessing - structure variables' }
-VkQueueFamilyProperties >> minImageTransferGranularityHeight [
-	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_MINIMAGETRANSFERGRANULARITYHEIGHT
-]
-
-{ #category : 'accessing - structure variables' }
-VkQueueFamilyProperties >> minImageTransferGranularityHeight: anObject [
-	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_MINIMAGETRANSFERGRANULARITYHEIGHT put: anObject
-]
-
-{ #category : 'accessing - structure variables' }
-VkQueueFamilyProperties >> minImageTransferGranularityWidth [
-	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_MINIMAGETRANSFERGRANULARITYWIDTH
-]
-
-{ #category : 'accessing - structure variables' }
-VkQueueFamilyProperties >> minImageTransferGranularityWidth: anObject [
-	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_MINIMAGETRANSFERGRANULARITYWIDTH put: anObject
+	handle structAt: OFFSET_MINIMAGETRANSFERGRANULARITY put: anObject getHandle length: VkExtent3D byteSize
 ]
 
 { #category : 'accessing - structure variables' }

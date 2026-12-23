@@ -4,6 +4,8 @@ A VkDeviceQueueCreateInfo, declared field by field: forty bytes over offsets 0, 
 The structure type and a cleared pNext are set by initializeConstantFields; the family index, the queue count and the priority array are the caller's, because a zeroed store asks for zero queues on family zero, which is not a legal request. pQueuePriorities points at one float per queue, an array and not a structure, so it carries no field specification of its own and is read through its store by VkContext class >> queuePriorityByteCount.
 
 Key methods: fieldsDesc (class side), initializeConstantFields, VkContext >> buildDeviceQueueCreateInfo: and its pair VkContext >> freeDeviceQueueCreateInfo:, which releases the priority array as well as the store. The Layout and Fields tabs come from VkStructure.
+
+Layout: VkDeviceQueueCreateInfo as the C header declares it. VkDeviceQueueCreateFlags is a VkFlags, which is uint32, and pQueuePriorities points at one float per queue.
 "
 Class {
 	#name : 'VkDeviceQueueCreateInfo',
@@ -21,19 +23,15 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDeviceQueueCreateInfo class >> fieldsDesc [
-	"VkDeviceQueueCreateInfo as the C header declares it. VkDeviceQueueCreateFlags is a
-	 VkFlags, which is uint32, and pQueuePriorities points at one float per queue."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 flags;
 		uint32 queueFamilyIndex;
 		uint32 queueCount;
-		void* pQueuePriorities
-	)
+		void* pQueuePriorities )
 ]
 
 { #category : 'constants' }

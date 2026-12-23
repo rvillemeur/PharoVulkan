@@ -2,6 +2,8 @@
 VkPipelineRasterizationStateCreateInfo: how the driver turns triangles into fragments — the polygon mode, which faces it discards, which winding is a front face, the depth bias factors and the line width. Declared field by field, so uFFI computes the thirteen offsets; every field after the flags is four bytes wide and tightly packed, which makes the structure sixty-four bytes.
 
 VkGraphicsPipeline class >> rasterizationState is the one writer, and it owns nothing: the state points at nothing and is freed by its own store alone. It writes the three enumerations and the line width and leaves depth clamp, rasterizer discard and the depth bias fields as the zeroed block left them, which is what disabled reads as. initializeConstantFields stamps sType, the only field fixed by the type. rasterizationRows decodes it for the Rasterization tab, naming the polygon mode through VkPolygonMode, the culling through VkCullMode and the winding through VkFrontFace.
+
+Layout: Every field after the flags is four bytes wide and tightly packed, so uFFI lays the three flags, the three enumerations and the four floats out from twenty to fifty-six and the structure runs to sixty-four. The enumerations are declared signed, as every other enumeration field here is; the three enable fields are VkBool32 and so declared as the uint32 they are. The four factors are floats, so a line width is written as 1.0 rather than as the word that bit pattern makes.
 "
 Class {
 	#name : 'VkPipelineRasterizationStateCreateInfo',
@@ -26,15 +28,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineRasterizationStateCreateInfo class >> fieldsDesc [
-	"Every field after the flags is four bytes wide and tightly packed, so uFFI lays the three
-	 flags, the three enumerations and the four floats out from twenty to fifty-six and the
-	 structure runs to sixty-four. The enumerations are declared signed, as every other
-	 enumeration field here is; the three enable fields are VkBool32 and so declared as the
-	 uint32 they are. The four factors are floats, so a line width is written as 1.0 rather
-	 than as the word that bit pattern makes."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -48,8 +43,7 @@ VkPipelineRasterizationStateCreateInfo class >> fieldsDesc [
 		float depthBiasConstantFactor;
 		float depthBiasClamp;
 		float depthBiasSlopeFactor;
-		float lineWidth
-	)
+		float lineWidth )
 ]
 
 { #category : 'accessing - structure variables' }

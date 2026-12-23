@@ -1,5 +1,7 @@
 "
 The request vkCreateImage reads: the dimensionality, the format, the extent carried by value, the mip and layer counts, the sample count, the tiling, the usage flags, the sharing mode, the queue families as a count and a pointer, and the layout the image starts in. Most of it is the zeros a fresh block holds — optimal tiling, the exclusive sharing mode and the undefined initial layout are all zero — so VkImage class >> createInfoForFormat:extent:usage:, its one writer, writes eight fields of fifteen. imageRows is what the Image tab reads.
+
+Layout: The extent is a VkExtent3D carried by value, so uFFI places its three words inside this structure at offsets twenty-eight, thirty-two and thirty-six. The queue family indices are a run behind a pointer; every image here is exclusive to one family, so the pointer stays null and the count zero. Four bytes of padding follow the count, and four more follow the initial layout, which is what rounds the structure to eighty-eight bytes.
 "
 Class {
 	#name : 'VkImageCreateInfo',
@@ -26,19 +28,24 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkImageCreateInfo class >> fieldsDesc [
-	"The extent is a VkExtent3D carried by value, so uFFI places its three words inside this
-	 structure at offsets twenty-eight, thirty-two and thirty-six. The queue family indices
-	 are an array, which uFFI in this image cannot declare, so they are pointed at; every
-	 image here is exclusive to one family, so the pointer stays null and the count zero.
-	 Four bytes of padding follow the count, and four more follow the initial layout, which
-	 is what rounds the structure to eighty-eight bytes."
-
-	^ #( int32 sType; void* pNext; uint32 flags; int32 imageType; int32 format;
-	     VkExtent3D extent; uint32 mipLevels; uint32 arrayLayers; uint32 samples;
-	     int32 tiling; uint32 usage; int32 sharingMode; uint32 queueFamilyIndexCount;
-	     void* pQueueFamilyIndices; int32 initialLayout )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		int32 imageType;
+		int32 format;
+		VkExtent3D extent;
+		uint32 mipLevels;
+		uint32 arrayLayers;
+		uint32 samples;
+		int32 tiling;
+		uint32 usage;
+		int32 sharingMode;
+		uint32 queueFamilyIndexCount;
+		void* pQueueFamilyIndices;
+		int32 initialLayout )
 ]
 
 { #category : 'accessing - structure variables' }

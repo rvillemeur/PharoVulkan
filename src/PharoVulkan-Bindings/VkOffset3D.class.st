@@ -1,5 +1,7 @@
 "
 The VkOffset3D a copy region carries by value: the x, y and z corner of the region inside an image, in texels. The fields are signed, because Vulkan allows a negative offset for a blit. This project copies whole images, so all three stay at the zero a fresh block holds. Nested by value inside VkBufferImageCopy.
+
+Layout: Signed, because Vulkan allows a negative offset for a blit.
 "
 Class {
 	#name : 'VkOffset3D',
@@ -14,11 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkOffset3D class >> fieldsDesc [
-	"Signed, because Vulkan allows a negative offset for a blit."
-
-	^ #( int32 x; int32 y; int32 z )
+	^ #(
+		int32 x;
+		int32 y;
+		int32 z )
 ]
 
 { #category : 'accessing - structure variables' }

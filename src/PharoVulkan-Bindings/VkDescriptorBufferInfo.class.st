@@ -1,5 +1,7 @@
 "
 VkDescriptorBufferInfo: which buffer a descriptor points at, and which part of it. Declared field by field, so uFFI computes all three offsets; the struct is twenty four bytes with no hole, because the handle is pointer wide and both VkDeviceSize members are uint64. range must name a real length: zero is not a legal descriptor, and VK_WHOLE_SIZE — every bit of the field set, answered by the class-side wholeSize — means the buffer from the given offset to its end. The range is written by whoever builds the info rather than by initialize, because uFFI's getter for a field pointing at this type answers it through fromHandle:, which runs the initialization over the pointee's store; see VkStructure >> initialize. VkDescriptorSet >> updateStorageBuffer:atBinding: builds the one this project sends. Key methods: buffer:, range:, class-side wholeSize.
+
+Layout: VkDescriptorBufferInfo: which buffer a descriptor points at, and which part of it. buffer is a handle and therefore pointer wide; offset and range are VkDeviceSize, which is uint64. All three sit on eight byte boundaries, so the struct is twenty four bytes with no hole. range must be uint64 because VK_WHOLE_SIZE is every bit of it set.
 "
 Class {
 	#name : 'VkDescriptorBufferInfo',
@@ -14,17 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDescriptorBufferInfo class >> fieldsDesc [
-	"VkDescriptorBufferInfo: which buffer a descriptor points at, and which part of it. buffer
-	 is a handle and therefore pointer wide; offset and range are VkDeviceSize, which is
-	 uint64. All three sit on eight byte boundaries, so the struct is twenty four bytes with no
-	 hole. range must be uint64 because VK_WHOLE_SIZE is every bit of it set."
 	^ #(
 		VkBuffer_H* buffer;
 		uint64 offset;
-		uint64 range
-	)
+		uint64 range )
 ]
 
 { #category : 'constants' }

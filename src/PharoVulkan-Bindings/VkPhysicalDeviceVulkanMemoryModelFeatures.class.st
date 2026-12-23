@@ -1,5 +1,7 @@
 "
 The Vulkan memory model feature flags, chained onto a VkPhysicalDeviceFeatures2 query or onto a VkDeviceCreateInfo feature chain. `vulkanMemoryModel` matters to this project because spirv-val refuses a module that declares the Shader and CooperativeMatrixKHR capabilities without also declaring VulkanMemoryModel, and that capability may only be declared when the device has this feature enabled. `VkPhysicalDevice >> supportsVulkanMemoryModel` asks with it; `VkContext` enables it alongside cooperative matrix.
+
+Layout: The three VkBool32 members are declared as the uint32 they are.
 "
 Class {
 	#name : 'VkPhysicalDeviceVulkanMemoryModelFeatures',
@@ -16,17 +18,14 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceVulkanMemoryModelFeatures class >> fieldsDesc [
-	"The three VkBool32 members are declared as the uint32 they are."
-
 	^ #(
-		uint32 sType;
-		void *pNext;
+		int32 sType;
+		void* pNext;
 		uint32 vulkanMemoryModel;
 		uint32 vulkanMemoryModelDeviceScope;
-		uint32 vulkanMemoryModelAvailabilityVisibilityChains
-	)
+		uint32 vulkanMemoryModelAvailabilityVisibilityChains )
 ]
 
 { #category : 'constants' }
@@ -49,13 +48,13 @@ VkPhysicalDeviceVulkanMemoryModelFeatures >> pNext: anObject [
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceVulkanMemoryModelFeatures >> sType [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_STYPE
+	^handle signedLongAt: OFFSET_STYPE
 ]
 
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceVulkanMemoryModelFeatures >> sType: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_STYPE put: anObject
+	handle signedLongAt: OFFSET_STYPE put: anObject
 ]
 
 { #category : 'accessing - structure variables' }

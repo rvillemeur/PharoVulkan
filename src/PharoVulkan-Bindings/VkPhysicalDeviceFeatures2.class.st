@@ -1,5 +1,7 @@
 "
 The head of a VkPhysicalDeviceFeatures2 query: the structure vkGetPhysicalDeviceFeatures2 fills, and the entry point for asking a device about a feature that lives in a chained structure. `of: aPhysicalDeviceHandle chainedWith: aStructureClass do: aBlock` builds the two structures outside the image, asks the driver, and hands both to the block, which must copy out anything it means to keep: the memory is freed on the way out. The embedded features block is a VkPhysicalDeviceFeatures, declared member by member, so the driver cannot write past what this image allocated.
+
+Layout: pNext is eight byte aligned, so the C layout pads after sType; declaring the pointer as a pointer lets uFFI insert that pad itself. The embedded features block is declared as its own structure, so its size comes from the member list rather than from a count.
 "
 Class {
 	#name : 'VkPhysicalDeviceFeatures2',
@@ -14,17 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceFeatures2 class >> fieldsDesc [
-	"pNext is eight byte aligned, so the C layout pads after sType; declaring the pointer as
-	 a pointer lets uFFI insert that pad itself. The embedded features block is declared as
-	 its own structure, so its size comes from the member list rather than from a count."
-
 	^ #(
-		uint32 sType;
-		void *pNext;
-		VkPhysicalDeviceFeatures features
-	)
+		int32 sType;
+		void* pNext;
+		VkPhysicalDeviceFeatures features )
 ]
 
 { #category : 'querying' }
@@ -79,11 +76,11 @@ VkPhysicalDeviceFeatures2 >> pNext: anObject [
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceFeatures2 >> sType [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_STYPE
+	^handle signedLongAt: OFFSET_STYPE
 ]
 
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceFeatures2 >> sType: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_STYPE put: anObject
+	handle signedLongAt: OFFSET_STYPE put: anObject
 ]

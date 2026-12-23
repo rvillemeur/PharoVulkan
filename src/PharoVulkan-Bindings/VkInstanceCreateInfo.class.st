@@ -2,6 +2,8 @@
 Vulkan struct passed to vkCreateInstance. Links to VkApplicationInfo
 and declares required layers and extensions. initialize zeros all counts automatically.
 Key methods: pApplicationInfo:, enabledExtensionCount:, ppEnabledExtensionNames:.
+
+Layout: pApplicationInfo is a VkApplicationInfo* and is declared void* all the same: uFFI's getter for a typed structure pointer answers that structure through fromHandle:, which sends initialize, so every read of the field would write this project's constant fields over memory the driver is about to read.
 "
 Class {
 	#name : 'VkInstanceCreateInfo',
@@ -21,13 +23,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkInstanceCreateInfo class >> fieldsDesc [
-	"pApplicationInfo is a VkApplicationInfo* and is declared void* all the same: uFFI's
-	 getter for a typed structure pointer answers that structure through fromHandle:, which
-	 sends initialize, so every read of the field would write this project's constant fields
-	 over memory the driver is about to read."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -36,8 +33,7 @@ VkInstanceCreateInfo class >> fieldsDesc [
 		uint32 enabledLayerCount;
 		void* ppEnabledLayerNames;
 		uint32 enabledExtensionCount;
-		void* ppEnabledExtensionNames
-	)
+		void* ppEnabledExtensionNames )
 ]
 
 { #category : 'accessing - structure variables' }

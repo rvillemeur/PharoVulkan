@@ -1,5 +1,7 @@
 "
 The VkPhysicalDeviceProperties2 query structure: sType, pNext and a VkPhysicalDeviceProperties by value. Built in memory outside the image, because the driver follows the pNext pointer and a ByteArray may move under the garbage collector. Key method: properties.
+
+Layout: pNext is eight byte aligned, so the C layout pads after sType; declaring the pointer as a pointer lets uFFI insert that pad itself.
 "
 Class {
 	#name : 'VkPhysicalDeviceProperties2',
@@ -14,16 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceProperties2 class >> fieldsDesc [
-	"pNext is eight byte aligned, so the C layout pads after sType; declaring the pointer as a
-	 pointer lets uFFI insert that pad itself."
-
 	^ #(
-		uint32 sType;
-		void *pNext;
-		VkPhysicalDeviceProperties properties
-	)
+		int32 sType;
+		void* pNext;
+		VkPhysicalDeviceProperties properties )
 ]
 
 { #category : 'querying' }
@@ -111,11 +109,11 @@ VkPhysicalDeviceProperties2 >> properties: anObject [
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceProperties2 >> sType [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_STYPE
+	^handle signedLongAt: OFFSET_STYPE
 ]
 
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceProperties2 >> sType: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_STYPE put: anObject
+	handle signedLongAt: OFFSET_STYPE put: anObject
 ]

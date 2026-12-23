@@ -1,5 +1,7 @@
 "
 The VK_KHR_cooperative_matrix feature flags, chained onto a VkPhysicalDeviceFeatures2 query or onto a VkDeviceCreateInfo feature chain. `cooperativeMatrix` is the subgroup-wide matrix multiply the tiled matmul path uses when a device offers it; spirv-val refuses a module that declares the CooperativeMatrixKHR capability unless VulkanMemoryModel is declared too, so `VkContext >> buildOptionalFeatureChain` chains this structure and VkPhysicalDeviceVulkanMemoryModelFeatures together, and only where the device reports both. `VkPhysicalDevice >> supportsCooperativeMatrix` asks with it.
+
+Layout: VkPhysicalDeviceCooperativeMatrixFeaturesKHR as the C header declares it. Robust buffer access is left off by this project: a cooperative matrix kernel here reads only inside the buffers it was given, and asking for the guarantee costs performance on devices that bounds check in hardware.
 "
 Class {
 	#name : 'VkPhysicalDeviceCooperativeMatrixFeaturesKHR',
@@ -15,19 +17,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceCooperativeMatrixFeaturesKHR class >> fieldsDesc [
-	"VkPhysicalDeviceCooperativeMatrixFeaturesKHR as the C header declares it. Robust buffer
-	 access is left off by this project: a cooperative matrix kernel here reads only inside the
-	 buffers it was given, and asking for the guarantee costs performance on devices that
-	 bounds check in hardware."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 cooperativeMatrix;
-		uint32 cooperativeMatrixRobustBufferAccess
-	)
+		uint32 cooperativeMatrixRobustBufferAccess )
 ]
 
 { #category : 'constants' }

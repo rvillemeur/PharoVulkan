@@ -1,5 +1,7 @@
 "
 The request `vkCreateFence` reads: a chain header and the creation flags from `VkFenceCreateFlag`. `initializeConstantFields` stamps the structure type, which is the only field fixed by the type; whether the fence starts signalled is the caller's choice, so a fresh block asks for an unsignalled fence. `VkFenceWrapper >> handleForCreateInfo:` is its one writer.
+
+Layout: VkFenceCreateInfo, read by vkCreateFence. A chain header and one word of flags from VkFenceCreateFlag, so the structure is twenty-four bytes: the flags are followed by four bytes of padding to the alignment the chain pointer demands.
 "
 Class {
 	#name : 'VkFenceCreateInfo',
@@ -14,17 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkFenceCreateInfo class >> fieldsDesc [
-	"VkFenceCreateInfo, read by vkCreateFence. A chain header and one word of flags from
-	 VkFenceCreateFlag, so the structure is twenty-four bytes: the flags are followed by four
-	 bytes of padding to the alignment the chain pointer demands."
-
 	^ #(
 		int32 sType;
 		void* pNext;
-		uint32 flags;
-	 )
+		uint32 flags )
 ]
 
 { #category : 'accessing - structure variables' }

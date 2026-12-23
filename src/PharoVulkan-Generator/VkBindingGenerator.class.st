@@ -217,6 +217,27 @@ VkBindingGenerator >> compile: aSource in: aBehavior [
 	^ true
 ]
 
+{ #category : 'structures' }
+VkBindingGenerator >> compileArrayGettersOf: aTypeName in: aClass [
+	"The getter uFFI writes for an array of structures loses their class and fails on the first
+	 element read. Mine answers one view an element, on the store of the structure itself."
+
+	((layout typeNamed: aTypeName) members select: [ :each |
+		 each arrayLength notNil and: [ (layout categoryOf: each type) = #struct ] ]) do: [ :each |
+		aClass removeSelector: each name asSymbol.
+		self
+			compile: (String streamContents: [ :stream |
+					 stream
+						 nextPutAll: each name; cr;
+						 tab; nextPutAll: '"One view an element, on my own store."'; cr; cr;
+						 tab; nextPutAll: '^ (1 to: '; print: each arrayLength; nextPutAll: ') collect: [ :index |'; cr;
+						 tab; tab; nextPutAll: '  '; nextPutAll: each type; nextPutAll: ' fromHandle: (handle'; cr;
+						 tab; tab; tab; nextPutAll: '   referenceStructAt: '; nextPutAll: (aClass offsetVariableNameFor: each name);
+						 nextPutAll: ' + (index - 1 * '; nextPutAll: each type; nextPutAll: ' byteSize)'; cr;
+						 tab; tab; tab; nextPutAll: '   length: '; nextPutAll: each type; nextPutAll: ' byteSize) ]' ])
+			in: aClass ]
+]
+
 { #category : 'array types' }
 VkBindingGenerator >> ensureArrayTypesOf: aTypeName [
 	"A fieldsDesc names a fixed array by a variable of the VkTypes pool, so the variable has to
@@ -259,14 +280,19 @@ VkBindingGenerator >> generateHandleNamed: aTypeName [
 
 { #category : 'structures' }
 VkBindingGenerator >> generateStructureNamed: aTypeName [
-	"Write the class of that structure, and its accessors when its fields changed."
+	"Write the class of that structure, and its accessors when its fields changed. Only a class
+	 created here gets its sType stamped: whether an existing one may stamp it was decided by
+	 hand, because a structure nested by value would be written to on every read."
 
-	| class |
+	| isNew class |
 	self ensureArrayTypesOf: aTypeName.
 	self checkLayoutOf: aTypeName.
+	isNew := (self class environment includesKey: aTypeName asSymbol) not.
 	class := self classNamed: aTypeName under: VkStructure.
-	(self compile: (self fieldsSourceFor: aTypeName) in: class class) ifTrue: [ self rebuildAccessorsOf: class ].
-	self stampStructureTypeOf: aTypeName in: class
+	(self compile: (self fieldsSourceFor: aTypeName) in: class class) ifTrue: [
+		self rebuildAccessorsOf: class.
+		self compileArrayGettersOf: aTypeName in: class ].
+	isNew ifTrue: [ self stampStructureTypeOf: aTypeName in: class ]
 ]
 
 { #category : 'structures' }

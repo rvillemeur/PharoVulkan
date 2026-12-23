@@ -20,12 +20,18 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkSubmitInfo2 class >> fieldsDesc [
-	^ #( int32 sType; void* pNext; uint32 flags;
-	     uint32 waitSemaphoreInfoCount; void* pWaitSemaphoreInfos;
-	     uint32 commandBufferInfoCount; void* pCommandBufferInfos;
-	     uint32 signalSemaphoreInfoCount; void* pSignalSemaphoreInfos )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		uint32 waitSemaphoreInfoCount;
+		void* pWaitSemaphoreInfos;
+		uint32 commandBufferInfoCount;
+		void* pCommandBufferInfos;
+		uint32 signalSemaphoreInfoCount;
+		void* pSignalSemaphoreInfos )
 ]
 
 { #category : 'accessing - structure variables' }

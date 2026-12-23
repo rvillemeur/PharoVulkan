@@ -1,5 +1,7 @@
 "
 The VkDescriptorImageInfo a VkWriteDescriptorSet points at through pImageInfo when it writes a combined image sampler: the sampler, the image view and the layout the image is in when it is read. No field is fixed by the type, because the structure carries no chain header.
+
+Layout: VkDescriptorImageInfo: which sampler and which image view a combined image sampler descriptor points at, and the layout the image is in when the shader reads it. Two handles, pointer wide, then the layout, which is followed by four bytes of padding to the alignment of the handles, so the structure is twenty-four bytes.
 "
 Class {
 	#name : 'VkDescriptorImageInfo',
@@ -14,18 +16,12 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDescriptorImageInfo class >> fieldsDesc [
-	"VkDescriptorImageInfo: which sampler and which image view a combined image sampler
-	 descriptor points at, and the layout the image is in when the shader reads it. Two handles,
-	 pointer wide, then the layout, which is followed by four bytes of padding to the alignment
-	 of the handles, so the structure is twenty-four bytes."
-
 	^ #(
-		void* sampler;
-		void* imageView;
-		int32 imageLayout
-	)
+		VkSampler_H* sampler;
+		VkImageView_H* imageView;
+		int32 imageLayout )
 ]
 
 { #category : 'accessing - structure variables' }

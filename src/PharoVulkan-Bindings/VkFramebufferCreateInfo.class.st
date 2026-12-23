@@ -1,5 +1,7 @@
 "
-The request vkCreateFramebuffer reads: which render pass's attachments are bound, the attachment views as a count and a pointer, the extent they cover and how many layers deep the framebuffer is. The attachment views are a run of handles rather than a structure, so uFFI cannot declare them as a field: VkFramebuffer class >> attachmentsOutsideObjectMemory: writes the run by a named stride and this request points at it. VkFramebuffer class >> createInfoForRenderPass:attachments:count:extent: is its one writer, and framebufferRows is what the Framebuffer tab reads.
+The request vkCreateFramebuffer reads: which render pass's attachments are bound, the attachment views as a count and a pointer, the extent they cover and how many layers deep the framebuffer is. The attachment views are a run of handles behind a pointer: VkFramebuffer class >> attachmentsOutsideObjectMemory: writes the run by a named stride and this request points at it. VkFramebuffer class >> createInfoForRenderPass:attachments:count:extent: is its one writer, and framebufferRows is what the Framebuffer tab reads.
+
+Layout: The render pass is a handle, so it is declared as one. The attachment views are a run of handles behind a pointer, and the run is written and read by a named stride.
 "
 Class {
 	#name : 'VkFramebufferCreateInfo',
@@ -22,22 +24,24 @@ Class {
 
 { #category : 'constants' }
 VkFramebufferCreateInfo class >> attachmentByteCount [
-	"An attachment entry is one handle wide. The run this request points at has no field
-	 specification to read a width from, because uFFI in this image cannot declare an array
-	 field, so the stride is named by the structure that declares the pointer."
+	"One handle wide. A run of handles is behind a plain pointer and has no field specification
+	 to read a width from, so the structure that declares the pointer names the stride."
 
 	^ ExternalAddress wordSize
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkFramebufferCreateInfo class >> fieldsDesc [
-	"The render pass is a handle, so it is declared as one. The attachment views are a run of
-	 handles rather than a structure, so they are pointed at: uFFI in this image cannot declare
-	 an array field, and the run is written and read by a named stride."
-
-	^ #( int32 sType; void* pNext; uint32 flags; VkRenderPass_H* renderPass;
-	     uint32 attachmentCount; void* pAttachments; uint32 width; uint32 height;
-	     uint32 layers )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		VkRenderPass_H* renderPass;
+		uint32 attachmentCount;
+		void* pAttachments;
+		uint32 width;
+		uint32 height;
+		uint32 layers )
 ]
 
 { #category : 'accessing - structure variables' }

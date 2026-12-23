@@ -2,6 +2,8 @@
 VkStencilOpState: how one face's stencil test behaves — the three operations it applies on failure, on success and on a depth failure, the comparison it makes, and its compare, write and reference masks. Seven four-byte fields, so the structure is twenty-eight bytes.
 
 Nothing in this project writes a stencil operation. The structure exists because VkPipelineDepthStencilStateCreateInfo embeds two of them by value, and a short field list there would make uFFI lay the two depth bounds over the driver's stencil state. Both copies stay as the zeroed block left them, which is what a disabled stencil test reads as.
+
+Layout: Four enumerations and three masks, every field four bytes wide and tightly packed, so the structure runs to twenty-eight bytes. Nothing here writes a stencil operation: the two copies embedded in VkPipelineDepthStencilStateCreateInfo stay as the zeroed block left them, which is what a disabled stencil test reads as.
 "
 Class {
 	#name : 'VkStencilOpState',
@@ -20,13 +22,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkStencilOpState class >> fieldsDesc [
-	"Four enumerations and three masks, every field four bytes wide and tightly packed, so the
-	 structure runs to twenty-eight bytes. Nothing here writes a stencil operation: the two
-	 copies embedded in VkPipelineDepthStencilStateCreateInfo stay as the zeroed block left
-	 them, which is what a disabled stencil test reads as."
-
 	^ #(
 		int32 failOp;
 		int32 passOp;
@@ -34,8 +31,7 @@ VkStencilOpState class >> fieldsDesc [
 		int32 compareOp;
 		uint32 compareMask;
 		uint32 writeMask;
-		uint32 reference
-	)
+		uint32 reference )
 ]
 
 { #category : 'accessing - structure variables' }

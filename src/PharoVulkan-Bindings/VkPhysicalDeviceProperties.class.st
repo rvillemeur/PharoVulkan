@@ -1,8 +1,10 @@
 "
 Core properties of a VkPhysicalDevice. Returned by vkGetPhysicalDeviceProperties.
 deviceName is a 256-byte null-terminated UTF-8 string — use deviceNameString.
-limits and sparseProperties are opaque blobs; generator will produce typed structs in Phase 2.
+limits and sparseProperties are structures of their own, carried by value.
 Key methods: deviceNameString, apiVersion, deviceType, vendorID.
+
+Layout: limits is a VkPhysicalDeviceLimits by value, so its own members carry their alignment and every limit is reached through a generated accessor. It holds VkDeviceSize members, so uFFI aligns it to eight bytes and starts it four bytes after pipelineCacheUUID ends. The whole structure is eight byte aligned too and ends four bytes after sparseProperties, at 824 bytes. A store shorter than that would let the driver write past it into object memory.
 "
 Class {
 	#name : 'VkPhysicalDeviceProperties',
@@ -14,10 +16,8 @@ Class {
 		'OFFSET_DEVICETYPE',
 		'OFFSET_DRIVERVERSION',
 		'OFFSET_LIMITS',
-		'OFFSET_LIMITSALIGNMENTPAD',
 		'OFFSET_PIPELINECACHEUUID',
 		'OFFSET_SPARSEPROPERTIES',
-		'OFFSET_TAILALIGNMENTPAD',
 		'OFFSET_VENDORID'
 	],
 	#category : 'PharoVulkan-Bindings-Bindings',
@@ -25,28 +25,18 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceProperties class >> fieldsDesc [
-	"limits is a VkPhysicalDeviceLimits by value, so its own members carry their alignment and
-	 every limit is reached through a generated accessor. Two pads a field list alone would miss
-	 remain: limits holds VkDeviceSize members, so it is eight byte aligned and starts four
-	 bytes after pipelineCacheUUID ends, and the struct itself is eight byte aligned, so it ends
-	 four bytes after sparseProperties. Without them the store is 816 bytes while the driver
-	 writes 824 into it, and that store is a ByteArray inside object memory."
-
 	^ #(
-		uint32    apiVersion;
-		uint32    driverVersion;
-		uint32    vendorID;
-		uint32    deviceID;
-		int32     deviceType;
+		uint32 apiVersion;
+		uint32 driverVersion;
+		uint32 vendorID;
+		uint32 deviceID;
+		int32 deviceType;
 		Uint8_256 deviceName;
-		Uint8_16  pipelineCacheUUID;
-		uint32    limitsAlignmentPad;
+		Uint8_16 pipelineCacheUUID;
 		VkPhysicalDeviceLimits limits;
-		Uint8_20  sparseProperties;
-		uint32    tailAlignmentPad
-	)
+		VkPhysicalDeviceSparseProperties sparseProperties )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -138,18 +128,6 @@ VkPhysicalDeviceProperties >> limits: anObject [
 ]
 
 { #category : 'accessing - structure variables' }
-VkPhysicalDeviceProperties >> limitsAlignmentPad [
-	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_LIMITSALIGNMENTPAD
-]
-
-{ #category : 'accessing - structure variables' }
-VkPhysicalDeviceProperties >> limitsAlignmentPad: anObject [
-	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_LIMITSALIGNMENTPAD put: anObject
-]
-
-{ #category : 'accessing - structure variables' }
 VkPhysicalDeviceProperties >> pipelineCacheUUID [
 	"This method was automatically generated"
 	^(FFIArray ofType: #FFIUInt8 size: 16) fromHandle: (handle copyFrom: OFFSET_PIPELINECACHEUUID to: OFFSET_PIPELINECACHEUUID + 15)
@@ -164,25 +142,13 @@ VkPhysicalDeviceProperties >> pipelineCacheUUID: anObject [
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceProperties >> sparseProperties [
 	"This method was automatically generated"
-	^(FFIArray ofType: #FFIUInt8 size: 20) fromHandle: (handle copyFrom: OFFSET_SPARSEPROPERTIES to: OFFSET_SPARSEPROPERTIES + 19)
+	^ VkPhysicalDeviceSparseProperties fromHandle: (handle referenceStructAt: OFFSET_SPARSEPROPERTIES length: VkPhysicalDeviceSparseProperties byteSize)
 ]
 
 { #category : 'accessing - structure variables' }
 VkPhysicalDeviceProperties >> sparseProperties: anObject [
 	"This method was automatically generated"
-	handle replaceFrom: OFFSET_SPARSEPROPERTIES to: OFFSET_SPARSEPROPERTIES + 19 with: anObject getHandle startingAt: 1
-]
-
-{ #category : 'accessing - structure variables' }
-VkPhysicalDeviceProperties >> tailAlignmentPad [
-	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_TAILALIGNMENTPAD
-]
-
-{ #category : 'accessing - structure variables' }
-VkPhysicalDeviceProperties >> tailAlignmentPad: anObject [
-	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_TAILALIGNMENTPAD put: anObject
+	handle structAt: OFFSET_SPARSEPROPERTIES put: anObject getHandle length: VkPhysicalDeviceSparseProperties byteSize
 ]
 
 { #category : 'accessing - structure variables' }

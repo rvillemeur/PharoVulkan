@@ -2,6 +2,8 @@
 VkComputePipelineCreateInfo: the request vkCreateComputePipelines is given — one shader stage, the pipeline layout it runs against, and the pipeline it derives from. Declared field by field, so uFFI computes all seven offsets; the stage is nested by value rather than pointed at, so the forty-eight bytes of VkPipelineShaderStageCreateInfo sit inside this structure from byte twenty-four and the whole is ninety-six bytes. basePipelineIndex is a signed int32, which is why no base pipeline is minus one — see VkComputePipeline class >> noBasePipelineIndex — rather than the unsigned value with every bit set.
 
 VkComputePipeline class >> createInfoForModule:entryPoint:layout: is the one writer: it writes the nested stage through the generated field accessor, which answers a view on this request's own bytes. The request owns the NUL terminated entry point string pName points at, so it is freed through VkComputePipeline class >> freeCreateInfo: and the field nulled as it goes. computePipelineRows is what the Pipeline tab reads; it names the stage through VkShaderStage and reports a freed entry point as the null label rather than reading memory that has gone. Key methods: computePipelineRows, class-side exampleRequestForAComputeShader.
+
+Layout: One compute pipeline to create. The stage is nested by value, not pointed at, so the forty-eight bytes of VkPipelineShaderStageCreateInfo sit inside this structure from byte twenty-four; layout and basePipelineHandle are handles and therefore pointer wide, and basePipelineIndex is a signed int32, which is why the sentinel for no base pipeline is minus one rather than the unsigned value with every bit set.
 "
 Class {
 	#name : 'VkComputePipelineCreateInfo',
@@ -20,14 +22,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkComputePipelineCreateInfo class >> fieldsDesc [
-	"One compute pipeline to create. The stage is nested by value, not pointed at, so the
-	 forty-eight bytes of VkPipelineShaderStageCreateInfo sit inside this structure from byte
-	 twenty-four; layout and basePipelineHandle are handles and therefore pointer wide, and
-	 basePipelineIndex is a signed int32, which is why the sentinel for no base pipeline is
-	 minus one rather than the unsigned value with every bit set."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -35,8 +31,7 @@ VkComputePipelineCreateInfo class >> fieldsDesc [
 		VkPipelineShaderStageCreateInfo stage;
 		VkPipelineLayout_H* layout;
 		VkPipeline_H* basePipelineHandle;
-		int32 basePipelineIndex
-	)
+		int32 basePipelineIndex )
 ]
 
 { #category : 'accessing - structure variables' }

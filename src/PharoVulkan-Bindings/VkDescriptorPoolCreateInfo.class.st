@@ -1,5 +1,7 @@
 "
 VkDescriptorPoolCreateInfo, the create info vkCreateDescriptorPool reads. Declared field by field, so uFFI computes every offset including the four byte hole it puts between poolSizeCount and the eight byte aligned pPoolSizes; the struct is forty bytes. maxSets and poolSizeCount are the two counts that used to be one number: maxSets bounds the sets allocated out of the pool, poolSizeCount says how many VkDescriptorPoolSize entries pPoolSizes points at. initialize names the structure type and clears the chain pointer, and FFIStructure class >> fromHandle: sends it, so an instance from externalInstance is as ready as one from new. VkDescriptorPool >> create:descriptorCount: writes only the counts and the pointer. Key methods: maxSets:, poolSizeCount:, pPoolSizes:, layoutRows.
+
+Layout: VkDescriptorPoolCreateInfo. pNext and pPoolSizes are eight byte aligned, so uFFI puts a four byte hole between poolSizeCount and pPoolSizes by itself; the struct is forty bytes. maxSets and poolSizeCount are the two counts that used to be one number.
 "
 Class {
 	#name : 'VkDescriptorPoolCreateInfo',
@@ -17,19 +19,15 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkDescriptorPoolCreateInfo class >> fieldsDesc [
-	"VkDescriptorPoolCreateInfo. pNext and pPoolSizes are eight byte aligned, so uFFI puts a
-	 four byte hole between poolSizeCount and pPoolSizes by itself; the struct is forty bytes.
-	 maxSets and poolSizeCount are the two counts that used to be one number."
 	^ #(
-		int32  sType;
-		void*  pNext;
+		int32 sType;
+		void* pNext;
 		uint32 flags;
 		uint32 maxSets;
 		uint32 poolSizeCount;
-		VkDescriptorPoolSize* pPoolSizes
-	)
+		VkDescriptorPoolSize* pPoolSizes )
 ]
 
 { #category : 'accessing - structure variables' }

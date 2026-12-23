@@ -1,5 +1,7 @@
 "
 Which attachment of a render pass a subpass reads, and the layout it reads it in. Carries no chain header and so has no initializer: a reference is read in place, and it is pointed at from a subpass description, whose getter would otherwise write through the pointer. VkRenderPass class >> colorAttachmentReference is its one writer.
+
+Layout: Which attachment of the pass a subpass reads, and the layout it reads it in.
 "
 Class {
 	#name : 'VkAttachmentReference',
@@ -13,11 +15,11 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkAttachmentReference class >> fieldsDesc [
-	"Which attachment of the pass a subpass reads, and the layout it reads it in."
-
-	^ #( uint32 attachment; int32 layout )
+	^ #(
+		uint32 attachment;
+		int32 layout )
 ]
 
 { #category : 'accessing - structure variables' }

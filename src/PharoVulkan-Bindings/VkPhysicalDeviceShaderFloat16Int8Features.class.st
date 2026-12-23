@@ -1,5 +1,7 @@
 "
 The half precision and eight bit integer arithmetic feature flags, chained onto a VkPhysicalDeviceFeatures2 query or onto a VkDeviceCreateInfo feature chain. `shaderFloat16` is what the f16 compute path needs: a module may declare the Float16 capability only on a device that reports it. Arithmetic on half floats and storage of half floats are separate features, so `VkContext >> buildHalfPrecisionFeatures` chains this structure together with VkPhysicalDevice16BitStorageFeatures and enables both.
+
+Layout: VkPhysicalDeviceShaderFloat16Int8Features as the C header declares it. Both flags are VkBool32; this project asks for shaderFloat16 and leaves shaderInt8 off, which is why the second one is declared rather than left to whatever the block held.
 "
 Class {
 	#name : 'VkPhysicalDeviceShaderFloat16Int8Features',
@@ -15,18 +17,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceShaderFloat16Int8Features class >> fieldsDesc [
-	"VkPhysicalDeviceShaderFloat16Int8Features as the C header declares it. Both flags are
-	 VkBool32; this project asks for shaderFloat16 and leaves shaderInt8 off, which is why the
-	 second one is declared rather than left to whatever the block held."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 shaderFloat16;
-		uint32 shaderInt8
-	)
+		uint32 shaderInt8 )
 ]
 
 { #category : 'constants' }

@@ -1,15 +1,15 @@
 "
 One region of vkCmdBlitImage: the subresource read and the box it is read from, the subresource written and the box it is scaled into. A mip chain is built with one blit per level, each reading the level above at its full extent and writing this level at half of it. It nests its subresources and offsets by value. No field is fixed by the type, because the structure carries no chain header.
+
+Layout: Each corner pair is an array of two VkOffset3D, as Vulkan declares it. Sixteen bytes of subresource and twenty-four of offsets per side make eighty. srcOffsetFirst, srcOffsetSecond, dstOffsetFirst and dstOffsetSecond answer one corner, as a view on this store.
 "
 Class {
 	#name : 'VkImageBlit',
 	#superclass : 'VkStructure',
 	#classVars : [
-		'OFFSET_DSTOFFSETFIRST',
-		'OFFSET_DSTOFFSETSECOND',
+		'OFFSET_DSTOFFSETS',
 		'OFFSET_DSTSUBRESOURCE',
-		'OFFSET_SRCOFFSETFIRST',
-		'OFFSET_SRCOFFSETSECOND',
+		'OFFSET_SRCOFFSETS',
 		'OFFSET_SRCSUBRESOURCE'
 	],
 	#category : 'PharoVulkan-Bindings-Bindings',
@@ -17,46 +17,39 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkImageBlit class >> fieldsDesc [
-	"VkImageBlit, one region of vkCmdBlitImage. Vulkan declares each corner pair as an array of
-	 two VkOffset3D; an array of two structures has the layout of two structures declared one
-	 after the other, so the pair is written as a first and a second offset, which uFFI places
-	 without an array type. Sixteen bytes of subresource and twenty-four of offsets per side make
-	 eighty."
-
 	^ #(
 		VkImageSubresourceLayers srcSubresource;
-		VkOffset3D srcOffsetFirst;
-		VkOffset3D srcOffsetSecond;
+		VkOffset3D_2 srcOffsets;
 		VkImageSubresourceLayers dstSubresource;
-		VkOffset3D dstOffsetFirst;
-		VkOffset3D dstOffsetSecond
-	)
+		VkOffset3D_2 dstOffsets )
 ]
 
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkImageBlit >> dstOffsetFirst [
-	"This method was automatically generated"
-	^ VkOffset3D fromHandle: (handle referenceStructAt: OFFSET_DSTOFFSETFIRST length: VkOffset3D byteSize)
+	^ self dstOffsets first
 ]
 
-{ #category : 'accessing - structure variables' }
-VkImageBlit >> dstOffsetFirst: anObject [
-	"This method was automatically generated"
-	handle structAt: OFFSET_DSTOFFSETFIRST put: anObject getHandle length: VkOffset3D byteSize
-]
-
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkImageBlit >> dstOffsetSecond [
-	"This method was automatically generated"
-	^ VkOffset3D fromHandle: (handle referenceStructAt: OFFSET_DSTOFFSETSECOND length: VkOffset3D byteSize)
+	^ self dstOffsets second
+]
+
+{ #category : 'generated' }
+VkImageBlit >> dstOffsets [
+	"One view an element, on my own store."
+
+	^ (1 to: 2) collect: [ :index |
+		  VkOffset3D fromHandle: (handle
+			   referenceStructAt: OFFSET_DSTOFFSETS + (index - 1 * VkOffset3D byteSize)
+			   length: VkOffset3D byteSize) ]
 ]
 
 { #category : 'accessing - structure variables' }
-VkImageBlit >> dstOffsetSecond: anObject [
+VkImageBlit >> dstOffsets: anObject [
 	"This method was automatically generated"
-	handle structAt: OFFSET_DSTOFFSETSECOND put: anObject getHandle length: VkOffset3D byteSize
+	handle replaceFrom: OFFSET_DSTOFFSETS to: OFFSET_DSTOFFSETS + 23 with: anObject getHandle startingAt: 1
 ]
 
 { #category : 'accessing - structure variables' }
@@ -71,28 +64,30 @@ VkImageBlit >> dstSubresource: anObject [
 	handle structAt: OFFSET_DSTSUBRESOURCE put: anObject getHandle length: VkImageSubresourceLayers byteSize
 ]
 
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkImageBlit >> srcOffsetFirst [
-	"This method was automatically generated"
-	^ VkOffset3D fromHandle: (handle referenceStructAt: OFFSET_SRCOFFSETFIRST length: VkOffset3D byteSize)
+	^ self srcOffsets first
 ]
 
-{ #category : 'accessing - structure variables' }
-VkImageBlit >> srcOffsetFirst: anObject [
-	"This method was automatically generated"
-	handle structAt: OFFSET_SRCOFFSETFIRST put: anObject getHandle length: VkOffset3D byteSize
-]
-
-{ #category : 'accessing - structure variables' }
+{ #category : 'accessing' }
 VkImageBlit >> srcOffsetSecond [
-	"This method was automatically generated"
-	^ VkOffset3D fromHandle: (handle referenceStructAt: OFFSET_SRCOFFSETSECOND length: VkOffset3D byteSize)
+	^ self srcOffsets second
+]
+
+{ #category : 'generated' }
+VkImageBlit >> srcOffsets [
+	"One view an element, on my own store."
+
+	^ (1 to: 2) collect: [ :index |
+		  VkOffset3D fromHandle: (handle
+			   referenceStructAt: OFFSET_SRCOFFSETS + (index - 1 * VkOffset3D byteSize)
+			   length: VkOffset3D byteSize) ]
 ]
 
 { #category : 'accessing - structure variables' }
-VkImageBlit >> srcOffsetSecond: anObject [
+VkImageBlit >> srcOffsets: anObject [
 	"This method was automatically generated"
-	handle structAt: OFFSET_SRCOFFSETSECOND put: anObject getHandle length: VkOffset3D byteSize
+	handle replaceFrom: OFFSET_SRCOFFSETS to: OFFSET_SRCOFFSETS + 23 with: anObject getHandle startingAt: 1
 ]
 
 { #category : 'accessing - structure variables' }

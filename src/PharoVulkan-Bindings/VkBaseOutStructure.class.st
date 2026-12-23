@@ -1,5 +1,7 @@
 "
 The two fields every structure in a Vulkan pNext chain starts with: a `sType` and the pointer to the next structure. It is a read-only view over memory that belongs to some other structure, which is why it deliberately declares no `initializeConstantFields`: `FFIStructure class >> fromHandle:` sends `initialize`, so a constant field here would stamp this class's own type over the type of the structure being read, and that type is the one thing a walker is there to find out. `VkContext` uses it to walk a feature chain: `chain:onto:` finds the last link, `featureChainTypesIn:` collects the types along it, and `freeFeatureChain:` reads the successor out of each block before freeing that block.
+
+Layout: The two fields every structure in a pNext chain starts with. pNext is declared void* rather than VkBaseOutStructure*, because a typed getter would answer the successor through fromHandle:, and a walker that reads a chain must not have anything run over the structures it reads.
 "
 Class {
 	#name : 'VkBaseOutStructure',
@@ -13,17 +15,11 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkBaseOutStructure class >> fieldsDesc [
-	"The two fields every structure in a pNext chain starts with. pNext is declared void*
-	 rather than VkBaseOutStructure*, because a typed getter would answer the successor through
-	 fromHandle:, and a walker that reads a chain must not have anything run over the
-	 structures it reads."
-
 	^ #(
 		int32 sType;
-		void* pNext
-	)
+		void* pNext )
 ]
 
 { #category : 'accessing - structure variables' }

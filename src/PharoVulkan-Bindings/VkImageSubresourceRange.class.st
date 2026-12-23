@@ -1,5 +1,7 @@
 "
 The VkImageSubresourceRange an image view request carries by value: which aspect of the image the view reads, and the runs of mip levels and array layers it covers. VkImageAspect names the aspect bits. This project views the colour aspect of one mip level and one array layer. VkImageSubresourceLayers is the copy region's shape and names a single mip level rather than a run, which is why the two are separate structures. Nested by value inside VkImageViewCreateInfo.
+
+Layout: Which aspect of the image the view reads, and the runs of mip levels and array layers it covers. VkImageSubresourceLayers is the copy region's shape and names a single mip level; a view names a run of them, so the two are different structures.
 "
 Class {
 	#name : 'VkImageSubresourceRange',
@@ -16,14 +18,14 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkImageSubresourceRange class >> fieldsDesc [
-	"Which aspect of the image the view reads, and the runs of mip levels and array layers it
-	 covers. VkImageSubresourceLayers is the copy region's shape and names a single mip level;
-	 a view names a run of them, so the two are different structures."
-
-	^ #( uint32 aspectMask; uint32 baseMipLevel; uint32 levelCount;
-	     uint32 baseArrayLayer; uint32 layerCount )
+	^ #(
+		uint32 aspectMask;
+		uint32 baseMipLevel;
+		uint32 levelCount;
+		uint32 baseArrayLayer;
+		uint32 layerCount )
 ]
 
 { #category : 'accessing - structure variables' }

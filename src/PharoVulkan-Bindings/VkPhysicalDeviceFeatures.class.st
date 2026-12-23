@@ -1,5 +1,7 @@
 "
 The fifty-five core Vulkan 1.0 feature flags, as VkPhysicalDeviceFeatures declares them. This image never reads the flags one by one; the structure exists because it is embedded in VkPhysicalDeviceFeatures2, whose whole extent a driver writes. Every member is declared, so uFFI computes the size (220 bytes) instead of this image counting it — a short declaration there would let vkGetPhysicalDeviceFeatures2 write past the allocation.
+
+Layout: The fifty-five VkBool32 members of VkPhysicalDeviceFeatures, in the order vk.xml declares them. They are spelled out rather than reserved as a block of bytes, because a driver writes the whole structure and a short declaration overruns object memory.
 "
 Class {
 	#name : 'VkPhysicalDeviceFeatures',
@@ -66,12 +68,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDeviceFeatures class >> fieldsDesc [
-	"The fifty-five VkBool32 members of VkPhysicalDeviceFeatures, in the order vk.xml
-	 declares them. They are spelled out rather than reserved as a block of bytes, because
-	 a driver writes the whole structure and a short declaration overruns object memory."
-
 	^ #(
 		uint32 robustBufferAccess;
 		uint32 fullDrawIndexUint32;
@@ -127,8 +125,7 @@ VkPhysicalDeviceFeatures class >> fieldsDesc [
 		uint32 sparseResidency16Samples;
 		uint32 sparseResidencyAliased;
 		uint32 variableMultisampleRate;
-		uint32 inheritedQueries
-	)
+		uint32 inheritedQueries )
 ]
 
 { #category : 'accessing - structure variables' }

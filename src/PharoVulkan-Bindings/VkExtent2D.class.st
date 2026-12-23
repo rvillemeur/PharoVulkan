@@ -13,10 +13,11 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkExtent2D class >> fieldsDesc [
-
-	^ #( uint32 width; uint32 height )
+	^ #(
+		uint32 width;
+		uint32 height )
 ]
 
 { #category : 'accessing - structure variables' }

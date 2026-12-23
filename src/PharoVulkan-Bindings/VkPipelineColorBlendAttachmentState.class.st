@@ -2,6 +2,8 @@
 VkPipelineColorBlendAttachmentState: what becomes of one colour attachment's fragments — whether they are blended with what is already there, with which factors and operations, and which channels they are written to. Declared field by field, so uFFI computes the eight offsets; there is no chain header, because an attachment state is pointed at by a create info rather than being one, which makes it thirty-two bytes.
 
 VkGraphicsPipeline class >> colorBlendState is the one writer: it allocates the run of attachments the colour blend state points at and writes the channel mask into each, leaving the factors and the operations as the zeroed block left them, which the driver ignores while blending is off. There is no initializeConstantFields, because no field here is fixed by the type. blendAttachmentRows decodes it for the Blending tab, naming the channels through VkColorComponent.
+
+Layout: Eight four-byte fields and no chain header: an attachment state is pointed at by a create info rather than being one, so it carries no sType and no pNext. blendEnable is a VkBool32 and declared as the uint32 it is; the factors and the operations are enumerations and so declared signed, as every other enumeration field here is; the write mask is a bitmask and unsigned.
 "
 Class {
 	#name : 'VkPipelineColorBlendAttachmentState',
@@ -21,14 +23,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineColorBlendAttachmentState class >> fieldsDesc [
-	"Eight four-byte fields and no chain header: an attachment state is pointed at by a create
-	 info rather than being one, so it carries no sType and no pNext. blendEnable is a VkBool32
-	 and declared as the uint32 it is; the factors and the operations are enumerations and so
-	 declared signed, as every other enumeration field here is; the write mask is a bitmask and
-	 unsigned."
-
 	^ #(
 		uint32 blendEnable;
 		int32 srcColorBlendFactor;
@@ -37,8 +33,7 @@ VkPipelineColorBlendAttachmentState class >> fieldsDesc [
 		int32 srcAlphaBlendFactor;
 		int32 dstAlphaBlendFactor;
 		int32 alphaBlendOp;
-		uint32 colorWriteMask
-	)
+		uint32 colorWriteMask )
 ]
 
 { #category : 'accessing - structure variables' }

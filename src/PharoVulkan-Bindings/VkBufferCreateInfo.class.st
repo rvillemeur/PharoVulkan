@@ -2,6 +2,8 @@
 The request passed to `vkCreateBuffer`: a chain header, flags, the byte size, the usage mask that says which kinds of descriptor and transfer the buffer may serve, the sharing mode and an optional queue family list. The layout is declared in `fieldsDesc`, so `VkBuffer >> allocate` fills it through generated accessors and `externalInstance` answers a zeroed block already stamped with the one structure type; `sharingModeExclusive` names the zero the sharing mode reads as. The `size` accessor overrides `Object >> size` for this class only, which is deliberate: the field is called `size` in Vulkan and the structure is never asked for a collection size.
 
 `VkMemoryAllocateInfo` and `VkMemoryRequirements` carry the other half of making a buffer usable, and `VkBuffer` drives all three.
+
+Layout: size is a VkDeviceSize, so eight bytes wide and eight byte aligned: four bytes of padding follow flags. pQueueFamilyIndices is a uint32 array the caller owns and is declared void* rather than uint32*, because the field is a pointer whatever it points at.
 "
 Class {
 	#name : 'VkBufferCreateInfo',
@@ -21,14 +23,16 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkBufferCreateInfo class >> fieldsDesc [
-	"size is a VkDeviceSize, so eight bytes wide and eight byte aligned: four bytes of padding
-	 follow flags. pQueueFamilyIndices is a uint32 array the caller owns and is declared void*
-	 rather than uint32*, because the field is a pointer whatever it points at."
-
-	^ #( int32 sType; void* pNext; uint32 flags; uint64 size; uint32 usage;
-		uint32 sharingMode; uint32 queueFamilyIndexCount;
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		uint64 size;
+		uint32 usage;
+		int32 sharingMode;
+		uint32 queueFamilyIndexCount;
 		void* pQueueFamilyIndices )
 ]
 
@@ -161,13 +165,13 @@ VkBufferCreateInfo >> sType: anObject [
 { #category : 'accessing - structure variables' }
 VkBufferCreateInfo >> sharingMode [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_SHARINGMODE
+	^handle signedLongAt: OFFSET_SHARINGMODE
 ]
 
 { #category : 'accessing - structure variables' }
 VkBufferCreateInfo >> sharingMode: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_SHARINGMODE put: anObject
+	handle signedLongAt: OFFSET_SHARINGMODE put: anObject
 ]
 
 { #category : 'accessing' }

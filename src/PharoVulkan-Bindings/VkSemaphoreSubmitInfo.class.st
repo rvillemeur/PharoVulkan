@@ -17,10 +17,15 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkSemaphoreSubmitInfo class >> fieldsDesc [
-	^ #( int32 sType; void* pNext; VkSemaphore_H* semaphore; uint64 value;
-	     uint64 stageMask; uint32 deviceIndex )
+	^ #(
+		int32 sType;
+		void* pNext;
+		VkSemaphore_H* semaphore;
+		uint64 value;
+		uint64 stageMask;
+		uint32 deviceIndex )
 ]
 
 { #category : 'accessing - structure variables' }

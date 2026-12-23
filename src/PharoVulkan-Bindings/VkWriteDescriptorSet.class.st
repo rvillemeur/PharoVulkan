@@ -1,5 +1,7 @@
 "
 VkWriteDescriptorSet, the write vkUpdateDescriptorSets reads: it points a binding of one descriptor set at a resource. Declared field by field, so uFFI computes every offset; the struct is sixty four bytes, and the four uint32 members fill the sixteen bytes between the pointer wide dstSet and the three eight byte aligned pointer members exactly, so there is no hole. A write names exactly one of pImageInfo, pBufferInfo and pTexelBufferView and leaves the other two null; this project writes storage buffers, so pBufferInfo is the one that is set. initializeConstantFields names the structure type and clears the chain pointer, so VkDescriptorSet >> updateBinding:fromBufferInfo: writes only the set, the binding, the count, the type and the pointer. Key methods: dstSet:, dstBinding:, descriptorCount:, descriptorType:, pBufferInfo:, layoutRows, fieldReport.
+
+Layout: VkWriteDescriptorSet, read by vkUpdateDescriptorSets. dstSet is a handle and therefore pointer wide. The three counts and the descriptor type are four bytes each and fill the sixteen bytes between dstSet and the three eight byte aligned pointer members exactly, so uFFI needs no pad and the struct is sixty four bytes. A descriptor write names one of pImageInfo, pBufferInfo or pTexelBufferView and leaves the other two null; this project writes storage buffers, so pBufferInfo is the one that is set.
 "
 Class {
 	#name : 'VkWriteDescriptorSet',
@@ -21,14 +23,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkWriteDescriptorSet class >> fieldsDesc [
-	"VkWriteDescriptorSet, read by vkUpdateDescriptorSets. dstSet is a handle and therefore
-	 pointer wide. The three counts and the descriptor type are uint32 and fill the sixteen
-	 bytes between dstSet and the three eight byte aligned pointer members exactly, so uFFI
-	 needs no pad and the struct is sixty four bytes. A descriptor write names one of
-	 pImageInfo, pBufferInfo or pTexelBufferView and leaves the other two null; this project
-	 writes storage buffers, so pBufferInfo is the one that is set."
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -37,10 +33,9 @@ VkWriteDescriptorSet class >> fieldsDesc [
 		uint32 dstArrayElement;
 		uint32 descriptorCount;
 		int32 descriptorType;
-		void* pImageInfo;
+		VkDescriptorImageInfo* pImageInfo;
 		VkDescriptorBufferInfo* pBufferInfo;
-		void* pTexelBufferView
-	)
+		void* pTexelBufferView )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -130,7 +125,7 @@ VkWriteDescriptorSet >> pBufferInfo: anObject [
 { #category : 'accessing - structure variables' }
 VkWriteDescriptorSet >> pImageInfo [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PIMAGEINFO) type: ExternalType void asPointerType
+	^VkDescriptorImageInfo fromHandle: (handle pointerAt: OFFSET_PIMAGEINFO)
 ]
 
 { #category : 'accessing - structure variables' }

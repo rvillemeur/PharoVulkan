@@ -1,5 +1,7 @@
 "
 The VkMemoryBarrier2 a recording carries inside a dependency info: the stage and access masks a barrier waits on and the ones it makes visible. The masks are sixty-four bits wide because this project uses VK_KHR_synchronization2 only, so each one is a full quad word rather than the thirty-two bit mask of the original barrier. The fields are declared, so uFFI places them; nothing here counts bytes. VkCommandBuffer class >> hostReadBarrier is the only writer, and VkPipelineStage2 and VkAccess2 name the bits.
+
+Layout: Synchronization2 widened all four masks to sixty-four bits, so each is a quad word and the structure needs no padding anywhere.
 "
 Class {
 	#name : 'VkMemoryBarrier2',
@@ -17,13 +19,15 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkMemoryBarrier2 class >> fieldsDesc [
-	"Synchronization2 widened all four masks to sixty-four bits, so each is a quad word and the
-	 structure needs no padding anywhere."
-
-	^ #( int32 sType; void* pNext; uint64 srcStageMask; uint64 srcAccessMask;
-	     uint64 dstStageMask; uint64 dstAccessMask )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint64 srcStageMask;
+		uint64 srcAccessMask;
+		uint64 dstStageMask;
+		uint64 dstAccessMask )
 ]
 
 { #category : 'accessing - structure variables' }

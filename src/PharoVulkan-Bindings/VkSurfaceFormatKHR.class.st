@@ -2,6 +2,8 @@
 One format and colour space pair a surface accepts, as vkGetPhysicalDeviceSurfaceFormatsKHR reports it: eight bytes, the format and the colour space. The driver fills a run of them, which VkSurface >> formats allocates through VkStructure class >> externalArrayOf: and answers as copies in object memory; VkSurface class >> formatPreferredFrom: picks the pair the swapchain is created with.
 
 The driver is the only writer, so there is no chain header and no initializeConstantFields. formatRows is what the Format tab reads, and asks VkSurface whether this is the pair the project renders in rather than keeping a second copy of that preference.
+
+Layout: One format and colour space pair the surface accepts. The format is the same VkFormat enumeration an image is created with, so it is declared signed as there.
 "
 Class {
 	#name : 'VkSurfaceFormatKHR',
@@ -15,12 +17,11 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkSurfaceFormatKHR class >> fieldsDesc [
-	"One format and colour space pair the surface accepts. The format is the same
-	 VkFormat enumeration an image is created with, so it is declared signed as there."
-
-	^ #( int32 format; int32 colorSpace )
+	^ #(
+		int32 format;
+		int32 colorSpace )
 ]
 
 { #category : 'accessing - structure variables' }

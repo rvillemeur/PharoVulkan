@@ -2,6 +2,8 @@
 VkPipelineMultisampleStateCreateInfo: how many samples a pixel is made of, how much of the shading is done per sample, and the mask that selects which samples are written. Declared field by field, so uFFI computes the nine offsets; the sample mask pointer re-aligns the structure to thirty-two and the two alpha flags after it make forty-eight bytes.
 
 VkGraphicsPipeline class >> multisampleState is the one writer, and it owns nothing: the state names no sample mask and is freed by its own store alone. It writes the sample count and the shading fraction and leaves sample shading and the two alpha flags as the zeroed block left them, which is what disabled reads as. initializeConstantFields stamps sType, the only field fixed by the type. multisampleRows decodes it for the Multisample tab, naming the sample count through VkSampleCount.
+
+Layout: The sample count, the shading flag and the shading fraction are four bytes each at twenty, twenty-four and twenty-eight, then the sample mask pointer re-aligns to thirty-two and the two alpha flags follow it, which makes forty-eight. rasterizationSamples is a VkSampleCountFlagBits and carries one bit, declared as the uint32 it is; the three enable fields are VkBool32 and declared the same way. minSampleShading is a float, so it is written as a fraction rather than as the word that bit pattern makes. pSampleMask points at a run of masks, and is one pointer wide whatever it points at.
 "
 Class {
 	#name : 'VkPipelineMultisampleStateCreateInfo',
@@ -22,16 +24,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineMultisampleStateCreateInfo class >> fieldsDesc [
-	"The sample count, the shading flag and the shading fraction are four bytes each at twenty,
-	 twenty-four and twenty-eight, then the sample mask pointer re-aligns to thirty-two and the
-	 two alpha flags follow it, which makes forty-eight. rasterizationSamples is a
-	 VkSampleCountFlagBits and carries one bit, declared as the uint32 it is; the three enable
-	 fields are VkBool32 and declared the same way. minSampleShading is a float, so it is
-	 written as a fraction rather than as the word that bit pattern makes. pSampleMask points
-	 at a run of masks, and is one pointer wide whatever it points at."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -41,8 +35,7 @@ VkPipelineMultisampleStateCreateInfo class >> fieldsDesc [
 		float minSampleShading;
 		void* pSampleMask;
 		uint32 alphaToCoverageEnable;
-		uint32 alphaToOneEnable
-	)
+		uint32 alphaToOneEnable )
 ]
 
 { #category : 'accessing - structure variables' }

@@ -1,5 +1,7 @@
 "
 The sixteen bit storage feature flags, one per place a half float may live: a storage buffer, a uniform buffer, a push constant, a shader input or output. Chained onto a VkPhysicalDeviceFeatures2 query or onto a VkDeviceCreateInfo feature chain. `storageBuffer16BitAccess` is the one the f16 compute path needs, because its half data arrives in a storage buffer; arithmetic on those halves is a separate feature, so `VkContext >> buildHalfPrecisionFeatures` chains this structure together with VkPhysicalDeviceShaderFloat16Int8Features.
+
+Layout: VkPhysicalDevice16BitStorageFeatures as the C header declares it: four VkBool32 flags for the four places a sixteen bit type may appear. This project asks for the storage buffer one, which is what a half precision kernel reads and writes its buffers with.
 "
 Class {
 	#name : 'VkPhysicalDevice16BitStorageFeatures',
@@ -17,20 +19,15 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPhysicalDevice16BitStorageFeatures class >> fieldsDesc [
-	"VkPhysicalDevice16BitStorageFeatures as the C header declares it: four VkBool32 flags for
-	 the four places a sixteen bit type may appear. This project asks for the storage buffer
-	 one, which is what a half precision kernel reads and writes its buffers with."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 storageBuffer16BitAccess;
 		uint32 uniformAndStorageBuffer16BitAccess;
 		uint32 storagePushConstant16;
-		uint32 storageInputOutput16
-	)
+		uint32 storageInputOutput16 )
 ]
 
 { #category : 'constants' }

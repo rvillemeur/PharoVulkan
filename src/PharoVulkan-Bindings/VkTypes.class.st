@@ -1,38 +1,34 @@
 "
-SharedPool of FFIArray type constants for fixed-size Vulkan struct fields (Uint8_16, Uint8_32, Uint8_64, etc.). Initialized at class load; imported by VkStructure subclasses with array-typed members.
+The fixed arrays the structures hold, one variable each, named after its element and its length: Float_4 is four floats and VkOffset3D_2 two VkOffset3D. VkStructure subclasses name them in their fieldsDesc.
+
+VkBindingGenerator adds a variable where a structure needs one and writes the initialize method that fills them all.
 "
 Class {
 	#name : 'VkTypes',
 	#superclass : 'SharedPool',
 	#classVars : [
 		'Float_2',
+		'Float_4',
 		'Uint32_2',
 		'Uint32_3',
-		'Uint8_128',
 		'Uint8_16',
-		'Uint8_20',
 		'Uint8_256',
-		'Uint8_32',
-		'Uint8_504',
-		'Uint8_64'
+		'VkOffset3D_2'
 	],
 	#category : 'PharoVulkan-Bindings-Bindings',
 	#package : 'PharoVulkan-Bindings',
 	#tag : 'Bindings'
 }
 
-{ #category : 'class initialization' }
+{ #category : 'generated' }
 VkTypes class >> initialize [
-	"Initialise fixed-size array type constants used by Vulkan struct field declarations."
+	"The fixed arrays the structures hold, each named after its element and its length."
 
-	Uint8_16 := FFIArray ofType: #uint8 size: 16.
-	Uint8_20 := FFIArray ofType: #uint8 size: 20.
-	Uint8_32 := FFIArray ofType: #uint8 size: 32.
-	Uint8_64 := FFIArray ofType: #uint8 size: 64.
-	Uint8_128 := FFIArray ofType: #uint8 size: 128.
-	Uint8_256 := FFIArray ofType: #uint8 size: 256.
-	Uint8_504 := FFIArray ofType: #uint8 size: 504.
+	Float_2 := FFIArray ofType: #float size: 2.
+	Float_4 := FFIArray ofType: #float size: 4.
 	Uint32_2 := FFIArray ofType: #uint32 size: 2.
 	Uint32_3 := FFIArray ofType: #uint32 size: 3.
-	Float_2 := FFIArray ofType: #float size: 2
+	Uint8_16 := FFIArray ofType: #uint8 size: 16.
+	Uint8_256 := FFIArray ofType: #uint8 size: 256.
+	VkOffset3D_2 := FFIArray ofType: VkOffset3D size: 2
 ]

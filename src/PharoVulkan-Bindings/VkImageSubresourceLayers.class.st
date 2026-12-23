@@ -15,11 +15,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkImageSubresourceLayers class >> fieldsDesc [
-
-	^ #( uint32 aspectMask; uint32 mipLevel; uint32 baseArrayLayer;
-	     uint32 layerCount )
+	^ #(
+		uint32 aspectMask;
+		uint32 mipLevel;
+		uint32 baseArrayLayer;
+		uint32 layerCount )
 ]
 
 { #category : 'accessing - structure variables' }

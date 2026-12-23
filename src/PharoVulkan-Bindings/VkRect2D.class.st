@@ -1,5 +1,7 @@
 "
 The VkRect2D Vulkan uses wherever a region of an image is named: an offset and an extent carried by value, sixteen bytes in all. It is the render area of a render pass begin info and the scissor rectangle of a pipeline. Nested by value rather than pointed at.
+
+Layout: Both nested structures are carried by value, so they are declared by name and uFFI places their fields inside these sixteen bytes.
 "
 Class {
 	#name : 'VkRect2D',
@@ -13,12 +15,11 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkRect2D class >> fieldsDesc [
-	"Both nested structures are carried by value, so they are declared by name and uFFI places
-	 their fields inside these sixteen bytes."
-
-	^ #( VkOffset2D offset; VkExtent2D extent )
+	^ #(
+		VkOffset2D offset;
+		VkExtent2D extent )
 ]
 
 { #category : 'accessing - structure variables' }

@@ -2,6 +2,8 @@
 The vertex input stage of a graphics pipeline: a run of VkVertexInputBindingDescription saying which buffers are read and how wide a vertex is, and a run of VkVertexInputAttributeDescription saying what sits inside one. Declared field by field, so uFFI computes all seven offsets; forty-eight bytes, the padding after the flags and count pair putting the first run pointer on a pointer boundary. Both runs are pointed at rather than carried, so each pointer field is one pointer wide however many entries sit behind it. initializeConstantFields stamps sType alone: both counts and both pointers are a caller's choice.
 
 VkGraphicsPipeline class >> vertexInputStateForBindings:attributes: is the one writer. The state owns the two runs it points at and is the record of where they are, so freeVertexInputRunsOf: frees each and nulls its field and freeVertexInputState: then frees the state. vertexInputRows is what the Vertex input tab reads; it says a run is given rather than following it, because the state is freed with its runs. Key methods: vertexInputRows, class-side exampleStateOfTheVertexThisProjectDraws.
+
+Layout: The vertex input stage of a pipeline: a run of binding descriptions and a run of attribute descriptions, each with its count. Both runs are pointed at rather than carried, so each pointer field is one pointer wide however many entries sit behind it.
 "
 Class {
 	#name : 'VkPipelineVertexInputStateCreateInfo',
@@ -20,21 +22,16 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineVertexInputStateCreateInfo class >> fieldsDesc [
-	"The vertex input stage of a pipeline: a run of binding descriptions and a run of attribute
-	 descriptions, each with its count. Both runs are pointed at rather than carried, so each
-	 pointer field is one pointer wide however many entries sit behind it."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 flags;
 		uint32 vertexBindingDescriptionCount;
-		void* pVertexBindingDescriptions;
+		VkVertexInputBindingDescription* pVertexBindingDescriptions;
 		uint32 vertexAttributeDescriptionCount;
-		void* pVertexAttributeDescriptions
-	)
+		VkVertexInputAttributeDescription* pVertexAttributeDescriptions )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -102,7 +99,7 @@ VkPipelineVertexInputStateCreateInfo >> pNext: anObject [
 { #category : 'accessing - structure variables' }
 VkPipelineVertexInputStateCreateInfo >> pVertexAttributeDescriptions [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PVERTEXATTRIBUTEDESCRIPTIONS) type: ExternalType void asPointerType
+	^VkVertexInputAttributeDescription fromHandle: (handle pointerAt: OFFSET_PVERTEXATTRIBUTEDESCRIPTIONS)
 ]
 
 { #category : 'accessing - structure variables' }
@@ -114,7 +111,7 @@ VkPipelineVertexInputStateCreateInfo >> pVertexAttributeDescriptions: anObject [
 { #category : 'accessing - structure variables' }
 VkPipelineVertexInputStateCreateInfo >> pVertexBindingDescriptions [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PVERTEXBINDINGDESCRIPTIONS) type: ExternalType void asPointerType
+	^VkVertexInputBindingDescription fromHandle: (handle pointerAt: OFFSET_PVERTEXBINDINGDESCRIPTIONS)
 ]
 
 { #category : 'accessing - structure variables' }

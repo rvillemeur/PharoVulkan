@@ -1,5 +1,7 @@
 "
 The request `vkBeginCommandBuffer` reads: a chain header, the usage flags from `VkCommandBufferUsageFlag`, and an inheritance pointer a secondary buffer needs and a primary buffer must leave null. `initializeConstantFields` stamps the structure type, which is the only field fixed by the type; the flags are the recorder's choice and a fresh block carries a null inheritance pointer already. `VkCommandBuffer >> begin` is its one writer, and `VkCommandBuffer class >> recordingFlags` names the flag every recording in this project asks for.
+
+Layout: VkCommandBufferBeginInfo, read by vkBeginCommandBuffer. The usage flags from VkCommandBufferUsageFlag are one word, and the inheritance pointer after them is eight byte aligned, so uFFI pads between the two and the structure is thirty-two bytes. The inheritance pointer is read for a secondary buffer only.
 "
 Class {
 	#name : 'VkCommandBufferBeginInfo',
@@ -15,19 +17,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkCommandBufferBeginInfo class >> fieldsDesc [
-	"VkCommandBufferBeginInfo, read by vkBeginCommandBuffer. The usage flags from
-	 VkCommandBufferUsageFlag are one word, and the inheritance pointer after them is eight byte
-	 aligned, so uFFI pads between the two and the structure is thirty-two bytes. The
-	 inheritance pointer is read for a secondary buffer only."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 flags;
-		void* pInheritanceInfo;
-	 )
+		void* pInheritanceInfo )
 ]
 
 { #category : 'accessing - structure variables' }

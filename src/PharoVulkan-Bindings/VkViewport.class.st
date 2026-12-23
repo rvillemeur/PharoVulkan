@@ -17,10 +17,15 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkViewport class >> fieldsDesc [
-	^ #( float x; float y; float width; float height; float minDepth;
-	     float maxDepth )
+	^ #(
+		float x;
+		float y;
+		float width;
+		float height;
+		float minDepth;
+		float maxDepth )
 ]
 
 { #category : 'accessing - structure variables' }

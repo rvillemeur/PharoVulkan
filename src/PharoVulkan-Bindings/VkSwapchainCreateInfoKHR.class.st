@@ -2,6 +2,8 @@
 The request vkCreateSwapchainKHR reads: which surface to present to, how many images to hold, in which format and colour space, at which extent, for which usage, with which transform, composite alpha and present mode. One hundred and four bytes, with the extent carried by value as a VkExtent2D.
 
 Only VkSwapchain class >> createInfoForSurface:format:capabilities:extent: fills it, from what the surface itself reported, and only VkSwapchain class >> handleForCreateInfo:on: passes it to the driver. The flags, the exclusive sharing mode, both queue family fields and the old swapchain are the zeros a fresh block already holds, so none of them is written; initializeConstantFields sets the structure type alone, because that is the one field constant for every request of this kind. swapchainRows is what the Swapchain tab reads, naming each value through the class that owns it rather than keeping a second copy, and reporting the surface and the old swapchain as set or not because their addresses say nothing to a reader.
+
+Layout: The surface and the swapchain this one replaces are handles, so each is declared as one and is pointer wide. The extent is a VkExtent2D carried by value. clipped is a VkBool32, declared as the uint32 it is. The queue family indices are a run of numbers rather than a structure, so they are pointed at; no swapchain here shares its images, so the pointer stays null.
 "
 Class {
 	#name : 'VkSwapchainCreateInfoKHR',
@@ -40,20 +42,27 @@ VkSwapchainCreateInfoKHR class >> exampleSurfaceHandle [
 	^ VkSurfaceKHR_H fromHandle: ExternalAddress null
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkSwapchainCreateInfoKHR class >> fieldsDesc [
-	"The surface and the swapchain this one replaces are handles, so each is declared as one
-	 and is pointer wide. The extent is a VkExtent2D carried by value. clipped is a VkBool32,
-	 declared as the uint32 it is. The queue family indices are a run of numbers rather than
-	 a structure, so they are pointed at; no swapchain here shares its images, so the
-	 pointer stays null."
-
-	^ #( int32 sType; void* pNext; uint32 flags; VkSurfaceKHR_H* surface;
-	     uint32 minImageCount; int32 imageFormat; int32 imageColorSpace;
-	     VkExtent2D imageExtent; uint32 imageArrayLayers; uint32 imageUsage;
-	     int32 imageSharingMode; uint32 queueFamilyIndexCount;
-	     void* pQueueFamilyIndices; uint32 preTransform; uint32 compositeAlpha;
-	     int32 presentMode; uint32 clipped; VkSwapchainKHR_H* oldSwapchain )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		VkSurfaceKHR_H* surface;
+		uint32 minImageCount;
+		int32 imageFormat;
+		int32 imageColorSpace;
+		VkExtent2D imageExtent;
+		uint32 imageArrayLayers;
+		uint32 imageUsage;
+		int32 imageSharingMode;
+		uint32 queueFamilyIndexCount;
+		void* pQueueFamilyIndices;
+		uint32 preTransform;
+		uint32 compositeAlpha;
+		int32 presentMode;
+		uint32 clipped;
+		VkSwapchainKHR_H* oldSwapchain )
 ]
 
 { #category : 'accessing - structure variables' }

@@ -1,5 +1,7 @@
 "
 The request `vkAllocateCommandBuffers` reads: a chain header, the pool the buffers are cut from, the level from `VkCommandBufferLevel`, and how many buffers to allocate. `initializeConstantFields` stamps the structure type, which is the only field fixed by the type; a primary buffer happens to read out of a zeroed block because primary is zero in Vulkan, but the writer sets the level all the same. `VkCommandPool >> handleForAllocateInfo:` is its one writer — every command buffer in the project comes from a pool.
+
+Layout: VkCommandBufferAllocateInfo, read by vkAllocateCommandBuffers. The pool is a handle and therefore pointer wide; the level and the count are four bytes each and together fill the eight bytes after it, so uFFI needs no pad and the structure is thirty-two bytes.
 "
 Class {
 	#name : 'VkCommandBufferAllocateInfo',
@@ -16,19 +18,14 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkCommandBufferAllocateInfo class >> fieldsDesc [
-	"VkCommandBufferAllocateInfo, read by vkAllocateCommandBuffers. The pool is a handle and
-	 therefore pointer wide; the level and the count are uint32 and together fill the eight
-	 bytes after it, so uFFI needs no pad and the structure is thirty-two bytes."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		VkCommandPool_H* commandPool;
-		uint32 level;
-		uint32 commandBufferCount;
-	 )
+		int32 level;
+		uint32 commandBufferCount )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -66,13 +63,13 @@ VkCommandBufferAllocateInfo >> initializeConstantFields [
 { #category : 'accessing - structure variables' }
 VkCommandBufferAllocateInfo >> level [
 	"This method was automatically generated"
-	^handle unsignedLongAt: OFFSET_LEVEL
+	^handle signedLongAt: OFFSET_LEVEL
 ]
 
 { #category : 'accessing - structure variables' }
 VkCommandBufferAllocateInfo >> level: anObject [
 	"This method was automatically generated"
-	handle unsignedLongAt: OFFSET_LEVEL put: anObject
+	handle signedLongAt: OFFSET_LEVEL put: anObject
 ]
 
 { #category : 'accessing - structure variables' }

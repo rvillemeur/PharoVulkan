@@ -4,6 +4,8 @@ VkPipelineShaderStageCreateInfo: one shader stage of a pipeline — which stage 
 It is used two ways. A compute pipeline carries one stage nested by value inside VkComputePipelineCreateInfo at byte twenty-four, and a graphics pipeline points at a run of two of them, built by VkGraphicsPipeline class >> shaderStagesForVertexModule:fragmentModule:. Because of the nesting it declares no initializeConstantFields even though its sType is fixed by its type: the generated getter for a nested field answers the stage through fromHandle:, which runs initialize on every read of the field, and an initializer would therefore write into the enclosing request each time it is read. Each builder stamps the type along with the rest, and each gives back the C string pName points at — VkComputePipeline class >> freeEntryPointOf: for the nested stage, VkGraphicsPipeline class >> freeShaderStageEntryPointsOf: for the run.
 
 stageRows decodes a stage for the Stage tab, and the compute request reads the same rows for the stage inside it, so the two tabs cannot drift apart. See VkStructure >> initialize.
+
+Layout: One shader stage of a pipeline. flags and stage are a uint32 pair, so uFFI puts them at sixteen and twenty and pads to twenty-four, where module — a handle, and therefore pointer wide — can sit. pName points at a NUL terminated C string naming the entry point in that module; pSpecializationInfo is optional and this project leaves it null, so it is declared void* rather than naming a structure nothing builds.
 "
 Class {
 	#name : 'VkPipelineShaderStageCreateInfo',
@@ -22,23 +24,16 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineShaderStageCreateInfo class >> fieldsDesc [
-	"One shader stage of a pipeline. flags and stage are a uint32 pair, so uFFI puts them at
-	 sixteen and twenty and pads to twenty-four, where module — a handle, and therefore pointer
-	 wide — can sit. pName points at a NUL terminated C string naming the entry point in that
-	 module; pSpecializationInfo is optional and this project leaves it null, so it is declared
-	 void* rather than naming a structure nothing builds."
-
 	^ #(
 		int32 sType;
 		void* pNext;
 		uint32 flags;
 		uint32 stage;
 		VkShaderModule_H* module;
-		void* pName;
-		void* pSpecializationInfo
-	)
+		char* pName;
+		void* pSpecializationInfo )
 ]
 
 { #category : 'accessing - structure variables' }
@@ -90,7 +85,7 @@ VkPipelineShaderStageCreateInfo >> module: anObject [
 { #category : 'accessing - structure variables' }
 VkPipelineShaderStageCreateInfo >> pName [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PNAME) type: ExternalType void asPointerType
+	^ExternalData fromHandle: (handle pointerAt: OFFSET_PNAME) type: ExternalType char asPointerType
 ]
 
 { #category : 'accessing - structure variables' }

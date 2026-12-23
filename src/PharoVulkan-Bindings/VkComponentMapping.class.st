@@ -1,5 +1,7 @@
 "
 The VkComponentMapping an image view request carries by value: one VkComponentSwizzle per colour channel. Every view this project creates reads the channels unswizzled, so all four fields stay at VkComponentSwizzle identity, which is zero and is what a zeroed request already holds. Nested by value inside VkImageViewCreateInfo, so its getter answers a view onto the request's own store.
+
+Layout: One VkComponentSwizzle per colour channel, in the order the C structure declares them.
 "
 Class {
 	#name : 'VkComponentMapping',
@@ -15,11 +17,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkComponentMapping class >> fieldsDesc [
-	"One VkComponentSwizzle per colour channel, in the order the C structure declares them."
-
-	^ #( int32 r; int32 g; int32 b; int32 a )
+	^ #(
+		int32 r;
+		int32 g;
+		int32 b;
+		int32 a )
 ]
 
 { #category : 'accessing - structure variables' }

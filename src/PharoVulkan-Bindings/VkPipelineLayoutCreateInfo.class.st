@@ -1,7 +1,9 @@
 "
-The request vkCreatePipelineLayout reads: the descriptor set layouts a pipeline binds, as a count and a pointer at a run of handles, and the push constant ranges it declares, as a count and a pointer at a run of VkPushConstantRange. Neither run can be declared as a field, because uFFI in this image has no array field, so each is written by its caller and only pointed at from here: VkPipelineLayout class >> setLayoutsOutsideObjectMemory: lays out the handles by the stride VkPipelineLayout names, and pushConstantRangeOfBytes:stages: builds the one range this project declares.
+The request vkCreatePipelineLayout reads: the descriptor set layouts a pipeline binds, as a count and a pointer at a run of handles, and the push constant ranges it declares, as a count and a pointer at a run of VkPushConstantRange. Each run is written by its caller and only pointed at from here: VkPipelineLayout class >> setLayoutsOutsideObjectMemory: lays out the handles by the stride VkPipelineLayout names, and pushConstantRangeOfBytes:stages: builds the one range this project declares.
 
 VkPipelineLayout class >> createInfoForSetLayouts:count:pushConstantRange: is its one writer, and pipelineLayoutRows is what the Pipeline layout tab reads. A layout with no push constant range leaves both of its push constant fields as the zeroed block left them.
+
+Layout: The descriptor set layouts and the push constant ranges are each a count and a pointer at a run. Both runs are written by their caller and only pointed at from here.
 "
 Class {
 	#name : 'VkPipelineLayoutCreateInfo',
@@ -20,13 +22,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineLayoutCreateInfo class >> fieldsDesc [
-	"The request vkCreatePipelineLayout reads. The descriptor set layouts and the push constant
-	 ranges are each a count and a pointer at a run, so neither can be declared as an array
-	 field: uFFI in this image has no array field, and both runs are written by their caller
-	 and only pointed at from here."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -34,15 +31,13 @@ VkPipelineLayoutCreateInfo class >> fieldsDesc [
 		uint32 setLayoutCount;
 		void* pSetLayouts;
 		uint32 pushConstantRangeCount;
-		void* pPushConstantRanges
-	)
+		VkPushConstantRange* pPushConstantRanges )
 ]
 
 { #category : 'constants' }
 VkPipelineLayoutCreateInfo class >> setLayoutByteCount [
-	"A descriptor set layout entry is one handle wide. The run this request points at has no
-	 field specification to read a width from, because uFFI in this image cannot declare an
-	 array field, so the stride is named by the structure that declares the pointer."
+	"One handle wide. A run of handles is behind a plain pointer and has no field specification
+	 to read a width from, so the structure that declares the pointer names the stride."
 
 	^ ExternalAddress wordSize
 ]
@@ -115,7 +110,7 @@ VkPipelineLayoutCreateInfo >> pNext: anObject [
 { #category : 'accessing - structure variables' }
 VkPipelineLayoutCreateInfo >> pPushConstantRanges [
 	"This method was automatically generated"
-	^ExternalData fromHandle: (handle pointerAt: OFFSET_PPUSHCONSTANTRANGES) type: ExternalType void asPointerType
+	^VkPushConstantRange fromHandle: (handle pointerAt: OFFSET_PPUSHCONSTANTRANGES)
 ]
 
 { #category : 'accessing - structure variables' }

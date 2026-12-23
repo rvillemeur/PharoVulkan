@@ -1,5 +1,7 @@
 "
-The VkRenderPassBeginInfo that vkCmdBeginRenderPass takes: which render pass runs over which framebuffer, the area of the attachments it covers, and the clear values its load operations use. The render area is a VkRect2D carried by value. The clear values are a union of arrays, which uFFI in this image cannot declare, so they are a block written by a named stride and pointed at from here. VkCommandBuffer class >> renderPassBeginInfoFor:framebuffer:extent:clearValues: is the only writer, and passRows is what the Pass tab reads.
+The VkRenderPassBeginInfo that vkCmdBeginRenderPass takes: which render pass runs over which framebuffer, the area of the attachments it covers, and the clear values its load operations use. The render area is a VkRect2D carried by value. Each clear value is a union of arrays, so they are a block written by a named stride and pointed at from here. VkCommandBuffer class >> renderPassBeginInfoFor:framebuffer:extent:clearValues: is the only writer, and passRows is what the Pass tab reads.
+
+Layout: The render area is carried by value; the clear values are pointed at, and each of them is a union of arrays.
 "
 Class {
 	#name : 'VkRenderPassBeginInfo',
@@ -36,14 +38,16 @@ VkRenderPassBeginInfo class >> clearComponentCount [
 	^ 4
 ]
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkRenderPassBeginInfo class >> fieldsDesc [
-	"The render area is carried by value; the clear values are pointed at, because a clear value
-	 is a union of arrays and uFFI in this image cannot declare an array field."
-
-	^ #( int32 sType; void* pNext; VkRenderPass_H* renderPass;
-	     VkFramebuffer_H* framebuffer; VkRect2D renderArea;
-	     uint32 clearValueCount; void* pClearValues )
+	^ #(
+		int32 sType;
+		void* pNext;
+		VkRenderPass_H* renderPass;
+		VkFramebuffer_H* framebuffer;
+		VkRect2D renderArea;
+		uint32 clearValueCount;
+		void* pClearValues )
 ]
 
 { #category : 'accessing' }

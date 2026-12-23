@@ -1,5 +1,7 @@
 "
 The request vkCreateImageView reads: which image the view looks at, the type and format it reads the image as, the per-channel swizzle and the subresource range it covers. The swizzle is a VkComponentMapping and the range a VkImageSubresourceRange, both carried by value. VkImage class >> viewRequestFor:format: is its one writer — the swapchain's views and the offscreen image's view are created by the same request from the same builder. viewRows is what the View tab reads.
+
+Layout: The image is a handle, so it is declared as one and answers isNull. The swizzle and the subresource range are carried by value, which is why their getters answer a view onto this structure's own store.
 "
 Class {
 	#name : 'VkImageViewCreateInfo',
@@ -19,15 +21,17 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkImageViewCreateInfo class >> fieldsDesc [
-	"The image is a handle, so it is declared as one and answers isNull. The swizzle and the
-	 subresource range are carried by value, which is why their getters answer a view onto this
-	 structure's own store."
-
-	^ #( int32 sType; void* pNext; uint32 flags; VkImage_H* image;
-	     int32 viewType; int32 format; VkComponentMapping components;
-	     VkImageSubresourceRange subresourceRange )
+	^ #(
+		int32 sType;
+		void* pNext;
+		uint32 flags;
+		VkImage_H* image;
+		int32 viewType;
+		int32 format;
+		VkComponentMapping components;
+		VkImageSubresourceRange subresourceRange )
 ]
 
 { #category : 'accessing - structure variables' }

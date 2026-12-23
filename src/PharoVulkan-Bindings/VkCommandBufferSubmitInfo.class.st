@@ -15,10 +15,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkCommandBufferSubmitInfo class >> fieldsDesc [
-	^ #( int32 sType; void* pNext; VkCommandBuffer_H* commandBuffer;
-	     uint32 deviceMask )
+	^ #(
+		int32 sType;
+		void* pNext;
+		VkCommandBuffer_H* commandBuffer;
+		uint32 deviceMask )
 ]
 
 { #category : 'accessing - structure variables' }

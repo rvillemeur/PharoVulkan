@@ -2,6 +2,8 @@
 VkPipelineDepthStencilStateCreateInfo: whether a pipeline tests and writes depth, which comparison it makes, and the stencil state it ignores. Declared field by field, so uFFI computes the offsets; the two embedded VkStencilOpState are twenty-eight bytes each, which puts the two depth bounds at ninety-six and one hundred and makes the structure one hundred and four bytes.
 
 VkGraphicsPipeline is the one writer. initializeConstantFields stamps sType, the only field fixed by the type. A pipeline with no depth attachment is given no state at all rather than a disabled one, which is what the colour-only passes of this project do.
+
+Layout: The registry's order. The four VkBool32 enable fields and the comparison are four bytes each, the two VkStencilOpState are twenty-eight bytes each and embedded rather than pointed at, and the two bounds are floats, so uFFI lays the structure out to one hundred and four bytes.
 "
 Class {
 	#name : 'VkPipelineDepthStencilStateCreateInfo',
@@ -25,13 +27,8 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkPipelineDepthStencilStateCreateInfo class >> fieldsDesc [
-	"The registry's order. The four VkBool32 enable fields and the comparison are four bytes
-	 each, the two VkStencilOpState are twenty-eight bytes each and embedded rather than
-	 pointed at, and the two bounds are floats, so uFFI lays the structure out to one hundred
-	 and four bytes."
-
 	^ #(
 		int32 sType;
 		void* pNext;
@@ -44,8 +41,7 @@ VkPipelineDepthStencilStateCreateInfo class >> fieldsDesc [
 		VkStencilOpState front;
 		VkStencilOpState back;
 		float minDepthBounds;
-		float maxDepthBounds
-	)
+		float maxDepthBounds )
 ]
 
 { #category : 'accessing - structure variables' }

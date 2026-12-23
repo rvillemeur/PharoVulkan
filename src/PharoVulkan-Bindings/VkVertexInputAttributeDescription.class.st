@@ -2,6 +2,8 @@
 One value a vertex shader reads, as the vertex input state of a pipeline describes it: the location it arrives at, the binding whose buffer holds it, its VkFormat and its byte offset within one vertex. Declared field by field, so uFFI computes all four offsets; sixteen bytes with no hole. format is declared signed, as it is wherever this project declares a VkFormat.
 
 It carries no chain header, because it is an element of the run the state points at rather than a structure the driver is handed on its own, so it stamps no constant field either. VkGraphicsPipeline class >> vertexAttributeDescriptions builds the two this project draws with — a two-float position at the start of a vertex and a three-float colour after it — in object memory, and VkGraphicsPipeline class >> runOf: copies them into the contiguous external run the driver reads. Key methods: attributeRows, class-side examplePositionAttributeOfTheVertexThisProjectDraws.
+
+Layout: Where one value a vertex shader reads sits inside a vertex: the location it arrives at, the binding whose buffer holds it, its format and its byte offset within the vertex. format is the same VkFormat enumeration an image is created with, so it is declared signed as there.
 "
 Class {
 	#name : 'VkVertexInputAttributeDescription',
@@ -17,13 +19,13 @@ Class {
 	#tag : 'Bindings'
 }
 
-{ #category : 'field definition' }
+{ #category : 'generated' }
 VkVertexInputAttributeDescription class >> fieldsDesc [
-	"Where one value a vertex shader reads sits inside a vertex: the location it arrives at, the
-	 binding whose buffer holds it, its format and its byte offset within the vertex. format is
-	 the same VkFormat enumeration an image is created with, so it is declared signed as there."
-
-	^ #( uint32 location; uint32 binding; int32 format; uint32 offset )
+	^ #(
+		uint32 location;
+		uint32 binding;
+		int32 format;
+		uint32 offset )
 ]
 
 { #category : 'reporting' }
