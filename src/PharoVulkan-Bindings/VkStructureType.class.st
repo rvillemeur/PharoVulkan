@@ -7,9 +7,9 @@ Key methods: applicationInfo, instanceCreateInfo (class-side).
 Class {
 	#name : 'VkStructureType',
 	#superclass : 'VkValueConstants',
-	#category : 'PharoVulkan-Bindings-Bindings',
+	#category : 'PharoVulkan-Bindings-Constants',
 	#package : 'PharoVulkan-Bindings',
-	#tag : 'Bindings'
+	#tag : 'Constants'
 }
 
 { #category : 'structure-types' }

@@ -25,16 +25,16 @@ VkRegistryTest class >> classesOutsideTheRegistry [
 
 { #category : 'rule' }
 VkRegistryTest class >> constantClassesOutsideTheConstantsTag [
-	"Classes that hold registry constants without being in the Constants tag, because each also
-	 holds behaviour: decoding a result, naming a structure type."
+	"VkResult holds the result codes without being in the Constants tag, because its instances
+	 wrap a code the driver answered: they decode it, signal it and serve as an FFI type."
 
-	^ { VkStructureType. VkResult }
+	^ { VkResult }
 ]
 
 { #category : 'rule' }
 VkRegistryTest class >> constantProtocols [
-	"The class-side protocols that hold a constant of a registry enum. Structure types and result
-	 codes sit in protocols of their own because their classes hold more than constants."
+	"The class-side protocols that hold a constant of a registry enum. VkStructureType and
+	 VkResult each file theirs under a protocol of their own."
 
 	^ #( #constants #'structure-types' #'result-codes' )
 ]
