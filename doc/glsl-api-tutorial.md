@@ -321,7 +321,8 @@ fragSpirv := PVKernelCompiler compileMethod: (MyShaders >> #myFragment).
 
 ### 5. Feed into the graphics pipeline
 
-Subclass `PVHelloTriangleScene` and override the two builder methods:
+Subclass `PVHelloTriangleScene`, which the `examples` group loads, and override the two builder
+methods:
 
 ```smalltalk
 PVHelloTriangleScene subclass: #MyTriangleScene

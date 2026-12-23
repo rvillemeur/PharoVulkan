@@ -24,7 +24,7 @@ and they are in the `documentation` group alone.
 ┌─────────────────────────────────────────────────────────────────────┐
 │  PharoVulkan-Examples        PharoVulkan-<Name>-Tests (6)           │
 │  one <Subject>Examples       one test package per code package,     │
-│  class per subject           plus PharoVulkan-Tests for the         │
+│  class per subject, scenes   plus PharoVulkan-Tests for the         │
 │  PharoVulkan-Inspector       architecture, document and example     │
 │  PVFactRow, one fact row     gates                                  │
 ├──────────────────────────────┬──────────────────────────────────────┤
@@ -32,11 +32,10 @@ and they are in the `documentation` group alone.
 │  VkSurface  VkSwapchain      │  VkComputePipeline  VkDescriptorPool │
 │  VkRenderPass VkFramebuffer  │  VkDescriptorSet  VkDescriptorSet-   │
 │  VkGraphicsPipeline          │  Layout  PVComputeKernel             │
-│  PVVertexScene and its       │  PVCooperativeMatrix                 │
-│  scenes: PVHelloTriangle-    │                                      │
-│  Scene, the coloured,        │                                      │
-│  textured and lit F scenes   │                                      │
-│  PVLetterF  PVMat4  VkSampler│                                      │
+│  PVVertexScene, PVDrawing    │  PVCooperativeMatrix                 │
+│  PVWindowScene, PVOffscreen- │                                      │
+│  Scene, PVOffscreenTarget    │                                      │
+│  PVMat4  PVCamera  VkSampler │                                      │
 │  SDL2 tag: SDL2Vulkan,       │                                      │
 │  PVVulkanDriver,             │                                      │
 │  OSSDL2VulkanBackendWindow   │                                      │
@@ -229,36 +228,17 @@ the same SPIR-V words whether or not a recording is running.
 | `VkGraphicsPipeline` | Full graphics pipeline state object |
 | `VkFenceWrapper`, `VkSemaphoreWrapper` | CPU/GPU sync primitives |
 | `PVVertexScene` | What every scene of this project shares: the pipeline, the vertex buffer and the lifecycle `destroy` walks |
-| `PVHelloTriangleScene` | End-to-end triangle demo, in a window |
 | `PVOffscreenTarget` | Colour image, optional depth image, render pass and framebuffer of a render with no window, with the readback the tests assert on |
 | `PVPixelRule` | One rule a render must satisfy at one sampled point: the point, the sentence a reader is shown, and the predicate the suite and the comparison view both ask |
-| `PVLetterF` / `PVLetterFFace` | The solid letter F of the orthographic lesson: three rectangles extruded into thirty-two triangles, a colour per face |
 | `PVMat4` | Four-by-four matrix, the projection, translation and rotation the scenes push as a push constant |
-| `PVLetterFShaders` | The vertex and fragment halves the F is drawn with, compiled from Pharo to SPIR-V |
-| `PVOffscreenColouredFScene` | The F drawn once into an image of its own, where the depth test is proved against a control that disables it |
-| `PVWindowColouredFScene` | The F turning one full revolution in a window |
 | `VkImage` | A device image with its memory and view, its mip levels, the layout transitions and the blit that fills a mip chain |
 | `VkSampler` | Linear filtering across every level of a texture, clamped at the edges |
-| `PVCheckerTexture` | The checkerboard the textured F samples, built in Pharo: 256 texels square, 8 squares a side, a mip level per halving |
-| `PVDrawing` / `PVLetterFDrawing` / `PVTexturedFDrawing` / `PVLitFDrawing` | What a scene draws: the shaders, the vertices and the descriptors; `PVLetterFDrawing` holds the turning letter every F drawing shares, the textured drawing brings the checkerboard, and the lit one pushes the turn alone after the matrix of the letter |
-| `PVTextureDescriptors` / `PVNoDescriptors` | The uploaded texture, its sampler and the one descriptor set it is bound through; the null object of a drawing that samples nothing |
-| `PVTexturedFShaders` | The vertex and fragment halves of the textured F, the fragment one sampling a combined image sampler |
-| `PVProjectedLetterF` / `PVFaceHit` | The F run backwards through the inverse of its matrix: which face, at which texture coordinate, a pixel of a render sees |
-| `PVOffscreenTexturedFScene` / `PVOffscreenSteepTexturedFScene` | The textured F drawn once, every pixel rule predicted through the inverse projection; and turned nearly edge on, where the mip chain averages the checkerboard |
-| `PVWindowTexturedFScene` | The textured F turning in a window until the OS close button |
-| `PVLitFShaders` | The vertex and fragment halves of the lit F: a position, a normal and a colour a vertex, two pushed matrices, and one directional light over an ambient floor |
-| `PVOffscreenLitFScene` | The lit F drawn at any turn, every pixel rule predicted from the normal of the face the pixel sees |
-| `PVWindowLitFScene` | The lit F turning in a window under a light that stands still |
-| `PVCamera` / `PVCameraOrbit` | The eye, the target and the lens of a perspective, with the one matrix they make; and the place on a cylinder round the letters where a drag and the wheel have put the eye |
-| `PVLetterPlacement` | Where one letter of the circle stands and how far it has turned, as a matrix for the prediction and as five floats for the instance buffer |
-| `PVPlacedLitFShaders` | The vertex half that places a letter from the attributes of its instance and reads the camera's matrix from a uniform block; the fragment half is the lit F's |
-| `PVCameraDescriptors` / `PVPlacedLetterDescriptors` | The uniform buffer of the camera with its descriptor set; and the second vertex buffer beside it, five floats a letter, rewritten before each frame |
-| `PVLetterCircleDrawing` / `PVTurningLetterCircleDrawing` | Five lit letters on a circle in one instanced draw, standing still or each turning at its own whole speed |
-| `PVProjectedLetters` | Every letter of the circle run backwards at once: which letter and which face a pixel sees, and the pixels where one letter hides another or nothing stands |
-| `PVLetterProbe` | One pixel the gate of the circle looks at, with the letter and the face that show there |
-| `PVOffscreenLetterCircleScene` / `PVOffscreenTurningLetterCircleScene` | The circle drawn into an image of its own, each pixel rule predicted through the camera |
-| `PVWindowLetterCircleScene` / `PVWindowTurningLetterCircleScene` / `PVWindowSteeredLetterCircleScene` | The circle in a window: the camera going round, the letters turning as well, or the mouse moving the camera |
-| `PVCameraMouseWatcher` | The event handler of the steered window: the close button, the drag of the left button and the wheel |
+| `PVDrawing` | What a scene draws: the shaders, the vertices and the descriptors |
+| `PVNoDescriptors` | The null object of a drawing that reads no descriptor |
+| `PVCamera` | The eye, the target and the lens of a perspective, with the one matrix they make |
+| `PVCameraDescriptors` | The uniform buffer of the camera with its descriptor set |
+| `PVWindowScene` / `PVOffscreenScene` | The two ways a scene shows its drawing: presented to a window, or rendered into an image |
+| `PVGlslTriangleShaders` | The shader pair the pipeline lays its vertices out from when its caller names none |
 
 ### PharoVulkan-SPIRV
 
@@ -310,6 +290,39 @@ are the same lifecycle for the letter F. They all draw in a process of their own
 is pressed and answer the live scene at once; `PVWindowCloseWatcher` is the window's event handler
 that turns the close into a request the frame loop reads between frames, so the window is never
 destroyed under a live surface.
+
+The demonstrations these examples show live here too, so a load of the library does not bring them.
+The kernels: `PVOpcodeProbeKernel`, which sends every opcode once, `PVTiledMatmulKernel`,
+`PVSubgroupDotProduct`, `PVTiledMatmulComparison`, `PVPrecisionComparison` and
+`PVCooperativeMatrixComparison`. The scenes:
+
+| Class | Role |
+|---|---|
+| `PVHelloTriangleScene` | End-to-end triangle demo, in a window |
+| `PVLetterF` / `PVLetterFFace` | The solid letter F of the orthographic lesson: three rectangles extruded into thirty-two triangles, a colour per face |
+| `PVLetterFShaders` | The vertex and fragment halves the F is drawn with, compiled from Pharo to SPIR-V |
+| `PVOffscreenColouredFScene` | The F drawn once into an image of its own, where the depth test is proved against a control that disables it |
+| `PVWindowColouredFScene` | The F turning one full revolution in a window |
+| `PVCheckerTexture` | The checkerboard the textured F samples, built in Pharo: 256 texels square, 8 squares a side, a mip level per halving |
+| `PVLetterFDrawing` / `PVTexturedFDrawing` / `PVLitFDrawing` | The drawings of the letter F: `PVLetterFDrawing` holds the turning letter every F drawing shares, the textured drawing brings the checkerboard, and the lit one pushes the turn alone after the matrix of the letter |
+| `PVTextureDescriptors` | The uploaded texture, its sampler and the one descriptor set it is bound through |
+| `PVTexturedFShaders` | The vertex and fragment halves of the textured F, the fragment one sampling a combined image sampler |
+| `PVProjectedLetterF` / `PVFaceHit` | The F run backwards through the inverse of its matrix: which face, at which texture coordinate, a pixel of a render sees |
+| `PVOffscreenTexturedFScene` / `PVOffscreenSteepTexturedFScene` | The textured F drawn once, every pixel rule predicted through the inverse projection; and turned nearly edge on, where the mip chain averages the checkerboard |
+| `PVWindowTexturedFScene` | The textured F turning in a window until the OS close button |
+| `PVLitFShaders` | The vertex and fragment halves of the lit F: a position, a normal and a colour a vertex, two pushed matrices, and one directional light over an ambient floor |
+| `PVOffscreenLitFScene` | The lit F drawn at any turn, every pixel rule predicted from the normal of the face the pixel sees |
+| `PVWindowLitFScene` | The lit F turning in a window under a light that stands still |
+| `PVCameraOrbit` | The place on a cylinder round the letters where a drag and the wheel have put the eye |
+| `PVLetterPlacement` | Where one letter of the circle stands and how far it has turned, as a matrix for the prediction and as five floats for the instance buffer |
+| `PVPlacedLitFShaders` | The vertex half that places a letter from the attributes of its instance and reads the camera's matrix from a uniform block; the fragment half is the lit F's |
+| `PVPlacedLetterDescriptors` | `PVCameraDescriptors` with a second vertex buffer beside it, five floats a letter, rewritten before each frame |
+| `PVLetterCircleDrawing` / `PVTurningLetterCircleDrawing` | Five lit letters on a circle in one instanced draw, standing still or each turning at its own whole speed |
+| `PVProjectedLetters` | Every letter of the circle run backwards at once: which letter and which face a pixel sees, and the pixels where one letter hides another or nothing stands |
+| `PVLetterProbe` | One pixel the gate of the circle looks at, with the letter and the face that show there |
+| `PVOffscreenLetterCircleScene` / `PVOffscreenTurningLetterCircleScene` | The circle drawn into an image of its own, each pixel rule predicted through the camera |
+| `PVWindowLetterCircleScene` / `PVWindowTurningLetterCircleScene` / `PVWindowSteeredLetterCircleScene` | The circle in a window: the camera going round, the letters turning as well, or the mouse moving the camera |
+| `PVCameraMouseWatcher` | The event handler of the steered window: the close button, the drag of the left button and the wheel |
 
 ---
 

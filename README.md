@@ -44,7 +44,8 @@ Metacello new
 To load from a clone on disk, give `'tonel:///path/to/PharoVulkan/src'` as the repository.
 
 `load` with no argument loads the `default` group: bindings, core, compute and graphics — enough
-to open a device, dispatch a kernel and draw. Named groups load less, or more:
+to open a device, dispatch a kernel and draw. The demonstrations, the triangle and letter F scenes
+and the kernel comparisons among them, are in the `examples` group. Named groups load less, or more:
 
 | Group | Loads | Needs a driver |
 |---|---|---|
@@ -55,7 +56,7 @@ to open a device, dispatch a kernel and draw. Named groups load less, or more:
 | `compute` | the compute path | yes |
 | `graphics` | the graphics path, including SDL2 | yes, and a display server |
 | `default` | bindings, core, compute, graphics | yes |
-| `examples` | the `<Subject>Examples` classes | depends on the example |
+| `examples` | the `<Subject>Examples` classes and the demonstrations: scenes, drawings, kernel comparisons | depends on the example |
 | `generator` | the readers of `vk.xml` and the grammar, and the generators that write the bindings and the builder from them | no |
 | `documentation` | the architecture declared to ArchDoc, and its tests | only for two of its tests, which want cooperative matrices |
 | `tests` | everything but the `documentation` group, with seven test packages | yes for most of the suite |
@@ -70,29 +71,29 @@ reaches the bindings, which is a rule `PVArchitectureTest` enforces rather than 
 Inside each package, class tags group the classes for
 the browser and carry no meaning beyond that.
 
-| Package | Classes | What it contains |
-|---|---|---|
-| `PharoVulkan-Bindings` | 162 | uFFI Vulkan commands, structures, handle wrappers, every named constant class, `VkResult` and `VkError` |
-| `PharoVulkan-SPIRV` | 45 | SPIR-V builder: `SpvModule`, `SpvBuilder`, `SpvFunction`, `SpvBlock`, the type hierarchy, constant pool, serialiser, validator |
-| `PharoVulkan-Compiler` | 25 | Pharo bytecode → SPIR-V: decode, register IR, type inference, blocks, recogniser, emit, the DSL selector table, and the `spirv-val` wrapper |
-| `PharoVulkan-Core` | 18 | `VkContext`, `VkDevice`, `VkPhysicalDevice`, `VkQueue`, `VkBuffer`, command pool and buffer, `VkShaderModule`, `VkPipelineLayout`, the device capability survey |
-| `PharoVulkan-Compute` | 19 | Descriptor set layout, descriptor pool and set, compute pipeline, `PVComputeKernel`, the cooperative matrix path, the benchmarks |
-| `PharoVulkan-Graphics` | 65 | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, the sync wrappers, the scenes, and the SDL2 integration |
-| `PharoVulkan-Generator` | 15 | Reads `vk.xml` and `spirv.core.grammar.json`, and writes the bindings and the SPIR-V builder from them |
-| `PharoVulkan-Examples` | 28 | One `<Subject>Examples` class per subject, holding every `<sampleInstance>` example |
-| `PharoVulkan-Documentation` | 4 | The architecture of the project declared to ArchDoc, in the `documentation` group alone |
-| `PharoVulkan-Inspector` | 1 | `PVFactRow`, the one line of the two-column fact table every inspector view of this project shows |
-
-| Test package | Test classes (tests) |
+| Package | What it contains |
 |---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (341), `VkBindingGeneratorTest` (23), `VkRegistryTest` (11) |
-| `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) |
-| `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (135), `PVSpirvValidatorTest` (33) |
-| `PharoVulkan-Core-Tests` | `VkCoreTest` (75) |
-| `PharoVulkan-Compute-Tests` | `PVComputeTest` (66) |
-| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest` (215), `VkImageTest` (28) |
-| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
-| `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
+| `PharoVulkan-Bindings` | uFFI Vulkan commands, structures, handle wrappers, every named constant class, `VkResult` and `VkError` |
+| `PharoVulkan-SPIRV` | SPIR-V builder: `SpvModule`, `SpvBuilder`, `SpvFunction`, `SpvBlock`, the type hierarchy, constant pool, serialiser, validator |
+| `PharoVulkan-Compiler` | Pharo bytecode → SPIR-V: decode, register IR, type inference, blocks, recogniser, emit, the DSL selector table, and the `spirv-val` wrapper |
+| `PharoVulkan-Core` | `VkContext`, `VkDevice`, `VkPhysicalDevice`, `VkQueue`, `VkBuffer`, command pool and buffer, `VkShaderModule`, `VkPipelineLayout`, the device capability survey |
+| `PharoVulkan-Compute` | Descriptor set layout, descriptor pool and set, compute pipeline, `PVComputeKernel`, the cooperative matrix path, the benchmark |
+| `PharoVulkan-Graphics` | `VkSurface`, `VkSwapchain`, `VkRenderPass`, `VkFramebuffer`, `VkGraphicsPipeline`, offscreen targets, what a scene inherits, and the SDL2 integration |
+| `PharoVulkan-Generator` | Reads `vk.xml` and `spirv.core.grammar.json`, and writes the bindings and the SPIR-V builder from them |
+| `PharoVulkan-Examples` | One `<Subject>Examples` class per subject, holding every `<sampleInstance>` example, and the demonstrations they show: the triangle and letter F scenes, the kernel comparisons, the opcode probe |
+| `PharoVulkan-Documentation` | The architecture of the project declared to ArchDoc, in the `documentation` group alone |
+| `PharoVulkan-Inspector` | `PVFactRow`, the one line of the two-column fact table every inspector view of this project shows |
+
+| Test package | Test classes |
+|---|---|
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest`, `VkBindingGeneratorTest`, `VkRegistryTest` |
+| `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` |
+| `PharoVulkan-Compiler-Tests` | `PVCompilerTest`, `PVSpirvValidatorTest` |
+| `PharoVulkan-Core-Tests` | `VkCoreTest` |
+| `PharoVulkan-Compute-Tests` | `PVComputeTest` |
+| `PharoVulkan-Graphics-Tests` | `PVGraphicsTest`, `VkImageTest` |
+| `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest`, `PVSpirvArchitectureTest`, `PVCompileRecordingTest` |
+| `PharoVulkan-Tests` | `PVArchitectureTest`, `PVDocumentationTest`, `PVExamplesTest`, `PVFactRowTest` |
 
 Each test package also carries a `Fixtures` tag for the stubs its tests build, so
 the `Tests` tag holds test classes and nothing else.
@@ -273,6 +274,8 @@ the performance table.
 
 ### Benchmarks
 
+`PVBenchmark` is in the `compute` group; the comparisons built on it are in `examples`.
+
 `PVBenchmark on: ctx order: n repeats: k kernel: aCompiledMethod` times that
 kernel and derives 2·N³/t GFLOP/s. The element width and the workgroup width are
 read out of the kernel's own `<param:>` and `<localSize:>` pragmas, so the
@@ -339,7 +342,8 @@ unit.
 
 ## Running the graphics example
 
-Renders a RGB triangle in an SDL2 window for 300 frames then exits.
+Renders a RGB triangle in an SDL2 window for 300 frames then exits. The scene is in the `examples`
+group.
 
 ```smalltalk
 "In a Pharo Playground — install driver first:"

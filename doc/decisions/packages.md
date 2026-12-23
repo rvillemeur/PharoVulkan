@@ -15,6 +15,10 @@ Sources, now deleted; read them with `git show` at `79dfd52`: `PACKAGE-PLAN.md`,
 - **Compute-Tests may require Compiler-Tests**, for `PVCfgShapeFixture`.
 - **A fixture and a method the user is told to write stay with their subject**; other examples are in
   `PharoVulkan-Examples`.
+- **A demonstration is not library code**: the triangle and letter F scenes, the kernel comparisons
+  and the opcode probe are in `PharoVulkan-Examples`. What a scene inherits stays in Graphics.
+- **`PVGlslTriangleShaders` stays in Graphics**: it is the pair `VkGraphicsPipeline` lays vertices out
+  from when its caller names none, and tests read that layout by name.
 
 ## Traps when moving code
 

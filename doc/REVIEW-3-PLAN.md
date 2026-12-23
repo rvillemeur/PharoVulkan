@@ -4,7 +4,7 @@ Written 2026-12-23, against `bce2a17`. The review read PharoVulkan and VectorGra
 document holds the PharoVulkan findings, the rules both projects share, and the order of work for
 both. The VectorGraphics findings are in `VectorGraphics/doc/REVIEW-2-PLAN.md`.
 
-Points are executed one at a time, each on the user's word. Points 1 to 6 are done.
+Points are executed one at a time, each on the user's word. All eight are done.
 
 ## Verdict
 
@@ -105,8 +105,8 @@ For PharoVulkan:
 | 4 | Change the rules, archive finished plans | high | low | done |
 | 5 | Delete dead code, narrow the broad handler | medium | low | done |
 | 6 | Cover `VectorGraphics-Engine` and the SVG commands | medium | low | done |
-| 7 | Extract the glyph record reader, split `VGTiledFillEncoding` | medium | medium | |
-| 8 | Move demonstration classes out of library packages | low | medium | |
+| 7 | Extract the glyph record reader, split `VGTiledFillEncoding` | medium | medium | done |
+| 8 | Move demonstration classes out of library packages | low | medium | done |
 
 Point 2 before anything else that loads `VectorGraphics-Vulkan`: see its section in the other plan.
 
@@ -178,3 +178,19 @@ specification.
 - `PVCompilerArchitectureTest >> testEveryDeclaredOppositeOfTheCompilerPackageIsReciprocal` compares
   a list whose order changes from one image to another. It failed in one load and passed in the next.
 - Two tests of `PVSpirvArchitectureTest` need a device that reports cooperative matrices.
+
+## Point 8 — demonstrations out of the library packages
+
+**Status.** Done.
+
+- From `PharoVulkan-Compute` to `PharoVulkan-Examples`: the opcode probe, the tiled matmul kernel, the
+  subgroup reduction and the three comparisons. `PVBenchmark`, its result and `PVDeviceRun` stay: they
+  time a kernel the caller names. `PVKernelExamples` stays: library classes compile methods out of it.
+- From `PharoVulkan-Graphics`: every scene, drawing, shader pair, texture and piece of geometry of the
+  triangle and of the letter F. What a scene inherits stays.
+- `PVGlslTriangleShaders` stays, because `VkGraphicsPipeline` lays its vertices out from it when the
+  caller names no pair, and an existing test pins that default.
+- `PharoVulkan-Graphics` no longer names `PharoVulkan-SPIRV`.
+
+**Found on the way, not fixed.** The Pipeline tab of `VkGraphicsPipeline` shows the vertex stride and
+attribute count of the triangle for every pipeline, whichever shader pair it was built from.

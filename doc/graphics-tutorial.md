@@ -10,7 +10,8 @@ all code here mirrors exactly what that class does.
 
 ## Prerequisites
 
-- PharoVulkan loaded in a Pharo 13 image
+- PharoVulkan loaded in a Pharo 13 image, with the `examples` group, which holds
+  `PVHelloTriangleScene` and the letter F
 - `libvulkan.so.1` and `libSDL2.so` present on the system
 - A GPU with Vulkan 1.3 support (or VK_KHR_synchronization2)
 - `PVVulkanDriver` installed as the OSWindow driver (see step 1)
