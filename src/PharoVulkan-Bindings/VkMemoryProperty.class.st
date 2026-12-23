@@ -1,9 +1,5 @@
 "
-Named constants for VkMemoryPropertyFlagBits combinations used when allocating device
-memory. Key methods: deviceLocalBit, hostVisibleBit, hostCoherentBit, hostCachedBit (the
-single bits), hostVisibleAndCoherent (hostVisibleBit | hostCoherentBit = 6, what every
-mapped buffer in this project asks for), namedBits (the table VkFlagConstants decodes a
-driver's flags word with).
+What a memory type of a device offers, VkMemoryPropertyFlagBits. hostVisibleAndCoherent, which every mapped buffer in this project asks for, is a mask of two bits this project makes and is no enum entry.
 "
 Class {
 	#name : 'VkMemoryProperty',
@@ -13,21 +9,38 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkMemoryProperty class >> deviceCoherentBitAMD [
+	"VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD"
+
+	^ 64
+]
+
+{ #category : 'generated' }
 VkMemoryProperty class >> deviceLocalBit [
 	"VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT"
+
 	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkMemoryProperty class >> deviceUncachedBitAMD [
+	"VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD"
+
+	^ 128
+]
+
+{ #category : 'generated' }
 VkMemoryProperty class >> hostCachedBit [
 	"VK_MEMORY_PROPERTY_HOST_CACHED_BIT"
+
 	^ 8
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkMemoryProperty class >> hostCoherentBit [
 	"VK_MEMORY_PROPERTY_HOST_COHERENT_BIT"
+
 	^ 4
 ]
 
@@ -42,17 +55,30 @@ VkMemoryProperty class >> hostVisibleAndCoherent [
 	^ self hostVisibleBit bitOr: self hostCoherentBit
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkMemoryProperty class >> hostVisibleBit [
 	"VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT"
+
 	^ 2
 ]
 
-{ #category : 'decoding' }
-VkMemoryProperty class >> namedBits [
-	^ {
-		self deviceLocalBit -> 'DeviceLocal'.
-		self hostVisibleBit -> 'HostVisible'.
-		self hostCoherentBit -> 'HostCoherent'.
-		self hostCachedBit -> 'HostCached' }
+{ #category : 'generated' }
+VkMemoryProperty class >> lazilyAllocatedBit [
+	"VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT"
+
+	^ 16
+]
+
+{ #category : 'generated' }
+VkMemoryProperty class >> protectedBit [
+	"VK_MEMORY_PROPERTY_PROTECTED_BIT"
+
+	^ 32
+]
+
+{ #category : 'generated' }
+VkMemoryProperty class >> rdmaCapableBitNV [
+	"VK_MEMORY_PROPERTY_RDMA_CAPABLE_BIT_NV"
+
+	^ 256
 ]

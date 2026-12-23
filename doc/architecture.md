@@ -462,7 +462,7 @@ Every numeric Vulkan constant is a named class-side method:
 | `VkMemoryPropertyFlagBits` | `VkMemoryProperty` |
 | `VkImageUsageFlagBits` | `VkImageUsage` |
 | `VkPipelineStageFlags2` | `VkPipelineStage2` |
-| `VkAttachmentLoad/StoreOp` | `VkAttachmentOp` |
+| `VkAttachmentLoadOp`, `VkAttachmentStoreOp` | `VkAttachmentLoadOp`, `VkAttachmentStoreOp` |
 | `VkImageLayout` | `VkImageLayout` |
 | Misc (sampleCount, viewType, ...) | `VkRenderConfig` |
 | API version | `VkApiVersion` |

@@ -180,10 +180,10 @@ renderPass := VkRenderPass createColorPassDevice: ctx device format: swapchain f
 ```
 
 This creates a render pass with a single colour attachment:
-- `loadOp = VkAttachmentOp loadClear` — clear to the clear colour at start
-- `storeOp = VkAttachmentOp storeStore` — write result to memory
-- `stencilLoadOp = VkAttachmentOp loadDontCare`
-- `stencilStoreOp = VkAttachmentOp storeDiscard`
+- `loadOp = VkAttachmentLoadOp clear` — clear to the clear colour at start
+- `storeOp = VkAttachmentStoreOp store` — write result to memory
+- `stencilLoadOp = VkAttachmentLoadOp dontCare`
+- `stencilStoreOp = VkAttachmentStoreOp dontCare`
 - `initialLayout = VkImageLayout undefined`
 - `finalLayout = VkImageLayout presentSrcKHR`
 - One subpass, graphics bind point, one colour attachment reference at

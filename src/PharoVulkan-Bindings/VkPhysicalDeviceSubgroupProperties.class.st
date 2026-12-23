@@ -45,7 +45,7 @@ VkPhysicalDeviceSubgroupProperties >> inspectorFeatures: aBuilder [
 
 	<inspectorPresentationOrder: 10 title: 'Features'>
 	^ PVFactRow
-		  tableOf: (VkSubgroupFeature featureSelectors collect: [ :each |
+		  tableOf: (VkSubgroupFeature constantSelectors collect: [ :each |
 					   PVFactRow
 						   name: each
 						   value:

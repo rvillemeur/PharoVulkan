@@ -41,7 +41,7 @@ VkAttachmentDescription >> attachmentRows [
 	"What this attachment asks of the driver, named through the constant classes rather than
 	 restated here: its format, what happens to its contents on load and on store, and the
 	 layouts it enters and leaves the pass in. The load and store operations are numbered
-	 independently of each other, so each is named by the half it belongs to. usesStencil
+	 independently of each other, so each has a constant class of its own. usesStencil
 	 asks the store whether either stencil half was given anything to do, so a pass that
 	 grows a stencil attachment reports one without this method changing. Read only, so the
 	 tab leaves the store alone."
@@ -50,10 +50,12 @@ VkAttachmentDescription >> attachmentRows [
 		  at: #formatName put: ((VkFormat nameForValue: self format)
 				   ifNil: [ self format printString ]
 				   ifNotNil: [ :each | each asString ]);
-		  at: #loadOpName put: ((VkAttachmentOp nameForLoadOp: self loadOp)
-				   ifNil: [ self loadOp printString ]);
-		  at: #storeOpName put: ((VkAttachmentOp nameForStoreOp: self storeOp)
-				   ifNil: [ self storeOp printString ]);
+		  at: #loadOpName put: ((VkAttachmentLoadOp nameForValue: self loadOp)
+				   ifNil: [ self loadOp printString ]
+				   ifNotNil: [ :each | each asString ]);
+		  at: #storeOpName put: ((VkAttachmentStoreOp nameForValue: self storeOp)
+				   ifNil: [ self storeOp printString ]
+				   ifNotNil: [ :each | each asString ]);
 		  at: #initialLayoutName
 		  put: ((VkImageLayout nameForValue: self initialLayout)
 				   ifNil: [ self initialLayout printString ]
@@ -62,8 +64,8 @@ VkAttachmentDescription >> attachmentRows [
 				   ifNil: [ self finalLayout printString ]
 				   ifNotNil: [ :each | each asString ]);
 		  at: #usesStencil
-		  put: (self stencilLoadOp ~= VkAttachmentOp loadDontCare or: [
-				   self stencilStoreOp ~= VkAttachmentOp storeDiscard ]);
+		  put: (self stencilLoadOp ~= VkAttachmentLoadOp dontCare or: [
+				   self stencilStoreOp ~= VkAttachmentStoreOp dontCare ]);
 		  yourself
 ]
 

@@ -1,5 +1,5 @@
 "
-Named constants for VkPipelineBindPoint, which of a device's pipeline slots a command or a subpass means. Key methods: graphics, which is zero and so is what a zeroed subpass description already asks for, and compute. VkCommandBuffer still passes the two values inline to vkCmdBindPipeline and vkCmdBindDescriptorSets; those methods write no structure, so they are not part of the declared-layout work and are left for a later tidy.
+Which of a device's pipeline slots a command or a subpass means. graphics is zero, so a zeroed subpass description already asks for it. VkCommandBuffer still passes the two values inline to vkCmdBindPipeline and vkCmdBindDescriptorSets.
 "
 Class {
 	#name : 'VkPipelineBindPoint',
@@ -9,24 +9,44 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkPipelineBindPoint class >> compute [
-	"VK_PIPELINE_BIND_POINT_COMPUTE."
+	"VK_PIPELINE_BIND_POINT_COMPUTE"
 
 	^ 1
 ]
 
-{ #category : 'reflecting' }
-VkPipelineBindPoint class >> constantProtocol [
-	"Where this class files its constants, for the inherited reverse lookup."
+{ #category : 'generated' }
+VkPipelineBindPoint class >> dataGraphARM [
+	"VK_PIPELINE_BIND_POINT_DATA_GRAPH_ARM"
 
-	^ 'constants'
+	^ 1000507000
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkPipelineBindPoint class >> executionGraphAMDX [
+	"VK_PIPELINE_BIND_POINT_EXECUTION_GRAPH_AMDX"
+
+	^ 1000134000
+]
+
+{ #category : 'generated' }
 VkPipelineBindPoint class >> graphics [
-	"VK_PIPELINE_BIND_POINT_GRAPHICS. Zero, so a subpass that asks for it writes nothing: a
-	 zeroed description already says graphics."
+	"VK_PIPELINE_BIND_POINT_GRAPHICS"
 
 	^ 0
+]
+
+{ #category : 'generated' }
+VkPipelineBindPoint class >> rayTracingKHR [
+	"VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR"
+
+	^ 1000165000
+]
+
+{ #category : 'generated' }
+VkPipelineBindPoint class >> subpassShadingHUAWEI [
+	"VK_PIPELINE_BIND_POINT_SUBPASS_SHADING_HUAWEI"
+
+	^ 1000369003
 ]

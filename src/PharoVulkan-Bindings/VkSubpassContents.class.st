@@ -1,5 +1,5 @@
 "
-Named constants for VkSubpassContents, which says whether a subpass is recorded inline in the command buffer it begins in or in secondary buffers it executes. This project records inline. Key methods: inline, secondaryCommandBuffers.
+Whether a subpass is recorded in the command buffer that begins the pass, inline, or in secondary buffers the pass executes, secondaryCommandBuffers. This project records inline, since it allocates primary buffers only.
 "
 Class {
 	#name : 'VkSubpassContents',
@@ -9,24 +9,23 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkSubpassContents class >> constantProtocol [
-	"The protocol the value methods live in, which the inherited decoder reflects over."
-
-	^ #constants
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubpassContents class >> inline [
-	"VK_SUBPASS_CONTENTS_INLINE: the subpass is recorded in the buffer that begins the pass."
+	"VK_SUBPASS_CONTENTS_INLINE"
 
 	^ 0
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkSubpassContents class >> inlineAndSecondaryCommandBuffersKHR [
+	"VK_SUBPASS_CONTENTS_INLINE_AND_SECONDARY_COMMAND_BUFFERS_KHR"
+
+	^ 1000451000
+]
+
+{ #category : 'generated' }
 VkSubpassContents class >> secondaryCommandBuffers [
-	"VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS: the subpass is recorded in secondary
-	 buffers the pass executes. This project allocates primary buffers only."
+	"VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS"
 
 	^ 1
 ]

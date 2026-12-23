@@ -1,5 +1,5 @@
 "
-Named constants for VkSurfaceTransformFlagBitsKHR, how a surface's contents are rotated or mirrored before they are presented. All nine bits the specification declares are named, not only the identity this project asks for: the driver reports which transforms a surface supports and which one it is currently in, and a view must be able to name whatever it reported. A VkFlagConstants subclass, so nameForFlags: decodes a mask by reading namedBits.
+How a surface's contents are rotated or mirrored before they are presented, VkSurfaceTransformFlagBitsKHR. The driver reports which transforms a surface supports and which one it is currently in; this project asks for identityBit.
 "
 Class {
 	#name : 'VkSurfaceTransform',
@@ -9,74 +9,65 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> horizontalMirrorBit [
+	"VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_BIT_KHR"
 
 	^ 16
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> horizontalMirrorRotate180Bit [
+	"VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_180_BIT_KHR"
 
 	^ 64
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> horizontalMirrorRotate270Bit [
+	"VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_270_BIT_KHR"
 
 	^ 128
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> horizontalMirrorRotate90Bit [
+	"VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_90_BIT_KHR"
 
 	^ 32
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> identityBit [
+	"VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR"
 
 	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> inheritBit [
+	"VK_SURFACE_TRANSFORM_INHERIT_BIT_KHR"
 
 	^ 256
 ]
 
-{ #category : 'decoding' }
-VkSurfaceTransform class >> namedBits [
-	"Value -> name for every surface transform the specification declares, lowest bit first.
-	 All nine are named rather than only the identity this project asks for: the driver
-	 reports whichever one the display is rotated to, and a view must name what it reported."
-
-	^ {
-		  (self identityBit -> 'Identity').
-		  (self rotate90Bit -> 'Rotate90').
-		  (self rotate180Bit -> 'Rotate180').
-		  (self rotate270Bit -> 'Rotate270').
-		  (self horizontalMirrorBit -> 'HorizontalMirror').
-		  (self horizontalMirrorRotate90Bit -> 'HorizontalMirrorRotate90').
-		  (self horizontalMirrorRotate180Bit -> 'HorizontalMirrorRotate180').
-		  (self horizontalMirrorRotate270Bit -> 'HorizontalMirrorRotate270').
-		  (self inheritBit -> 'Inherit') }
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> rotate180Bit [
+	"VK_SURFACE_TRANSFORM_ROTATE_180_BIT_KHR"
 
 	^ 4
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> rotate270Bit [
+	"VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR"
 
 	^ 8
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSurfaceTransform class >> rotate90Bit [
+	"VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR"
 
 	^ 2
 ]

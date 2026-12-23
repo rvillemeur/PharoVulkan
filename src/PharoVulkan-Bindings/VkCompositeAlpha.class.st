@@ -1,5 +1,5 @@
 "
-Named constants for VkCompositeAlphaFlagBitsKHR, how a surface's alpha channel is combined with whatever is behind the window. All four bits the specification declares are named, because the driver reports which modes a surface accepts; this project asks for opaqueBit. A VkFlagConstants subclass, so nameForFlags: decodes a mask by reading namedBits. VkRenderConfig class >> compositeAlphaOpaqueBit delegates here so the value has one home.
+How a surface's alpha channel is combined with whatever is behind the window, VkCompositeAlphaFlagBitsKHR. The driver reports which modes a surface accepts; this project asks for opaqueBit. VkRenderConfig class >> compositeAlphaOpaqueBit delegates here so the value has one home.
 "
 Class {
 	#name : 'VkCompositeAlpha',
@@ -9,39 +9,30 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCompositeAlpha class >> inheritBit [
+	"VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR"
 
 	^ 8
 ]
 
-{ #category : 'decoding' }
-VkCompositeAlpha class >> namedBits [
-	"Value -> name for every composite alpha mode the specification declares, lowest bit
-	 first. This project asks for the opaque mode; the driver reports which modes the
-	 surface accepts, so all four are named."
-
-	^ {
-		  (self opaqueBit -> 'Opaque').
-		  (self preMultipliedBit -> 'PreMultiplied').
-		  (self postMultipliedBit -> 'PostMultiplied').
-		  (self inheritBit -> 'Inherit') }
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCompositeAlpha class >> opaqueBit [
+	"VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR"
 
 	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCompositeAlpha class >> postMultipliedBit [
+	"VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR"
 
 	^ 4
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCompositeAlpha class >> preMultipliedBit [
+	"VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR"
 
 	^ 2
 ]

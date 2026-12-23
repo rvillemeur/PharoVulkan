@@ -1,5 +1,5 @@
 "
-Named constants for VkSamplerAddressMode, what a sampler reads for a coordinate outside 0..1. Key methods: repeat (VK_SAMPLER_ADDRESS_MODE_REPEAT = 0), which tiles the texture, and clampToEdge (VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE = 2), which reads the edge texel; a face of the letter F maps to exactly 0..1, so clamping keeps a linear filter at the border from blending in the opposite edge. A VkValueConstants subclass, so the inherited nameForValue: names the mode for the Sampler tab.
+What a sampler reads for a coordinate outside 0..1. repeat tiles the texture. clampToEdge reads the edge texel; a face of the letter F maps to exactly 0..1, so clamping keeps a linear filter at the border from blending in the opposite edge.
 "
 Class {
 	#name : 'VkSamplerAddressMode',
@@ -9,22 +9,37 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkSamplerAddressMode class >> clampToBorder [
+	"VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER"
+
+	^ 3
+]
+
+{ #category : 'generated' }
 VkSamplerAddressMode class >> clampToEdge [
-	"VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE — a coordinate past an edge reads the edge texel."
+	"VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE"
 
 	^ 2
 ]
 
-{ #category : 'reflecting' }
-VkSamplerAddressMode class >> constantProtocol [
+{ #category : 'generated' }
+VkSamplerAddressMode class >> mirrorClampToEdge [
+	"VK_SAMPLER_ADDRESS_MODE_MIRROR_CLAMP_TO_EDGE"
 
-	^ 'constants'
+	^ 4
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkSamplerAddressMode class >> mirroredRepeat [
+	"VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT"
+
+	^ 1
+]
+
+{ #category : 'generated' }
 VkSamplerAddressMode class >> repeat [
-	"VK_SAMPLER_ADDRESS_MODE_REPEAT — the texture tiles."
+	"VK_SAMPLER_ADDRESS_MODE_REPEAT"
 
 	^ 0
 ]

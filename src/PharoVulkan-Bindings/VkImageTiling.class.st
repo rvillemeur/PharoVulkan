@@ -1,5 +1,5 @@
 "
-Named constants for VkImageTiling, how the driver arranges an image's texels in memory. Key method: optimal (VK_IMAGE_TILING_OPTIMAL = 0), which the host cannot read directly; a readback therefore copies the image into a buffer rather than mapping its memory. A VkValueConstants subclass, so the inherited nameForValue: names a tiling for the Image tab.
+How the driver arranges the texels of an image in memory. The host cannot read optimal directly; a readback therefore copies the image into a buffer rather than mapping its memory.
 "
 Class {
 	#name : 'VkImageTiling',
@@ -9,14 +9,21 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkImageTiling class >> constantProtocol [
-	"Where this class files its constants, for the inherited reverse lookup."
+{ #category : 'generated' }
+VkImageTiling class >> drmFormatModifierEXT [
+	"VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT"
 
-	^ 'constants'
+	^ 1000158000
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkImageTiling class >> linear [
+	"VK_IMAGE_TILING_LINEAR"
+
+	^ 1
+]
+
+{ #category : 'generated' }
 VkImageTiling class >> optimal [
 	"VK_IMAGE_TILING_OPTIMAL"
 

@@ -1,5 +1,5 @@
 "
-Which triangle faces the driver discards before rasterization, one constant per bit, plus none for the word of no bits. nameForFlags: names that word, because culling nothing is a mode in Vulkan rather than an absence; every other word decodes through the bits declared in namedBits.
+Which triangle faces the driver discards before rasterization: frontBit those facing the viewer, backBit those facing away. none discards no face, so both windings are rasterized. nameForFlags: names that empty word, because culling nothing is a mode in Vulkan rather than an absence.
 "
 Class {
 	#name : 'VkCullMode',
@@ -9,16 +9,23 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCullMode class >> backBit [
-	"Triangles facing away from the viewer are discarded before rasterization."
+	"VK_CULL_MODE_BACK_BIT"
 
 	^ 2
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkCullMode class >> frontAndBack [
+	"VK_CULL_MODE_FRONT_AND_BACK"
+
+	^ 3
+]
+
+{ #category : 'generated' }
 VkCullMode class >> frontBit [
-	"Triangles facing the viewer are discarded before rasterization."
+	"VK_CULL_MODE_FRONT_BIT"
 
 	^ 1
 ]
@@ -32,18 +39,9 @@ VkCullMode class >> nameForNoBits [
 	^ 'none'
 ]
 
-{ #category : 'decoding' }
-VkCullMode class >> namedBits [
-
-	^ {
-		  (self frontBit -> #frontBit).
-		  (self backBit -> #backBit) }
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCullMode class >> none [
-	"No face is discarded: both windings are rasterized. A word of no bits, which is why the
-	 decoder here names it rather than leaving the inherited one to answer nothing."
+	"VK_CULL_MODE_NONE"
 
 	^ 0
 ]

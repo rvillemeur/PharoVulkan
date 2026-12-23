@@ -1,8 +1,7 @@
 "
-Abstract home of the bitmask constant classes. Subclasses declare namedBits, one
-value -> name association per bit they name, and inherit nameForFlags:, which decodes a
-flags word the driver reported into those names and surfaces anything left over as raw
-hex. Written because two subclasses had grown the same decoder by hand.
+Abstract home of the bitmask constant classes, one constant a bit.
+
+The constants of a subclass are written by VkBindingGenerator from vk.xml, all the bits of the enum, in the protocol constantProtocol names. nameForFlags: decodes a flags word into the names of its bits, which namedBits derives from those constants, and surfaces anything left over as raw hex. A mask of several bits this project makes goes in another protocol and is no bit.
 "
 Class {
 	#name : 'VkFlagConstants',
@@ -11,6 +10,21 @@ Class {
 	#package : 'PharoVulkan-Bindings',
 	#tag : 'Constants'
 }
+
+{ #category : 'reflecting' }
+VkFlagConstants class >> constantProtocol [
+	"The protocol of the constants VkBindingGenerator writes. A mask of several bits this project
+	 makes is in another one."
+
+	^ #generated
+]
+
+{ #category : 'reflecting' }
+VkFlagConstants class >> constantSelectors [
+	"Selected by protocol, for the same reason as in VkValueConstants."
+
+	^ (self class selectorsInProtocol: self constantProtocol) sorted asArray
+]
 
 { #category : 'decoding' }
 VkFlagConstants class >> nameForFlags: flags [
@@ -45,7 +59,13 @@ VkFlagConstants class >> nameForNoBits [
 
 { #category : 'decoding' }
 VkFlagConstants class >> namedBits [
-	"Value -> name for every bit this class names, lowest bit first. The decoder reads
-	 this list, so naming one more bit never touches the decoding itself."
-	^ self subclassResponsibility
+	"Value -> name for every single bit this class has a constant for, lowest bit first, asked of
+	 the system so that it cannot drift from the constants. A constant of several bits, or of
+	 none, is no bit and is left out. The name is the selector without Bit."
+
+	| names |
+	names := self constantSelectors
+		         collect: [ :each | (self perform: each) -> (each copyReplaceAll: 'Bit' with: '') capitalized ]
+		         thenSelect: [ :each | each key isPowerOfTwo ].
+	^ (names asSortedCollection: [ :a :b | a key < b key ]) asArray
 ]

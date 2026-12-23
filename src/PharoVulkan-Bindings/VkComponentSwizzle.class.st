@@ -1,5 +1,5 @@
 "
-Named constants for VkComponentSwizzle, the per-channel source an image view reads each colour channel from. Key methods: identity, which is what every view in this project asks for and is also what a zeroed request already says, and the inherited nameForValue:, through which a view names the swizzle a request holds. VkComponentMapping carries four of these by value.
+The source an image view reads each colour channel from. identity reads the channel of the same name; every view in this project asks for it on all four channels, and it is also what a zeroed request already says. zero is a channel that reads 0, which a view tells apart from the identity by its name. VkComponentMapping carries four of these by value.
 "
 Class {
 	#name : 'VkComponentSwizzle',
@@ -9,32 +9,51 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkComponentSwizzle class >> constantProtocol [
-	"Where this class files its constants, for the inherited reverse lookup."
+{ #category : 'generated' }
+VkComponentSwizzle class >> a [
+	"VK_COMPONENT_SWIZZLE_A"
 
-	^ 'constants'
+	^ 6
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkComponentSwizzle class >> b [
+	"VK_COMPONENT_SWIZZLE_B"
+
+	^ 5
+]
+
+{ #category : 'generated' }
+VkComponentSwizzle class >> g [
+	"VK_COMPONENT_SWIZZLE_G"
+
+	^ 4
+]
+
+{ #category : 'generated' }
 VkComponentSwizzle class >> identity [
-	"VK_COMPONENT_SWIZZLE_IDENTITY: the channel reads the channel of the same name. Every
-	 view this project creates asks for it on all four channels."
+	"VK_COMPONENT_SWIZZLE_IDENTITY"
 
 	^ 0
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkComponentSwizzle class >> one [
-	"VK_COMPONENT_SWIZZLE_ONE."
+	"VK_COMPONENT_SWIZZLE_ONE"
 
 	^ 2
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkComponentSwizzle class >> r [
+	"VK_COMPONENT_SWIZZLE_R"
+
+	^ 3
+]
+
+{ #category : 'generated' }
 VkComponentSwizzle class >> zero [
-	"VK_COMPONENT_SWIZZLE_ZERO, named so a swizzle a driver reported as zeroed on purpose is
-	 told apart from the identity in a view."
+	"VK_COMPONENT_SWIZZLE_ZERO"
 
 	^ 1
 ]

@@ -931,7 +931,7 @@ VkCoreTest >> testFlagNamesJoinEveryNamedBitAndSurfaceAnUnnamedOne [
 	classes := VkFlagConstants subclasses.
 	self deny: classes isEmpty.
 	classes do: [ :flagClass |
-		| allNamed |
+		| allNamed unnamed |
 		self deny: flagClass namedBits isEmpty.
 		self
 			assert: (flagClass nameForFlags: 0)
@@ -943,9 +943,10 @@ VkCoreTest >> testFlagNamesJoinEveryNamedBitAndSurfaceAnUnnamedOne [
 			            into: [ :bits :each | bits bitOr: each key ].
 		flagClass namedBits do: [ :each |
 			self assert: ((flagClass nameForFlags: allNamed) includesSubstring: each value) ].
+		unnamed := 1 << ((0 to: 63) detect: [ :each | (allNamed bitAt: each + 1) = 0 ]).
 		self
-			assert: (flagClass nameForFlags: (allNamed bitOr: 16r8000))
-			equals: (flagClass nameForFlags: allNamed) , '|8000h' ]
+			assert: (flagClass nameForFlags: (allNamed bitOr: unnamed))
+			equals: (flagClass nameForFlags: allNamed) , '|' , (unnamed printPaddedWith: $0 to: 1 base: 16) , 'h' ]
 ]
 
 { #category : 'tests' }

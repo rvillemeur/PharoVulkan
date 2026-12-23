@@ -1,5 +1,5 @@
 "
-Named constants for VkImageAspectFlagBits, the aspect of an image a copy, a view or a barrier names. Key methods: colorBit, and namedBits, through which the inherited nameForFlags: decodes a mask for a view. VkRenderConfig imageAspectColorBit delegates here, so the value has one home.
+The aspect of an image a copy, a view or a barrier names, VkImageAspectFlagBits: colorBit for a colour image, depthBit and stencilBit for the two halves of a depth-stencil one. VkRenderConfig class >> imageAspectColorBit delegates here, so the value has one home.
 "
 Class {
 	#name : 'VkImageAspect',
@@ -9,34 +9,86 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkImageAspect class >> colorBit [
-	"VK_IMAGE_ASPECT_COLOR_BIT, bit 0."
+	"VK_IMAGE_ASPECT_COLOR_BIT"
 
 	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkImageAspect class >> depthBit [
-	"VK_IMAGE_ASPECT_DEPTH_BIT, bit 1."
+	"VK_IMAGE_ASPECT_DEPTH_BIT"
 
 	^ 2
 ]
 
-{ #category : 'decoding' }
-VkImageAspect class >> namedBits [
-	"Lowest bit first, as the inherited decoder expects. A mask carrying a bit no constant here
-	 names shows it as hex rather than hiding it."
+{ #category : 'generated' }
+VkImageAspect class >> memoryPlane0BitEXT [
+	"VK_IMAGE_ASPECT_MEMORY_PLANE_0_BIT_EXT"
 
-	^ {
-		  (self colorBit -> 'Color').
-		  (self depthBit -> 'Depth').
-		  (self stencilBit -> 'Stencil') }
+	^ 128
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkImageAspect class >> memoryPlane1BitEXT [
+	"VK_IMAGE_ASPECT_MEMORY_PLANE_1_BIT_EXT"
+
+	^ 256
+]
+
+{ #category : 'generated' }
+VkImageAspect class >> memoryPlane2BitEXT [
+	"VK_IMAGE_ASPECT_MEMORY_PLANE_2_BIT_EXT"
+
+	^ 512
+]
+
+{ #category : 'generated' }
+VkImageAspect class >> memoryPlane3BitEXT [
+	"VK_IMAGE_ASPECT_MEMORY_PLANE_3_BIT_EXT"
+
+	^ 1024
+]
+
+{ #category : 'generated' }
+VkImageAspect class >> metadataBit [
+	"VK_IMAGE_ASPECT_METADATA_BIT"
+
+	^ 8
+]
+
+{ #category : 'generated' }
+VkImageAspect class >> none [
+	"VK_IMAGE_ASPECT_NONE"
+
+	^ 0
+]
+
+{ #category : 'generated' }
+VkImageAspect class >> plane0Bit [
+	"VK_IMAGE_ASPECT_PLANE_0_BIT"
+
+	^ 16
+]
+
+{ #category : 'generated' }
+VkImageAspect class >> plane1Bit [
+	"VK_IMAGE_ASPECT_PLANE_1_BIT"
+
+	^ 32
+]
+
+{ #category : 'generated' }
+VkImageAspect class >> plane2Bit [
+	"VK_IMAGE_ASPECT_PLANE_2_BIT"
+
+	^ 64
+]
+
+{ #category : 'generated' }
 VkImageAspect class >> stencilBit [
-	"VK_IMAGE_ASPECT_STENCIL_BIT, bit 2."
+	"VK_IMAGE_ASPECT_STENCIL_BIT"
 
 	^ 4
 ]

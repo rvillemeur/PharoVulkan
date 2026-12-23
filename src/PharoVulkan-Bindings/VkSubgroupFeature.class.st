@@ -1,59 +1,87 @@
 "
-The VkSubgroupFeatureFlagBits values, one class-side constant per bit, used to read the supportedOperations field of VkPhysicalDeviceSubgroupProperties. Key methods: arithmeticBit, featureSelectors.
+The operations a device supports between the invocations of a subgroup, VkSubgroupFeatureFlagBits, used to read the supportedOperations field of VkPhysicalDeviceSubgroupProperties.
 "
 Class {
 	#name : 'VkSubgroupFeature',
-	#superclass : 'Object',
+	#superclass : 'VkFlagConstants',
 	#category : 'PharoVulkan-Bindings-Constants',
 	#package : 'PharoVulkan-Bindings',
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubgroupFeature class >> arithmeticBit [
+	"VK_SUBGROUP_FEATURE_ARITHMETIC_BIT"
+
 	^ 4
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubgroupFeature class >> ballotBit [
+	"VK_SUBGROUP_FEATURE_BALLOT_BIT"
+
 	^ 8
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubgroupFeature class >> basicBit [
+	"VK_SUBGROUP_FEATURE_BASIC_BIT"
+
 	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubgroupFeature class >> clusteredBit [
+	"VK_SUBGROUP_FEATURE_CLUSTERED_BIT"
+
 	^ 64
 ]
 
-{ #category : 'accessing' }
-VkSubgroupFeature class >> featureSelectors [
-	"Selected by protocol rather than by performing every unary class-side selector, which would
-	 include this one and recurse."
+{ #category : 'generated' }
+VkSubgroupFeature class >> partitionedBitEXT [
+	"VK_SUBGROUP_FEATURE_PARTITIONED_BIT_EXT"
 
-	^ (self class selectors select: [ :each |
-		   (self class >> each) protocolName = #constants ]) asSortedCollection asArray
+	^ 256
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubgroupFeature class >> quadBit [
+	"VK_SUBGROUP_FEATURE_QUAD_BIT"
+
 	^ 128
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkSubgroupFeature class >> rotateBit [
+	"VK_SUBGROUP_FEATURE_ROTATE_BIT"
+
+	^ 512
+]
+
+{ #category : 'generated' }
+VkSubgroupFeature class >> rotateClusteredBit [
+	"VK_SUBGROUP_FEATURE_ROTATE_CLUSTERED_BIT"
+
+	^ 1024
+]
+
+{ #category : 'generated' }
 VkSubgroupFeature class >> shuffleBit [
+	"VK_SUBGROUP_FEATURE_SHUFFLE_BIT"
+
 	^ 16
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubgroupFeature class >> shuffleRelativeBit [
+	"VK_SUBGROUP_FEATURE_SHUFFLE_RELATIVE_BIT"
+
 	^ 32
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSubgroupFeature class >> voteBit [
+	"VK_SUBGROUP_FEATURE_VOTE_BIT"
+
 	^ 2
 ]

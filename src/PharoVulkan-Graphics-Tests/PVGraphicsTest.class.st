@@ -697,7 +697,7 @@ PVGraphicsTest >> testAPassWithADepthAttachmentDeclaresBothOfThemAndPointsTheSub
 	self assert: run first format equals: PVOffscreenTarget colorFormat.
 	self assert: run first finalLayout equals: VkImageLayout transferSrcOptimal.
 	self assert: run second format equals: VkFormat d32Sfloat.
-	self assert: run second loadOp equals: VkAttachmentOp loadClear.
+	self assert: run second loadOp equals: VkAttachmentLoadOp clear.
 	self
 		assert: run second finalLayout
 		equals: VkImageLayout depthStencilAttachmentOptimal.

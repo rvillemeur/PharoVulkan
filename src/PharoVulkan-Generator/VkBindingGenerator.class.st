@@ -3,12 +3,14 @@ I write the bindings of PharoVulkan-Bindings from a vk.xml a VkXmlParser has rea
 
 Every method I write is in the protocol generatedProtocol names. A method in any other protocol was written by hand, and I neither replace nor remove it. Generating twice writes nothing the second time; changes lists what was written.
 
-What is bound is a choice, and my class side lists it: structureNames holds the structures. The handles and the structures one of them holds by value come with it.
+What is bound is a choice, and my class side lists it: structureNames holds the structures and enumNames the enums. The handles and the structures one of them holds by value come with it.
 
-A structure is checked before it is installed: uFFI must place every member where VkRegistryLayout says C does.
+A structure is checked before it is installed: uFFI must place every member where VkRegistryLayout says C does. An enum is written whole, one constant a value, named after its entry without what the enum name already says. An alias is left out, so a value has one name.
 
 Usage:
-	(VkBindingGenerator on: parser) generateStructures
+	(VkBindingGenerator on: parser)
+		generateStructures;
+		generateEnums
 "
 Class {
 	#name : 'VkBindingGenerator',
@@ -22,6 +24,57 @@ Class {
 	#package : 'PharoVulkan-Generator',
 	#tag : 'Vulkan'
 }
+
+{ #category : 'manifest' }
+VkBindingGenerator class >> enumNames [
+	"Class name -> the enum it holds, for every enum bound on purpose. The class name is the one
+	 the bindings use, which the enum name alone does not tell."
+
+	^ {
+			  ('VkAccess2' -> 'VkAccessFlagBits2').
+		  ('VkAttachmentLoadOp' -> 'VkAttachmentLoadOp').
+		  ('VkAttachmentStoreOp' -> 'VkAttachmentStoreOp').
+		  ('VkBorderColor' -> 'VkBorderColor').
+		  ('VkBufferUsage' -> 'VkBufferUsageFlagBits').
+		  ('VkColorComponent' -> 'VkColorComponentFlagBits').
+		  ('VkColorSpace' -> 'VkColorSpaceKHR').
+		  ('VkCommandBufferLevel' -> 'VkCommandBufferLevel').
+		  ('VkCommandBufferUsageFlag' -> 'VkCommandBufferUsageFlagBits').
+		  ('VkCommandPoolCreateFlag' -> 'VkCommandPoolCreateFlagBits').
+		  ('VkCompareOp' -> 'VkCompareOp').
+		  ('VkComponentSwizzle' -> 'VkComponentSwizzle').
+		  ('VkCompositeAlpha' -> 'VkCompositeAlphaFlagBitsKHR').
+		  ('VkCullMode' -> 'VkCullModeFlagBits').
+		  ('VkDescriptorType' -> 'VkDescriptorType').
+		  ('VkDynamicState' -> 'VkDynamicState').
+		  ('VkFenceCreateFlag' -> 'VkFenceCreateFlagBits').
+		  ('VkFilter' -> 'VkFilter').
+		  ('VkFormat' -> 'VkFormat').
+		  ('VkFormatFeature' -> 'VkFormatFeatureFlagBits').
+		  ('VkFrontFace' -> 'VkFrontFace').
+		  ('VkImageAspect' -> 'VkImageAspectFlagBits').
+		  ('VkImageLayout' -> 'VkImageLayout').
+		  ('VkImageTiling' -> 'VkImageTiling').
+		  ('VkImageType' -> 'VkImageType').
+		  ('VkImageUsage' -> 'VkImageUsageFlagBits').
+		  ('VkMemoryProperty' -> 'VkMemoryPropertyFlagBits').
+		  ('VkPipelineBindPoint' -> 'VkPipelineBindPoint').
+		  ('VkPipelineStage2' -> 'VkPipelineStageFlagBits2').
+		  ('VkPolygonMode' -> 'VkPolygonMode').
+		  ('VkPrimitiveTopology' -> 'VkPrimitiveTopology').
+		  ('VkQueueFlag' -> 'VkQueueFlagBits').
+		  ('VkResult' -> 'VkResult').
+		  ('VkSampleCount' -> 'VkSampleCountFlagBits').
+		  ('VkSamplerAddressMode' -> 'VkSamplerAddressMode').
+		  ('VkSamplerMipmapMode' -> 'VkSamplerMipmapMode').
+		  ('VkShaderStage' -> 'VkShaderStageFlagBits').
+		  ('VkStructureType' -> 'VkStructureType').
+		  ('VkSubgroupFeature' -> 'VkSubgroupFeatureFlagBits').
+		  ('VkSubmitFlag' -> 'VkSubmitFlagBits').
+		  ('VkSubpassContents' -> 'VkSubpassContents').
+		  ('VkSurfaceTransform' -> 'VkSurfaceTransformFlagBitsKHR').
+		  ('VkVertexInputRate' -> 'VkVertexInputRate') }
+]
 
 { #category : 'constants' }
 VkBindingGenerator class >> generatedProtocol [
@@ -238,6 +291,35 @@ VkBindingGenerator >> compileArrayGettersOf: aTypeName in: aClass [
 			in: aClass ]
 ]
 
+{ #category : 'constants' }
+VkBindingGenerator >> constantSourcesOf: anEnumName [
+	"The method of each constant, sorted by selector."
+
+	| names values |
+	names := self constantsOf: anEnumName.
+	values := (parser enums at: anEnumName) values.
+	^ names keys sorted asArray collect: [ :each |
+		  | name |
+		  name := names at: each.
+		  String cr join: { each. String tab , '"' , name , '"'. ''. String tab , '^ ' , (values at: name) printString } ]
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> constantsOf: anEnumName [
+	"Selector -> registry name, one for each value of the enum. An alias is left out: it is a
+	 second spelling of a value that has its name already."
+
+	| names |
+	names := Dictionary new.
+	(parser enums at: anEnumName) ownNames do: [ :each |
+		| selector |
+		selector := self selectorFor: each in: anEnumName.
+		names at: selector ifPresent: [ :other |
+			self error: other , ' and ' , each , ' would both be ' , selector ].
+		names at: selector put: each ].
+	^ names
+]
+
 { #category : 'array types' }
 VkBindingGenerator >> ensureArrayTypesOf: aTypeName [
 	"A fieldsDesc names a fixed array by a variable of the VkTypes pool, so the variable has to
@@ -248,6 +330,14 @@ VkBindingGenerator >> ensureArrayTypesOf: aTypeName [
 		variable := (self uffiTypeOf: each) asSymbol.
 		(VkTypes hasClassVarNamed: variable) ifFalse: [ VkTypes addClassVarNamed: variable ] ].
 	(self compile: self arrayTypesSource in: VkTypes class) ifTrue: [ VkTypes initialize ]
+]
+
+{ #category : 'inspecting' }
+VkBindingGenerator >> enumRows [
+	"One row an enum of the manifest this registry declares. Nothing is written."
+
+	^ (self class enumNames select: [ :each | parser enums includesKey: each value ]) collect: [ :each |
+		  PVFactRow name: each key value: (self stateOfEnum: each value as: each key) ]
 ]
 
 { #category : 'structures' }
@@ -269,6 +359,30 @@ VkBindingGenerator >> fieldsLiteralFor: aTypeName [
 { #category : 'structures' }
 VkBindingGenerator >> fieldsSourceFor: aTypeName [
 	^ 'fieldsDesc' , String cr , String tab , '^ ' , (self fieldsLiteralFor: aTypeName)
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> generateEnum: anEnumName as: aClassName [
+	"Write one constant a value, and take away the constants the registry no longer has. Only the
+	 generated protocol is touched, so a mask this project made stays."
+
+	| class |
+	class := self
+		         classNamed: aClassName
+		         under: ((parser enums at: anEnumName) type = #bitmask
+				          ifTrue: [ VkFlagConstants ]
+				          ifFalse: [ VkValueConstants ]).
+	(self constantSourcesOf: anEnumName) do: [ :each | self compile: each in: class class ].
+	(self leftoverConstantsOf: anEnumName in: class) do: [ :each |
+		class class removeSelector: each.
+		changes add: class class name , ' >> ' , each , ' removed' ]
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> generateEnums [
+	"Every enum of the manifest."
+
+	self class enumNames do: [ :each | self generateEnum: each value as: each key ]
 ]
 
 { #category : 'handles' }
@@ -324,6 +438,18 @@ VkBindingGenerator >> initialize [
 ]
 
 { #category : 'inspecting' }
+VkBindingGenerator >> inspectorEnums: aBuilder [
+	"Whether the constants of each bound enum are what this registry gives."
+
+	<inspectorPresentationOrder: 40 title: 'Enums'>
+	^ PVFactRow
+		  tableOf: self enumRows
+		  nameColumn: 'Enum'
+		  valueColumn: 'Constants'
+		  in: aBuilder
+]
+
+{ #category : 'inspecting' }
 VkBindingGenerator >> inspectorStructures: aBuilder [
 	"Whether the field list of each bound structure is what this registry gives."
 
@@ -333,6 +459,31 @@ VkBindingGenerator >> inspectorStructures: aBuilder [
 		  nameColumn: 'Structure'
 		  valueColumn: 'Field list'
 		  in: aBuilder
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> isTaken: aSelector [
+	"A constant of that name would hide what every class understands, or could not be compiled."
+
+	^ (VkFlagConstants class canUnderstand: aSelector asSymbol) or: [
+		  (VkValueConstants class canUnderstand: aSelector asSymbol) or: [
+			  #( 'nil' 'true' 'false' 'self' 'super' 'thisContext' 'thisProcess' ) includes: aSelector ] ]
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> lastWordOfStem: aStem [
+	"Count for VkSampleCount and Access for VkAccess2."
+
+	^ (aStem copyFrom: (aStem findLast: [ :each | each isUppercase ]) to: aStem size) reject: [ :each | each isDigit ]
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> leftoverConstantsOf: anEnumName in: aClass [
+	"The generated constants of aClass the registry has no entry for."
+
+	| names |
+	names := self constantsOf: anEnumName.
+	^ (aClass class selectorsInProtocol: self class generatedProtocol) reject: [ :each | names includesKey: each ]
 ]
 
 { #category : 'accessing' }
@@ -352,6 +503,23 @@ VkBindingGenerator >> rebuildAccessorsOf: aClass [
 		reject: [ :each | fields includes: (each copyWithout: $:) asSymbol ]
 		thenDo: [ :each | aClass removeSelector: each ].
 	aClass rebuildFieldAccessors
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> selectorFor: anEntryName in: anEnumName [
+	"The selector of a constant: the entry name without what the enum already says."
+
+	| stem name words selector |
+	stem := self stemOf: anEnumName.
+	name := (self vendorTagOf: anEnumName) = (self vendorTagOf: anEntryName)
+		        ifTrue: [ self withoutVendorTag: anEntryName ]
+		        ifFalse: [ anEntryName ].
+	words := (self wordsOf: name after: stem) collect: [ :each | self wordFor: each ].
+	words first first isDigit ifTrue: [ words := { (self lastWordOfStem: stem) } , words ].
+	selector := (String empty join: words) uncapitalized.
+	^ ((self isTaken: selector)
+		   ifTrue: [ selector , (self lastWordOfStem: stem) ]
+		   ifFalse: [ selector ]) asSymbol
 ]
 
 { #category : 'structures' }
@@ -380,6 +548,28 @@ VkBindingGenerator >> stateOf: aSource in: aBehavior [
 	^ method sourceCode = aSource
 		  ifTrue: [ #current ]
 		  ifFalse: [ #outdated ]
+]
+
+{ #category : 'inspecting' }
+VkBindingGenerator >> stateOfEnum: anEnumName as: aClassName [
+	"#absent, #current, or how many constants generating would write or remove, those a method
+	 written by hand keeps out counted too."
+
+	| class stale |
+	class := self class environment at: aClassName asSymbol ifAbsent: [ ^ #absent ].
+	stale := ((self constantSourcesOf: anEnumName) count: [ :each | (self stateOf: each in: class class) ~= #current ])
+	         + (self leftoverConstantsOf: anEnumName in: class) size.
+	^ stale = 0
+		  ifTrue: [ #current ]
+		  ifFalse: [ stale printString , ' constants differ' ]
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> stemOf: anEnumName [
+	"What the entries of an enum repeat of its name: VkAccess2 for VkAccessFlagBits2 and
+	 VkColorSpace for VkColorSpaceKHR."
+
+	^ (self withoutVendorTag: anEnumName) copyReplaceAll: 'FlagBits' with: ''
 ]
 
 { #category : 'inspecting' }
@@ -444,4 +634,45 @@ VkBindingGenerator >> uffiValueTypeNamed: aTypeName [
 	category = #struct ifTrue: [ ^ aTypeName ].
 	category = #handle ifTrue: [ ^ aTypeName , '_H*' ].
 	^ self class uffiNames at: (layout primitiveNamed: aTypeName)
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> vendorTagOf: aName [
+	"The vendor tag aName ends with, or an empty string."
+
+	^ parser vendorTags detect: [ :each | aName endsWith: each ] ifNone: [ '' ]
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> withoutVendorTag: aName [
+	^ aName allButLast: (self vendorTagOf: aName) size
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> wordFor: aRegistryWord [
+	"A vendor tag stays in capitals. A word that begins with a digit is kept as the registry
+	 writes it, 2D or 4X4, unless a whole word follows the number: 16BIT is 16Bit."
+
+	| start |
+	(parser vendorTags includes: aRegistryWord) ifTrue: [ ^ aRegistryWord ].
+	start := aRegistryWord findFirst: [ :each | each isLetter ].
+	start = 1 ifTrue: [ ^ aRegistryWord asLowercase capitalized ].
+	(start > 0 and: [ start < aRegistryWord size and: [ (aRegistryWord at: start + 1) isLetter ] ]) ifFalse: [ ^ aRegistryWord ].
+	^ (aRegistryWord first: start) , (aRegistryWord allButFirst: start) asLowercase
+]
+
+{ #category : 'constants' }
+VkBindingGenerator >> wordsOf: anEntryName after: aStem [
+	"The words of an entry name once those of the enum are taken off, or all of them when the
+	 entry does not repeat the enum: VK_SUCCESS is a VkResult."
+
+	| words rest taken |
+	words := anEntryName substrings: '_'.
+	rest := aStem asUppercase.
+	taken := words detectIndex: [ :each |
+		         rest := (rest beginsWith: each asUppercase)
+			                 ifTrue: [ rest allButFirst: each size ]
+			                 ifFalse: [ ^ words ].
+		         rest isEmpty ] ifNone: [ ^ words ].
+	^ words allButFirst: taken
 ]

@@ -12,6 +12,13 @@ Class {
 }
 
 { #category : 'helpers' }
+VkBindingGeneratorTest >> generatorOfEnums: aString [
+	"A generator over a registry of those <enums> blocks and two vendor tags."
+
+	^ VkBindingGenerator on: (VkRegistryExamples parserOf: '<registry><tags><tag name="KHR"/><tag name="EXT"/></tags>' , aString , '</registry>')
+]
+
+{ #category : 'helpers' }
 VkBindingGeneratorTest >> layoutOfMembers: aString [
 	"The layout of a structure VkSample holding those <member> elements."
 
@@ -66,6 +73,53 @@ VkBindingGeneratorTest >> testABitfieldAUnionAndAnUnknownTypeAreRefused [
 		raise: Error
 		whoseDescriptionIncludes: 'VkClearColorValue'
 		description: 'a union was laid out'
+]
+
+{ #category : 'tests - constants' }
+VkBindingGeneratorTest >> testAConstantIsNamedAfterItsEntryWithoutTheEnum [
+	"What the enum name already says is dropped, its vendor tag included; another vendor's tag
+	 stays in capitals. A name that would begin with a digit takes the last word of the enum in
+	 front. An entry that does not repeat the enum, as a result code does not, keeps its whole
+	 name."
+
+	| generator |
+	generator := self generatorOfEnums: '<enums name="VkSampleFlagBits2" type="bitmask"><enum bitpos="0" name="VK_SAMPLE_2_HOST_READ_BIT"/><enum bitpos="1" name="VK_SAMPLE_2_HOST_WRITE_BIT_EXT"/></enums><enums name="VkSampleTypeKHR" type="enum"><enum value="0" name="VK_SAMPLE_TYPE_OPAQUE_KHR"/><enum value="1" name="VK_SAMPLE_TYPE_2D_ARRAY_KHR"/><enum value="2" name="VK_SAMPLE_TYPE_INHERIT_EXT"/><enum value="3" name="VK_SAMPLE_TYPE_WITH_16BIT_STORAGE_KHR"/></enums><enums name="VkResult" type="enum"><enum value="-4" name="VK_ERROR_DEVICE_LOST"/></enums>'.
+	self assert: (generator selectorFor: 'VK_SAMPLE_2_HOST_READ_BIT' in: 'VkSampleFlagBits2') equals: #hostReadBit.
+	self assert: (generator selectorFor: 'VK_SAMPLE_2_HOST_WRITE_BIT_EXT' in: 'VkSampleFlagBits2') equals: #hostWriteBitEXT.
+	self assert: (generator selectorFor: 'VK_SAMPLE_TYPE_OPAQUE_KHR' in: 'VkSampleTypeKHR') equals: #opaque.
+	self assert: (generator selectorFor: 'VK_SAMPLE_TYPE_2D_ARRAY_KHR' in: 'VkSampleTypeKHR') equals: #type2DArray.
+	self assert: (generator selectorFor: 'VK_SAMPLE_TYPE_INHERIT_EXT' in: 'VkSampleTypeKHR') equals: #inheritEXT.
+	self assert: (generator selectorFor: 'VK_SAMPLE_TYPE_WITH_16BIT_STORAGE_KHR' in: 'VkSampleTypeKHR') equals: #with16BitStorage.
+	self assert: (generator selectorFor: 'VK_ERROR_DEVICE_LOST' in: 'VkResult') equals: #vkErrorDeviceLost
+]
+
+{ #category : 'tests - constants' }
+VkBindingGeneratorTest >> testAConstantNeverHidesASelectorItsClassUnderstands [
+	"A constant named class or new would answer a number to whoever sends the message for what it
+	 means everywhere else, so it takes the last word of its enum behind. A reserved word cannot
+	 be a selector at all and is treated alike."
+
+	| generator |
+	generator := self generatorOfEnums: '<enums name="VkSampleMode" type="enum"><enum value="0" name="VK_SAMPLE_MODE_CLASS"/><enum value="1" name="VK_SAMPLE_MODE_TRUE"/></enums>'.
+	self assert: (generator selectorFor: 'VK_SAMPLE_MODE_CLASS' in: 'VkSampleMode') equals: #classMode.
+	self assert: (generator selectorFor: 'VK_SAMPLE_MODE_TRUE' in: 'VkSampleMode') equals: #trueMode
+]
+
+{ #category : 'tests - constants' }
+VkBindingGeneratorTest >> testAConstantTheRegistryNoLongerHasIsRemoved [
+	"Only from the generated protocol: a constant this project makes, such as a mask of several
+	 bits, is written by hand and stays."
+
+	| generator class |
+	generator := self generatorOfEnums: '<enums name="VkSampleMode" type="enum"><enum value="0" name="VK_SAMPLE_MODE_FIRST"/></enums>'.
+	self removeGeneratedSampleAfter: [
+		class := (VkValueConstants << #VkGeneratedSample package: VkValueConstants package name) install.
+		class class compile: 'former ^ 7' classified: VkBindingGenerator generatedProtocol.
+		class class compile: 'chosenHere ^ 8' classified: 'constants'.
+		generator generateEnum: 'VkSampleMode' as: 'VkGeneratedSample'.
+		self assert: class class selectors sorted asArray equals: #( #chosenHere #first ).
+		self assert: (class nameForValue: 0) equals: #first.
+		self assert: (generator changes includes: 'VkGeneratedSample class >> former removed') ]
 ]
 
 { #category : 'tests - structures' }
@@ -199,6 +253,39 @@ VkBindingGeneratorTest >> testAnArrayOfStructuresAnswersItsElementsInPlace [
 		self assert: (region getHandle signedLongAt: 17) equals: 9 ]
 ]
 
+{ #category : 'tests - constants' }
+VkBindingGeneratorTest >> testAnEnumIsGeneratedWithOneConstantAValue [
+	"The class is created under the superclass its kind asks for. An alias is a second spelling of
+	 a value that has its name already, so it is not written and a value answers one name.
+	 Generating again writes nothing."
+
+	| generator class written |
+	generator := self generatorOfEnums: '<enums name="VkSampleFlagBits" type="bitmask"><enum bitpos="0" name="VK_SAMPLE_READ_BIT"/><enum bitpos="1" name="VK_SAMPLE_WRITE_BIT"/><enum name="VK_SAMPLE_WRITE_BIT_KHR" alias="VK_SAMPLE_WRITE_BIT"/></enums>'.
+	self removeGeneratedSampleAfter: [
+		generator generateEnum: 'VkSampleFlagBits' as: 'VkGeneratedSample'.
+		class := self class environment at: #VkGeneratedSample.
+		self assert: class superclass equals: VkFlagConstants.
+		self assert: (class class selectorsInProtocol: VkBindingGenerator generatedProtocol) sorted asArray equals: #( #readBit #writeBit ).
+		self assert: class writeBit equals: 2.
+		self assert: (class nameForFlags: 3) equals: 'Read|Write'.
+		written := generator changes size.
+		generator generateEnum: 'VkSampleFlagBits' as: 'VkGeneratedSample'.
+		self assert: generator changes size equals: written ]
+]
+
+{ #category : 'tests - constants' }
+VkBindingGeneratorTest >> testTheEnumRowsTellWhatIsCurrent [
+	"One row an enum of the manifest this registry declares, asked of the constants themselves.
+	 Reading writes nothing."
+
+	| generator |
+	generator := self generatorOfEnums: '<enums name="VkFilter" type="enum"><enum value="99" name="VK_FILTER_NEAREST"/></enums>'.
+	self assert: (generator enumRows collect: [ :each | each name ]) equals: #( 'VkFilter' ).
+	self deny: generator enumRows first value equals: 'current'.
+	self assert: generator changes isEmpty.
+	self assert: (generator inspectorEnums: SpPresenter new) items size equals: 1
+]
+
 { #category : 'tests - views' }
 VkBindingGeneratorTest >> testTheGeneratorSaysWhatItWouldDoWithAMethod [
 	"The state of a method against the source the generator has for it. compile:in: and the
@@ -226,6 +313,19 @@ VkBindingGeneratorTest >> testTheLayoutSaysHowBigEachStructureIsOrWhyItRefusesIt
 	self
 		assert: ((VkRegistryLayout on: parser) structureRows collect: [ :each | { each name. each value } ])
 		equals: #( #( 'VkMasked' 'vk.xml: mask is a bitfield, which has no place of its own' ) #( 'VkOffset2D' '8 bytes' ) )
+]
+
+{ #category : 'tests - constants' }
+VkBindingGeneratorTest >> testTwoEntriesOfOneNameAreRefused [
+	"Two values cannot share a selector: one of them would be lost without a word."
+
+	| generator |
+	generator := self generatorOfEnums: '<enums name="VkSampleMode" type="enum"><enum value="0" name="VK_SAMPLE_MODE_A_B"/><enum value="1" name="VK_SAMPLE_MODE_A__B"/></enums>'.
+	self
+		should: [ generator constantsOf: 'VkSampleMode' ]
+		raise: Error
+		whoseDescriptionIncludes: 'aB'
+		description: 'one of two values was lost'
 ]
 
 { #category : 'tests - structures' }

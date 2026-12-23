@@ -1,7 +1,5 @@
 "
-Which colour channels of an attachment a fragment is written to, one constant per bit, plus allChannels for the mask of all four. VkFlagConstants shows a bit no constant here carries as raw hex, so a view can never hide a channel a mask selected.
-
-VkRenderConfig class >> colorWriteMaskRGBA delegates here, so the mask has one home.
+Which colour channels of an attachment a fragment is written to, one constant per bit, plus allChannels for the mask of all four, which this project makes and is no enum entry. VkRenderConfig class >> colorWriteMaskRGBA delegates here, so the mask has one home.
 "
 Class {
 	#name : 'VkColorComponent',
@@ -11,8 +9,9 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkColorComponent class >> aBit [
+	"VK_COLOR_COMPONENT_A_BIT"
 
 	^ 8
 ]
@@ -26,30 +25,23 @@ VkColorComponent class >> allChannels [
 	^ self rBit + self gBit + self bBit + self aBit
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkColorComponent class >> bBit [
+	"VK_COLOR_COMPONENT_B_BIT"
 
 	^ 4
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkColorComponent class >> gBit [
+	"VK_COLOR_COMPONENT_G_BIT"
 
 	^ 2
 ]
 
-{ #category : 'decoding' }
-VkColorComponent class >> namedBits [
-
-	^ {
-		  (self rBit -> #rBit).
-		  (self gBit -> #gBit).
-		  (self bBit -> #bBit).
-		  (self aBit -> #aBit) }
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkColorComponent class >> rBit [
+	"VK_COLOR_COMPONENT_R_BIT"
 
 	^ 1
 ]

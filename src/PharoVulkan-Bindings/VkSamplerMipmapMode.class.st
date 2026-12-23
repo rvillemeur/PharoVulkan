@@ -1,5 +1,5 @@
 "
-Named constants for VkSamplerMipmapMode, how a sampler moves between mip levels. Key methods: nearest (VK_SAMPLER_MIPMAP_MODE_NEAREST = 0), which reads the one level nearest the footprint, and linear (VK_SAMPLER_MIPMAP_MODE_LINEAR = 1), which blends the two levels either side of it. A VkValueConstants subclass, so the inherited nameForValue: names the mode for the Sampler tab.
+How a sampler moves between mip levels. nearest reads the one level nearest the footprint; linear blends the two levels either side of it.
 "
 Class {
 	#name : 'VkSamplerMipmapMode',
@@ -9,22 +9,16 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkSamplerMipmapMode class >> constantProtocol [
-
-	^ 'constants'
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSamplerMipmapMode class >> linear [
-	"VK_SAMPLER_MIPMAP_MODE_LINEAR — a blend of the two mip levels either side of the footprint."
+	"VK_SAMPLER_MIPMAP_MODE_LINEAR"
 
 	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkSamplerMipmapMode class >> nearest [
-	"VK_SAMPLER_MIPMAP_MODE_NEAREST — the one mip level nearest the footprint."
+	"VK_SAMPLER_MIPMAP_MODE_NEAREST"
 
 	^ 0
 ]

@@ -49,7 +49,7 @@ VkSwapchainExamples class >> formatAWindowSurfaceMightReport [
 	surfaceFormat := VkSurfaceFormatKHR new.
 	surfaceFormat
 		format: VkSurface formatRenderedIn;
-		colorSpace: VkColorSpace srgbNonlinearKHR.
+		colorSpace: VkColorSpace srgbNonlinear.
 	^ surfaceFormat
 ]
 

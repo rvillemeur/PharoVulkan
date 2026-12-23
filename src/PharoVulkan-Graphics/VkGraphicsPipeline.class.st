@@ -628,7 +628,7 @@ VkGraphicsPipeline class >> vertexBindingDescriptionsForShaders: aShaderPair [
 		   binding: self vertexBufferBinding;
 		   stride: (self positionByteCountForShaders: aShaderPair)
 			   + (aShaderPair secondAttributeComponents * self bytesPerFloat);
-		   inputRate: VkVertexInputRate perVertex;
+		   inputRate: VkVertexInputRate vertex;
 		   yourself) }
 ]
 

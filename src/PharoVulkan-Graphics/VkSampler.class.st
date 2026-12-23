@@ -107,12 +107,9 @@ VkSampler >> nameOf: aValue in: aConstantClass [
 	"The selector of aConstantClass that answers aValue, so a row names the mode as the
 	 binding does rather than as a number."
 
-	^ (aConstantClass class selectors
-		   detect: [ :each |
-			   (aConstantClass class >> each) numArgs = 0 and: [
-				   each ~= #constantProtocol and: [
-					   (aConstantClass perform: each) = aValue ] ] ]
-		   ifNone: [ ^ aValue printString ]) asString
+	^ (aConstantClass nameForValue: aValue)
+		  ifNil: [ aValue printString ]
+		  ifNotNil: [ :name | name asString ]
 ]
 
 { #category : 'reporting' }

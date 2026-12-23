@@ -33,10 +33,10 @@ VkRegistryTest class >> constantClassesOutsideTheConstantsTag [
 
 { #category : 'rule' }
 VkRegistryTest class >> constantProtocols [
-	"The class-side protocols that hold a constant of a registry enum. VkStructureType and
-	 VkResult each file theirs under a protocol of their own."
+	"The class-side protocols that hold a constant: the generator's own, and the one this project
+	 files the constants it makes under."
 
-	^ #( #constants #'structure-types' #'result-codes' )
+	^ { #constants. VkBindingGenerator generatedProtocol }
 ]
 
 { #category : 'exceptions' }
@@ -99,25 +99,12 @@ VkRegistryTest class >> namePrefix [
 { #category : 'exceptions' }
 VkRegistryTest class >> registryNameOverrides [
 	"Class name -> selector -> the registry entry it stands for, where the selector is not that
-	 name after the enum prefix: it repeats the prefix (count1Bit), adds a word (perVertex),
-	 spans two enums (VkAttachmentOp) or names a policy (formatRenderedIn)."
+	 name after the enum prefix but names a policy (formatRenderedIn)."
 
 	^ Dictionary newFrom: {
-			  (#VkAttachmentOp -> (Dictionary newFrom: {
-					    (#loadClear -> 'VK_ATTACHMENT_LOAD_OP_CLEAR').
-					    (#loadDontCare -> 'VK_ATTACHMENT_LOAD_OP_DONT_CARE').
-					    (#storeStore -> 'VK_ATTACHMENT_STORE_OP_STORE').
-					    (#storeDiscard -> 'VK_ATTACHMENT_STORE_OP_DONT_CARE') })).
-			  (#VkImageType -> (Dictionary newFrom:
-					    { (#type2D -> 'VK_IMAGE_TYPE_2D') })).
 			  (#VkRenderConfig -> (Dictionary newFrom: {
 					    (#formatRenderedIn -> 'VK_FORMAT_B8G8R8A8_UNORM').
-					    (#subpassContents -> 'VK_SUBPASS_CONTENTS_INLINE') })).
-			  (#VkSampleCount -> (Dictionary newFrom:
-					    { (#count1Bit -> 'VK_SAMPLE_COUNT_1_BIT') })).
-			  (#VkVertexInputRate -> (Dictionary newFrom: {
-					    (#perVertex -> 'VK_VERTEX_INPUT_RATE_VERTEX').
-					    (#perInstance -> 'VK_VERTEX_INPUT_RATE_INSTANCE') })) }
+					    (#subpassContents -> 'VK_SUBPASS_CONTENTS_INLINE') })) }
 ]
 
 { #category : 'accessing' }
@@ -336,10 +323,18 @@ VkRegistryTest >> isOutsideTheRegistry: aSelector in: aClass [
 
 { #category : 'rule' }
 VkRegistryTest >> nameAfterEnumStem: aSelector in: aClass [
-	^ (self enumFor: aClass) ifNotNil: [ :enum |
-		  (self entryNameSqueezedAs: (self stemOf: enum name) , aSelector
-			   , (self vendorTailOf: enum name for: aSelector)) ifNotNil: [ :name |
-			  (enum values includesKey: name) ifTrue: [ name ] ifFalse: [ nil ] ] ]
+	"The entry of the enum of aClass that aSelector stands for, or nil. A constant that would
+	 begin with a digit repeats the last word of the enum, as type2D does, so the stem is tried
+	 without that word too."
+
+	| enum stem |
+	enum := (self enumFor: aClass) ifNil: [ ^ nil ].
+	stem := self stemOf: enum name.
+	{ stem. stem first: (stem findLast: [ :each | each isUppercase ]) - 1 } do: [ :start |
+		{ self class vendorSuffix. '' } do: [ :tail |
+			(self entryNameSqueezedAs: start , aSelector , tail) ifNotNil: [ :name |
+				(enum values includesKey: name) ifTrue: [ ^ name ] ] ] ].
+	^ nil
 ]
 
 { #category : 'rule' }
@@ -541,6 +536,34 @@ VkRegistryTest >> testNoExceptionRepeatsWhatTheRuleDerives [
 ]
 
 { #category : 'tests' }
+VkRegistryTest >> testNoGeneratedConstantHidesAnInheritedSelector [
+	"A constant named after something every class understands would answer a number to whoever
+	 asks the class for it, a tool of the image first of all."
+
+	| hiding |
+	hiding := self constantClasses flatCollect: [ :each |
+		          (each class selectorsInProtocol: VkBindingGenerator generatedProtocol) select: [ :selector |
+			          each superclass class canUnderstand: selector ] ].
+	self assert: hiding asArray equals: #(  )
+]
+
+{ #category : 'tests' }
+VkRegistryTest >> testTheEnumsAreWhatTheGeneratorWrites [
+	"Regenerating from this vk.xml would write no constant and remove none, and every class of
+	 constants the registry knows is in the manifest: one bound without an entry would be missed
+	 by the next regeneration."
+
+	| generator |
+	generator := VkBindingGenerator on: registry parser.
+	self
+		assert: (generator enumRows reject: [ :each | each value = 'current' ] thenCollect: [ :each | each name -> each value ]) asArray
+		equals: #(  ).
+	self
+		assert: (VkBindingGenerator enumNames collect: [ :each | each key ]) sorted asArray
+		equals: ((self constantClasses select: [ :each | (self enumFor: each) notNil ]) collect: [ :each | each name asString ]) sorted asArray
+]
+
+{ #category : 'tests' }
 VkRegistryTest >> testTheExceptionsViewShowsEachEntryWithItsStatus [
 	"The class-side Exceptions tab lists one row per entry of the tables, named by its subject,
 	 and every row of a green gate says the entry is still needed."
@@ -548,7 +571,7 @@ VkRegistryTest >> testTheExceptionsViewShowsEachEntryWithItsStatus [
 	| rows |
 	rows := (self class inspectorExceptions: SpPresenter new) items.
 	self assert: rows size equals: self exceptionEntries size.
-	self assert: ((rows collect: [ :each | each name ]) includes: 'VkAttachmentOp >> storeDiscard').
+	self assert: ((rows collect: [ :each | each name ]) includes: 'VkRenderConfig >> formatRenderedIn').
 	self assert: (rows allSatisfy: [ :each | each value endsWith: 'still needed' ])
 ]
 
@@ -564,17 +587,4 @@ VkRegistryTest >> testTheStructuresAreWhatTheGeneratorWrites [
 	self
 		assert: (generator structuresNeededBy: VkBindingGenerator structureNames) sorted asArray
 		equals: (self structuresUnderTheGate collect: [ :each | each name asString ]) sorted asArray
-]
-
-{ #category : 'rule' }
-VkRegistryTest >> vendorTailOf: anEnumName for: aSelector [
-	"The vendor tag an entry name ends with, unless the selector already carries it, as
-	 VkColorSpace srgbNonlinearKHR does."
-
-	| vendor |
-	vendor := self class vendorSuffix.
-	^ ((anEnumName endsWith: vendor) and: [
-		   (aSelector asLowercase endsWith: vendor asLowercase) not ])
-		  ifTrue: [ vendor ]
-		  ifFalse: [ '' ]
 ]

@@ -9,12 +9,21 @@ Class {
 	#instVars : [
 		'name',
 		'type',
-		'values'
+		'values',
+		'aliasNames'
 	],
 	#category : 'PharoVulkan-Generator-Vulkan',
 	#package : 'PharoVulkan-Generator',
 	#tag : 'Vulkan'
 }
+
+{ #category : 'accessing' }
+VkEnumDescriptor >> aliasNames [
+	"The names in values that are a second spelling of another one, such as the name an extension
+	 value kept after it was promoted."
+
+	^ aliasNames ifNil: [ aliasNames := Set new ]
+]
 
 { #category : 'inspecting' }
 VkEnumDescriptor >> describeValue: aNumber [
@@ -50,6 +59,13 @@ VkEnumDescriptor >> name [
 { #category : 'accessing' }
 VkEnumDescriptor >> name: aValue [
     name := aValue
+]
+
+{ #category : 'accessing' }
+VkEnumDescriptor >> ownNames [
+	"The names that are no alias, sorted, so each value has the one name the registry prefers."
+
+	^ (values keys reject: [ :each | self aliasNames includes: each ]) sorted asArray
 ]
 
 { #category : 'accessing' }

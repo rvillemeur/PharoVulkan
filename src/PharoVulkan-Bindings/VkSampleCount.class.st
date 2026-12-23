@@ -1,5 +1,5 @@
 "
-How many samples a pixel is made of, one constant per bit. Only the single sample count this project asks for is named; VkFlagConstants shows a bit no constant here carries as raw hex, so a view can never hide a count a device reported.
+How many samples a pixel is made of, VkSampleCountFlagBits, one constant per bit. count1Bit is one sample a pixel, no multisampling, and all this project asks for.
 
 VkRenderConfig class >> sampleCount1Bit delegates here, so the value has one home.
 "
@@ -11,17 +11,51 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkSampleCount class >> count16Bit [
+	"VK_SAMPLE_COUNT_16_BIT"
+
+	^ 16
+]
+
+{ #category : 'generated' }
 VkSampleCount class >> count1Bit [
-	"One sample per pixel: no multisampling. The higher counts are bits of their own — two,
-	 four and so on — and none is named here, because nothing in this project asks a device
-	 for more than one sample."
+	"VK_SAMPLE_COUNT_1_BIT"
 
 	^ 1
 ]
 
-{ #category : 'decoding' }
-VkSampleCount class >> namedBits [
+{ #category : 'generated' }
+VkSampleCount class >> count2Bit [
+	"VK_SAMPLE_COUNT_2_BIT"
 
-	^ { (self count1Bit -> #count1Bit) }
+	^ 2
+]
+
+{ #category : 'generated' }
+VkSampleCount class >> count32Bit [
+	"VK_SAMPLE_COUNT_32_BIT"
+
+	^ 32
+]
+
+{ #category : 'generated' }
+VkSampleCount class >> count4Bit [
+	"VK_SAMPLE_COUNT_4_BIT"
+
+	^ 4
+]
+
+{ #category : 'generated' }
+VkSampleCount class >> count64Bit [
+	"VK_SAMPLE_COUNT_64_BIT"
+
+	^ 64
+]
+
+{ #category : 'generated' }
+VkSampleCount class >> count8Bit [
+	"VK_SAMPLE_COUNT_8_BIT"
+
+	^ 8
 ]

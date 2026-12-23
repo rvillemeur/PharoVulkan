@@ -28,6 +28,15 @@ VkRegistryExamples class >> generatorOfARectangle [
 ]
 
 { #category : 'generator' }
+VkRegistryExamples class >> generatorOfAnEnum [
+	"One click: the generator over a registry whose VkImageLayout has three values. The Enums tab
+	 counts how far the constants of the image are from it, since the image holds the whole enum."
+
+	<sampleInstance>
+	^ VkBindingGenerator on: (self parserOf: self threeBlockRegistry)
+]
+
+{ #category : 'generator' }
 VkRegistryExamples class >> imageLayoutFromThreeBlocks [
 	"One click: VkImageLayout as the parser reads it from a small registry — UNDEFINED from its
 	 own block, DEPTH_ATTACHMENT_OPTIMAL from Vulkan 1.2 in the range of the extension it was

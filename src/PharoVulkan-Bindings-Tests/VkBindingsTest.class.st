@@ -672,14 +672,14 @@ VkBindingsTest >> testColourPassDescriptionsClearTheAttachmentAndLeaveItWhereItI
 		self assert: description flags equals: 0.
 		self assert: description format equals: VkFormat b8g8r8a8Unorm.
 		self assert: description samples equals: VkRenderConfig sampleCount1Bit.
-		self assert: description loadOp equals: VkAttachmentOp loadClear.
-		self assert: description storeOp equals: VkAttachmentOp storeStore.
+		self assert: description loadOp equals: VkAttachmentLoadOp clear.
+		self assert: description storeOp equals: VkAttachmentStoreOp store.
 		self
 			assert: description stencilLoadOp
-			equals: VkAttachmentOp loadDontCare.
+			equals: VkAttachmentLoadOp dontCare.
 		self
 			assert: description stencilStoreOp
-			equals: VkAttachmentOp storeDiscard.
+			equals: VkAttachmentStoreOp dontCare.
 		self assert: description initialLayout equals: VkImageLayout undefined.
 		self
 			assert: description finalLayout
@@ -1303,11 +1303,11 @@ VkBindingsTest >> testCullModeNamesNoCullingRatherThanAnEmptyString [
 	self assert: (VkCullMode nameForFlags: VkCullMode none) equals: 'none'.
 	self
 		assert: (VkCullMode nameForFlags: VkCullMode backBit)
-		equals: 'backBit'.
+		equals: 'Back'.
 	self
 		assert:
 		(VkCullMode nameForFlags: VkCullMode frontBit + VkCullMode backBit)
-		equals: 'frontBit|backBit'
+		equals: 'Front|Back'
 ]
 
 { #category : 'tests - structures' }
@@ -4026,8 +4026,8 @@ VkBindingsTest >> testPassRequestRowsNameTheLoadStoreAndLayoutsOfTheAttachment [
 	rows := [ description attachmentRows ] ensure: [
 	        description getHandle free ].
 	self assert: (rows at: #formatName) equals: 'b8g8r8a8Unorm'.
-	self assert: (rows at: #loadOpName) equals: 'loadClear'.
-	self assert: (rows at: #storeOpName) equals: 'storeStore'.
+	self assert: (rows at: #loadOpName) equals: 'clear'.
+	self assert: (rows at: #storeOpName) equals: 'store'.
 	self assert: (rows at: #initialLayoutName) equals: 'undefined'.
 	self assert: (rows at: #finalLayoutName) equals: 'transferSrcOptimal'.
 	self deny: (rows at: #usesStencil).
@@ -5091,15 +5091,15 @@ VkBindingsTest >> testSubgroupFeaturePredicateMatchesTheOperationBits [
 
 	| block everyBit supported |
 	block := VkPhysicalDeviceSubgroupProperties new.
-	everyBit := VkSubgroupFeature featureSelectors
+	everyBit := VkSubgroupFeature constantSelectors
 		            inject: 0
 		            into: [ :mask :each |
 			            mask bitOr: (VkSubgroupFeature perform: each) ].
-	supported := [ VkSubgroupFeature featureSelectors select: [ :each |
+	supported := [ VkSubgroupFeature constantSelectors select: [ :each |
 		           block supportsFeature: (VkSubgroupFeature perform: each) ] ].
 	self assert: supported value isEmpty.
 	block supportedOperations: everyBit.
-	self assert: supported value equals: VkSubgroupFeature featureSelectors
+	self assert: supported value equals: VkSubgroupFeature constantSelectors
 ]
 
 { #category : 'tests - layout' }
@@ -5262,7 +5262,7 @@ VkBindingsTest >> testSurfaceFormatChoicePrefersTheFormatTheProjectRendersIn [
 	other := VkSurfaceFormatKHR new.
 	other
 		format: VkFormat r32g32b32Sfloat;
-		colorSpace: VkColorSpace srgbNonlinearKHR.
+		colorSpace: VkColorSpace srgbNonlinear.
 	self
 		assert: (VkSurface formatPreferredFrom: { other. offered }) format
 		equals: VkSurface formatRenderedIn.
@@ -5283,7 +5283,7 @@ VkBindingsTest >> testSurfaceFormatRowsNameTheFormatAndTheColourSpace [
 	surfaceFormat := VkSwapchainExamples formatAWindowSurfaceMightReport.
 	rows := surfaceFormat formatRows.
 	self assert: (rows at: #formatName) equals: 'b8g8r8a8Unorm'.
-	self assert: (rows at: #colorSpaceName) equals: 'srgbNonlinearKHR'.
+	self assert: (rows at: #colorSpaceName) equals: 'srgbNonlinear'.
 	self assert: (rows at: #rendersThisProject).
 	surfaceFormat format: VkFormat r32g32Sfloat.
 	rows := surfaceFormat formatRows.
@@ -5567,7 +5567,7 @@ VkBindingsTest >> testSwapchainRequestRowsNameTheFormatTheTransformAndThePresent
 		        extent: VkImage exampleExtent.
 	rows := [ info swapchainRows ] ensure: [ info getHandle free ].
 	self assert: (rows at: #formatName) equals: 'b8g8r8a8Unorm'.
-	self assert: (rows at: #colorSpaceName) equals: 'srgbNonlinearKHR'.
+	self assert: (rows at: #colorSpaceName) equals: 'srgbNonlinear'.
 	self assert: (rows at: #extent) equals: VkImage exampleExtent.
 	self assert: (rows at: #preTransformNames) equals: 'Identity'.
 	self assert: (rows at: #compositeAlphaNames) equals: 'Opaque'.
@@ -6246,7 +6246,7 @@ VkBindingsTest >> testVertexDescriptionRowsNameTheRateAndTheFormat [
 	attributeRows := attribute attributeRows.
 	self
 		assert: (bindingRows at: #inputRateName)
-		equals: (VkVertexInputRate nameForValue: VkVertexInputRate perVertex)
+		equals: (VkVertexInputRate nameForValue: VkVertexInputRate vertex)
 				asString.
 	self assert: (bindingRows at: #stride) equals: binding stride.
 	self
@@ -6463,7 +6463,7 @@ VkBindingsTest >> testVertexLayoutDescribesAPositionAndAColourInOneVertex [
 		+ VkGraphicsPipeline colourByteCount.
 	self
 		assert: bindings first inputRate
-		equals: VkVertexInputRate perVertex.
+		equals: VkVertexInputRate vertex.
 	self assert: attributes size equals: 2.
 	self
 		assert: (attributes collect: [ :each | each location ]) asArray

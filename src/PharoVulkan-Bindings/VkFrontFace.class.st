@@ -1,5 +1,5 @@
 "
-Which winding of a triangle's vertices makes its front face, one constant per convention. Only the winding this project's vertex data uses is named; VkValueConstants answers nil for a value no constant here carries, so a view shows the raw number rather than a wrong name.
+Which winding of a triangle's vertices makes its front face. The vertex data of this project winds counterClockwise in framebuffer space, the convention Vulkan shares with OpenGL.
 "
 Class {
 	#name : 'VkFrontFace',
@@ -9,17 +9,16 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkFrontFace class >> constantProtocol [
+{ #category : 'generated' }
+VkFrontFace class >> clockwise [
+	"VK_FRONT_FACE_CLOCKWISE"
 
-	^ 'constants'
+	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkFrontFace class >> counterClockwise [
-	"A triangle whose vertices wind counter clockwise in framebuffer space is its front face.
-	 This is the winding the vertex data in this project is written in, and the convention
-	 Vulkan shares with OpenGL."
+	"VK_FRONT_FACE_COUNTER_CLOCKWISE"
 
 	^ 0
 ]

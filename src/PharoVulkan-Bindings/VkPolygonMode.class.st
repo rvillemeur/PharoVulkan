@@ -1,5 +1,5 @@
 "
-How a polygon is turned into fragments, one constant per mode. Only the mode this project draws with is named; VkValueConstants answers nil for a value no constant here carries, so a view shows the raw number rather than a wrong name.
+How a polygon is turned into fragments. This project draws with fill, every triangle filled. The line and point modes need the fillModeNonSolid feature, which nothing here enables.
 "
 Class {
 	#name : 'VkPolygonMode',
@@ -9,16 +9,30 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkPolygonMode class >> constantProtocol [
-
-	^ 'constants'
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkPolygonMode class >> fill [
-	"Every triangle is filled with fragments: the only polygon mode this project draws with.
-	 The line and point modes need the fillModeNonSolid feature, which nothing here enables."
+	"VK_POLYGON_MODE_FILL"
 
 	^ 0
+]
+
+{ #category : 'generated' }
+VkPolygonMode class >> fillRectangleNV [
+	"VK_POLYGON_MODE_FILL_RECTANGLE_NV"
+
+	^ 1000153000
+]
+
+{ #category : 'generated' }
+VkPolygonMode class >> line [
+	"VK_POLYGON_MODE_LINE"
+
+	^ 1
+]
+
+{ #category : 'generated' }
+VkPolygonMode class >> point [
+	"VK_POLYGON_MODE_POINT"
+
+	^ 2
 ]

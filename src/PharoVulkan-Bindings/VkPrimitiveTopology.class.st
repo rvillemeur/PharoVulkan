@@ -1,5 +1,5 @@
 "
-How the driver assembles primitives from the vertex run, one constant per topology. Only the topology this project draws with is named; VkValueConstants answers nil for a value no constant here carries, so a view shows the raw number rather than a wrong name.
+How the driver assembles primitives from the vertex run. Every draw in this project uses triangleList: three vertices make one triangle and the next three make the next one. The strip and fan topologies share vertices between triangles, which the vertex run here is not laid out for.
 
 VkRenderConfig class >> primitiveTopologyTriangleList delegates here, so the value has one home.
 "
@@ -11,17 +11,79 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkPrimitiveTopology class >> constantProtocol [
+{ #category : 'generated' }
+VkPrimitiveTopology class >> lineList [
+	"VK_PRIMITIVE_TOPOLOGY_LINE_LIST"
 
-	^ 'constants'
+	^ 1
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
+VkPrimitiveTopology class >> lineListWithAdjacency [
+	"VK_PRIMITIVE_TOPOLOGY_LINE_LIST_WITH_ADJACENCY"
+
+	^ 6
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> lineStrip [
+	"VK_PRIMITIVE_TOPOLOGY_LINE_STRIP"
+
+	^ 2
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> lineStripWithAdjacency [
+	"VK_PRIMITIVE_TOPOLOGY_LINE_STRIP_WITH_ADJACENCY"
+
+	^ 7
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> patchList [
+	"VK_PRIMITIVE_TOPOLOGY_PATCH_LIST"
+
+	^ 10
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> pointList [
+	"VK_PRIMITIVE_TOPOLOGY_POINT_LIST"
+
+	^ 0
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> triangleFan [
+	"VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN"
+
+	^ 5
+]
+
+{ #category : 'generated' }
 VkPrimitiveTopology class >> triangleList [
-	"Three vertices make one triangle and the next three make the next one: the shape every
-	 draw in this project uses. The strip and fan topologies share vertices between triangles,
-	 which the vertex run here is not laid out for."
+	"VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST"
 
 	^ 3
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> triangleListWithAdjacency [
+	"VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST_WITH_ADJACENCY"
+
+	^ 8
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> triangleStrip [
+	"VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP"
+
+	^ 4
+]
+
+{ #category : 'generated' }
+VkPrimitiveTopology class >> triangleStripWithAdjacency [
+	"VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP_WITH_ADJACENCY"
+
+	^ 9
 ]

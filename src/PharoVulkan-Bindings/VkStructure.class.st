@@ -133,14 +133,12 @@ VkStructure class >> setLabel [
 
 { #category : 'labels' }
 VkStructure class >> structureTypeNameFor: aValue [
-	"Found by asking VkStructureType which of its own constants answers the value the store
-	 holds, so a field report names the type the driver will read rather than restating a
-	 constant here. A value no constant answers is shown as the number it is."
-	^ (VkStructureType class selectors
-		   detect: [ :each |
-			   (VkStructureType class >> each) numArgs = 0 and: [
-				   (VkStructureType perform: each) = aValue ] ]
-		   ifNone: [ ^ aValue printString ]) asString
+	"The name VkStructureType gives the value the store holds, so a field report names the type
+	 the driver will read. A value no constant answers is shown as the number it is."
+
+	^ (VkStructureType nameForValue: aValue)
+		  ifNil: [ aValue printString ]
+		  ifNotNil: [ :name | name asString ]
 ]
 
 { #category : 'accessing' }

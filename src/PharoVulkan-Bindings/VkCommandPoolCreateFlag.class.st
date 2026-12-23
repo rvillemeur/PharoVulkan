@@ -1,5 +1,7 @@
 "
-The `VkCommandPoolCreateFlagBits` this project uses, with `namedBits` so the Pool tab can name a mask instead of printing it. `resetCommandBufferBit` is the one every pool here asks for: it lets a single command buffer be reset without resetting the whole pool, which is what re-recording one buffer per dispatch needs.
+How a command pool behaves, VkCommandPoolCreateFlagBits.
+
+resetCommandBufferBit is the one every pool here asks for: it lets one command buffer be reset on its own, with vkResetCommandBuffer or by beginning it again. Without it a buffer can only be recycled by resetting the whole pool.
 "
 Class {
 	#name : 'VkCommandPoolCreateFlag',
@@ -9,19 +11,23 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'decoding' }
-VkCommandPoolCreateFlag class >> namedBits [
-	"Value -> name for every pool creation bit this class names, lowest bit first. The decoder
-	 reads this list, so naming one more bit never touches the decoding itself."
+{ #category : 'generated' }
+VkCommandPoolCreateFlag class >> protectedBit [
+	"VK_COMMAND_POOL_CREATE_PROTECTED_BIT"
 
-	^ { (self resetCommandBufferBit -> 'ResetCommandBuffer') }
+	^ 4
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCommandPoolCreateFlag class >> resetCommandBufferBit [
-	"VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT. Lets one command buffer be reset on its
-	 own, with vkResetCommandBuffer or by beginning it again. Without it a buffer can only be
-	 recycled by resetting the whole pool."
+	"VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT"
 
-	^ 16r00000002
+	^ 2
+]
+
+{ #category : 'generated' }
+VkCommandPoolCreateFlag class >> transientBit [
+	"VK_COMMAND_POOL_CREATE_TRANSIENT_BIT"
+
+	^ 1
 ]

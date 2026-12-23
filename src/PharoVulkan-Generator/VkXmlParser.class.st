@@ -11,7 +11,8 @@ Class {
 		'types',
 		'commands',
 		'enums',
-		'aliases'
+		'aliases',
+		'vendorTags'
 	],
 	#category : 'PharoVulkan-Generator-Vulkan',
 	#package : 'PharoVulkan-Generator',
@@ -225,6 +226,7 @@ VkXmlParser >> parseFile: aFilePath [
 	commands := Dictionary new.
 	enums := Dictionary new.
 	aliases := OrderedCollection new.
+	self parseVendorTags.
 	self parseEnums.
 	self parseTypes.
 	self parseCommands
@@ -262,6 +264,12 @@ VkXmlParser >> parseTypes [
 ]
 
 { #category : 'parsing' }
+VkXmlParser >> parseVendorTags [
+	vendorTags := (xml childrenNamed: 'tags') flatCollect: [ :block |
+		              (block childrenNamed: 'tag') collect: [ :tag | tag at: 'name' ] ]
+]
+
+{ #category : 'parsing' }
 VkXmlParser >> resolveAlias: anAlias [
 	"Give the alias { enum descriptor. alias name. target name } the value of its target, and
 	 answer whether the target had one yet."
@@ -270,6 +278,7 @@ VkXmlParser >> resolveAlias: anAlias [
 	values := anAlias first values.
 	values at: anAlias third ifPresent: [ :value |
 		values at: anAlias second put: value.
+		anAlias first aliasNames add: anAlias second.
 		^ true ].
 	^ false
 ]
@@ -332,4 +341,11 @@ VkXmlParser >> valueOfLiteral: text named: entryName [
 	decimal := Integer readFrom: text ifFail: refuse.
 	decimal printString = text ifFalse: refuse.
 	^ decimal
+]
+
+{ #category : 'accessing' }
+VkXmlParser >> vendorTags [
+	"The tags the registry gives the authors of extensions, KHR among them, in its order."
+
+	^ vendorTags
 ]

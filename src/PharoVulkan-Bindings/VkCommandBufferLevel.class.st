@@ -1,5 +1,5 @@
 "
-The `VkCommandBufferLevel` values, with `nameForValue:` so the Buffer tab can name a level instead of printing it. A primary buffer is submitted to a queue; a secondary buffer is recorded into a primary one. This project allocates primary buffers only, and `VkCommandPool class >> allocationLevel` names the choice.
+The two levels of a command buffer. A primary buffer is submitted to a queue; a secondary buffer is recorded into a primary one. This project allocates primary buffers only, and VkCommandPool class >> allocationLevel names the choice.
 "
 Class {
 	#name : 'VkCommandBufferLevel',
@@ -9,17 +9,16 @@ Class {
 	#tag : 'Constants'
 }
 
-{ #category : 'reflecting' }
-VkCommandBufferLevel class >> constantProtocol [
-	^ #constants
-]
-
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCommandBufferLevel class >> primary [
+	"VK_COMMAND_BUFFER_LEVEL_PRIMARY"
+
 	^ 0
 ]
 
-{ #category : 'constants' }
+{ #category : 'generated' }
 VkCommandBufferLevel class >> secondary [
+	"VK_COMMAND_BUFFER_LEVEL_SECONDARY"
+
 	^ 1
 ]

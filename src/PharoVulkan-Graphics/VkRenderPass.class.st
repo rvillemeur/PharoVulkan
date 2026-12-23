@@ -187,10 +187,10 @@ VkRenderPass class >> describeColourAttachment: aDescription format: aFormat fin
 	aDescription
 		format: aFormat;
 		samples: VkRenderConfig sampleCount1Bit;
-		loadOp: VkAttachmentOp loadClear;
-		storeOp: VkAttachmentOp storeStore;
-		stencilLoadOp: VkAttachmentOp loadDontCare;
-		stencilStoreOp: VkAttachmentOp storeDiscard;
+		loadOp: VkAttachmentLoadOp clear;
+		storeOp: VkAttachmentStoreOp store;
+		stencilLoadOp: VkAttachmentLoadOp dontCare;
+		stencilStoreOp: VkAttachmentStoreOp dontCare;
 		initialLayout: VkImageLayout undefined;
 		finalLayout: aLayout.
 	^ aDescription
@@ -205,10 +205,10 @@ VkRenderPass class >> describeDepthAttachment: aDescription format: aFormat [
 	aDescription
 		format: aFormat;
 		samples: VkRenderConfig sampleCount1Bit;
-		loadOp: VkAttachmentOp loadClear;
-		storeOp: VkAttachmentOp storeDiscard;
-		stencilLoadOp: VkAttachmentOp loadDontCare;
-		stencilStoreOp: VkAttachmentOp storeDiscard;
+		loadOp: VkAttachmentLoadOp clear;
+		storeOp: VkAttachmentStoreOp dontCare;
+		stencilLoadOp: VkAttachmentLoadOp dontCare;
+		stencilStoreOp: VkAttachmentStoreOp dontCare;
 		initialLayout: VkImageLayout undefined;
 		finalLayout: VkImageLayout depthStencilAttachmentOptimal.
 	^ aDescription
