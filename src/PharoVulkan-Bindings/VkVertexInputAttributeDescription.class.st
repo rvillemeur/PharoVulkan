@@ -39,9 +39,7 @@ VkVertexInputAttributeDescription >> attributeRows [
 		  at: #location put: self location;
 		  at: #binding put: self binding;
 		  at: #formatName
-		  put: ((VkFormat nameForValue: self format)
-				   ifNil: [ self format printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkFormat labelForValue: self format);
 		  at: #offset put: self offset;
 		  yourself
 ]

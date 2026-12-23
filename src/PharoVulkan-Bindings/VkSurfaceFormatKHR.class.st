@@ -58,13 +58,9 @@ VkSurfaceFormatKHR >> formatRows [
 
 	^ Dictionary new
 		  at: #formatName
-		  put: ((VkFormat nameForValue: self format)
-				   ifNil: [ self format printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkFormat labelForValue: self format);
 		  at: #colorSpaceName
-		  put: ((VkColorSpace nameForValue: self colorSpace)
-				   ifNil: [ self colorSpace printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkColorSpace labelForValue: self colorSpace);
 		  at: #rendersThisProject put: self format = VkRenderConfig formatRenderedIn;
 		  yourself
 ]

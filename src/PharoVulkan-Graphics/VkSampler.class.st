@@ -102,16 +102,6 @@ VkSampler >> levelCount [
 	^ levelCount
 ]
 
-{ #category : 'private' }
-VkSampler >> nameOf: aValue in: aConstantClass [
-	"The selector of aConstantClass that answers aValue, so a row names the mode as the
-	 binding does rather than as a number."
-
-	^ (aConstantClass nameForValue: aValue)
-		  ifNil: [ aValue printString ]
-		  ifNotNil: [ :name | name asString ]
-]
-
 { #category : 'reporting' }
 VkSampler >> samplerRows [
 	"What the sampler was asked for, read from the very request it was built with, and whether
@@ -121,14 +111,14 @@ VkSampler >> samplerRows [
 	info := self class createInfoForLevels: (levelCount ifNil: [ 1 ]).
 	^ [
 	  {
-		  (PVFactRow name: 'Magnification' value: (self nameOf: info magFilter in: VkFilter)).
-		  (PVFactRow name: 'Minification' value: (self nameOf: info minFilter in: VkFilter)).
+		  (PVFactRow name: 'Magnification' value: (VkFilter labelForValue: info magFilter)).
+		  (PVFactRow name: 'Minification' value: (VkFilter labelForValue: info minFilter)).
 		  (PVFactRow
 			   name: 'Between levels'
-			   value: (self nameOf: info mipmapMode in: VkSamplerMipmapMode)).
+			   value: (VkSamplerMipmapMode labelForValue: info mipmapMode)).
 		  (PVFactRow
 			   name: 'At the edges'
-			   value: (self nameOf: info addressModeU in: VkSamplerAddressMode)).
+			   value: (VkSamplerAddressMode labelForValue: info addressModeU)).
 		  (PVFactRow name: 'Levels' value: levelCount printString).
 		  (PVFactRow name: 'Handle' value: (handle ifNil: [ 'released' ] ifNotNil: [ 'live' ])) } ]
 		  ensure: [ info getHandle free ]

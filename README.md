@@ -83,7 +83,7 @@ the browser and carry no meaning beyond that.
 
 | Test package | Test classes (tests) |
 |---|---|
-| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (338), `VkBindingGeneratorTest` (22), `VkRegistryTest` (11) |
+| `PharoVulkan-Bindings-Tests` | `VkBindingsTest` (339), `VkBindingGeneratorTest` (22), `VkRegistryTest` (11) |
 | `PharoVulkan-SPIRV-Tests` | `SpvBuilderTest` (42) |
 | `PharoVulkan-Compiler-Tests` | `PVCompilerTest` (111), `PVSpirvValidatorTest` (33) |
 | `PharoVulkan-Core-Tests` | `VkCoreTest` (75) |
@@ -92,7 +92,7 @@ the browser and carry no meaning beyond that.
 | `PharoVulkan-Documentation-Tests` | `PVCompilerArchitectureTest` (27), `PVSpirvArchitectureTest` (20), `PVCompileRecordingTest` (8) |
 | `PharoVulkan-Tests` | `PVArchitectureTest` (29), `PVDocumentationTest` (8), `PVExamplesTest` (7), `PVFactRowTest` (5) |
 
-979 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
+980 tests in all. Each test package also carries a `Fixtures` tag for the stubs its tests build, so
 the `Tests` tag holds test classes and nothing else.
 
 Which package may depend on which is stated as a test, not as a paragraph:

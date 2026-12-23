@@ -136,9 +136,7 @@ VkStructure class >> structureTypeNameFor: aValue [
 	"The name VkStructureType gives the value the store holds, so a field report names the type
 	 the driver will read. A value no constant answers is shown as the number it is."
 
-	^ (VkStructureType nameForValue: aValue)
-		  ifNil: [ aValue printString ]
-		  ifNotNil: [ :name | name asString ]
+	^ VkStructureType labelForValue: aValue
 ]
 
 { #category : 'accessing' }

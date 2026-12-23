@@ -105,24 +105,16 @@ VkImageCreateInfo >> imageRows [
 	 alone."
 
 	^ Dictionary new
-		  at: #imageTypeName put: ((VkImageType nameForValue: self imageType)
-				   ifNil: [ self imageType printString ]
-				   ifNotNil: [ :each | each asString ]);
-		  at: #formatName put: ((VkFormat nameForValue: self format)
-				   ifNil: [ self format printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  at: #imageTypeName put: (VkImageType labelForValue: self imageType);
+		  at: #formatName put: (VkFormat labelForValue: self format);
 		  at: #extent put: self extent width @ self extent height;
 		  at: #depth put: self extent depth;
 		  at: #mipLevels put: self mipLevels;
 		  at: #arrayLayers put: self arrayLayers;
-		  at: #tilingName put: ((VkImageTiling nameForValue: self tiling)
-				   ifNil: [ self tiling printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  at: #tilingName put: (VkImageTiling labelForValue: self tiling);
 		  at: #usageNames put: (VkImageUsage nameForFlags: self usage);
 		  at: #initialLayoutName
-		  put: ((VkImageLayout nameForValue: self initialLayout)
-				   ifNil: [ self initialLayout printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkImageLayout labelForValue: self initialLayout);
 		  at: #sharedBetweenQueueFamilies
 		  put: self sharingMode ~= VkRenderConfig sharingModeExclusive;
 		  yourself

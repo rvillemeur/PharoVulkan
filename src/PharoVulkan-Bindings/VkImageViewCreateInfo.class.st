@@ -116,17 +116,6 @@ VkImageViewCreateInfo >> inspectorView: aBuilder [
 		  in: aBuilder
 ]
 
-{ #category : 'reporting' }
-VkImageViewCreateInfo >> nameForSwizzle: aValue [
-	"The name VkComponentSwizzle carries for one channel's source, as a string, so a row and
-	 the test that reads it compare strings. A value no constant names is shown as the number
-	 it is rather than hidden behind nil."
-
-	^ (VkComponentSwizzle nameForValue: aValue)
-		  ifNil: [ aValue printString ]
-		  ifNotNil: [ :name | name asString ]
-]
-
 { #category : 'accessing - structure variables' }
 VkImageViewCreateInfo >> pNext [
 	"This method was automatically generated"
@@ -174,13 +163,11 @@ VkImageViewCreateInfo >> viewRows [
 
 	| swizzles |
 	swizzles := #( #r #g #b #a ) collect: [ :each |
-		            self nameForSwizzle: (self components perform: each) ].
+		            VkComponentSwizzle labelForValue: (self components perform: each) ].
 	^ Dictionary new
 		  at: #imageSet put: self image isNull not;
 		  at: #formatName
-		  put: ((VkFormat nameForValue: self format)
-				   ifNil: [ self format printString ]
-				   ifNotNil: [ :name | name asString ]);
+		  put: (VkFormat labelForValue: self format);
 		  at: #aspectNames
 		  put: (VkImageAspect nameForFlags: self subresourceRange aspectMask);
 		  at: #mipLevels
@@ -193,7 +180,7 @@ VkImageViewCreateInfo >> viewRows [
 		  at: #swizzleNames put: (', ' join: swizzles);
 		  at: #identitySwizzle
 		  put: (swizzles allSatisfy: [ :each |
-					   each = (self nameForSwizzle: VkComponentSwizzle identity) ]);
+					   each = (VkComponentSwizzle labelForValue: VkComponentSwizzle identity) ]);
 		  yourself
 ]
 

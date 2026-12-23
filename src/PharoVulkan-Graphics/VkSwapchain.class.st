@@ -332,9 +332,7 @@ VkSwapchain >> formatName [
 	 the swapchain and the scene cannot name one format two ways."
 
 	format ifNil: [ ^ nil ].
-	^ (VkFormat nameForValue: format)
-		  ifNil: [ format printString ]
-		  ifNotNil: [ :each | each asString ]
+	^ VkFormat labelForValue: format
 ]
 
 { #category : 'accessing' }

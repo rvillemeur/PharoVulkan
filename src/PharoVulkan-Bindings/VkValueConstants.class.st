@@ -1,7 +1,7 @@
 "
 Abstract home of the enumeration constant classes, whose values are whole numbers rather than bits: one constant is the whole answer, so a value maps to at most one name.
 
-The constants of a subclass are written by VkBindingGenerator from vk.xml, all the values of the enum, in the protocol constantProtocol names. Subclasses inherit the reverse lookup, nameForValue:, which derives its answer by reflection rather than from a second table that could drift. A constant this project makes goes in another protocol and names no value.
+The constants of a subclass are written by VkBindingGenerator from vk.xml, all the values of the enum, in the protocol constantProtocol names. Subclasses inherit the reverse lookup, nameForValue:, which derives its answer by reflection rather than from a second table that could drift, and labelForValue:, which a view sends because it shows the number of a value no constant names. A constant this project makes goes in another protocol and names no value.
 
 The bitmask constants are a different shape and live under VkFlagConstants, where a value decodes to several names joined together.
 "
@@ -27,6 +27,14 @@ VkValueConstants class >> constantSelectors [
 	 class-side selector would include this one and recurse until the session dies."
 
 	^ (self class selectorsInProtocol: self constantProtocol) sorted asArray
+]
+
+{ #category : 'reflecting' }
+VkValueConstants class >> labelForValue: anInteger [
+	"What a view shows for that value: the name of its constant, or the number when none carries
+	 it."
+
+	^ ((self nameForValue: anInteger) ifNil: [ anInteger ]) asString
 ]
 
 { #category : 'reflecting' }

@@ -47,22 +47,12 @@ VkAttachmentDescription >> attachmentRows [
 	 tab leaves the store alone."
 
 	^ Dictionary new
-		  at: #formatName put: ((VkFormat nameForValue: self format)
-				   ifNil: [ self format printString ]
-				   ifNotNil: [ :each | each asString ]);
-		  at: #loadOpName put: ((VkAttachmentLoadOp nameForValue: self loadOp)
-				   ifNil: [ self loadOp printString ]
-				   ifNotNil: [ :each | each asString ]);
-		  at: #storeOpName put: ((VkAttachmentStoreOp nameForValue: self storeOp)
-				   ifNil: [ self storeOp printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  at: #formatName put: (VkFormat labelForValue: self format);
+		  at: #loadOpName put: (VkAttachmentLoadOp labelForValue: self loadOp);
+		  at: #storeOpName put: (VkAttachmentStoreOp labelForValue: self storeOp);
 		  at: #initialLayoutName
-		  put: ((VkImageLayout nameForValue: self initialLayout)
-				   ifNil: [ self initialLayout printString ]
-				   ifNotNil: [ :each | each asString ]);
-		  at: #finalLayoutName put: ((VkImageLayout nameForValue: self finalLayout)
-				   ifNil: [ self finalLayout printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkImageLayout labelForValue: self initialLayout);
+		  at: #finalLayoutName put: (VkImageLayout labelForValue: self finalLayout);
 		  at: #usesStencil
 		  put: (self stencilLoadOp ~= VkAttachmentLoadOp dontCare or: [
 				   self stencilStoreOp ~= VkAttachmentStoreOp dontCare ]);

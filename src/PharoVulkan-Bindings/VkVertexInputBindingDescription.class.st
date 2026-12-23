@@ -49,9 +49,7 @@ VkVertexInputBindingDescription >> bindingRows [
 		  at: #binding put: self binding;
 		  at: #stride put: self stride;
 		  at: #inputRateName
-		  put: ((VkVertexInputRate nameForValue: self inputRate)
-				   ifNil: [ self inputRate printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkVertexInputRate labelForValue: self inputRate);
 		  yourself
 ]
 

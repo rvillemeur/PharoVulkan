@@ -63,9 +63,7 @@ VkPipelineDynamicStateCreateInfo >> dynamicStateRows [
 		  at: #stateRunGiven put: self pDynamicStates isNull not;
 		  at: #dynamicStateNames
 		  put: (', ' join: (self dynamicStateValues collect: [ :each |
-					    (VkDynamicState nameForValue: each)
-						    ifNil: [ each printString ]
-						    ifNotNil: [ :name | name asString ] ]));
+					    VkDynamicState labelForValue: each ]));
 		  yourself
 ]
 

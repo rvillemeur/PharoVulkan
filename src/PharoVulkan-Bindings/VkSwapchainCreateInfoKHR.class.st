@@ -350,13 +350,9 @@ VkSwapchainCreateInfoKHR >> swapchainRows [
 		  at: #surfaceSet put: self surface isNull not;
 		  at: #minImageCount put: self minImageCount;
 		  at: #formatName
-		  put: ((VkFormat nameForValue: self imageFormat)
-				   ifNil: [ self imageFormat printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkFormat labelForValue: self imageFormat);
 		  at: #colorSpaceName
-		  put: ((VkColorSpace nameForValue: self imageColorSpace)
-				   ifNil: [ self imageColorSpace printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkColorSpace labelForValue: self imageColorSpace);
 		  at: #extent put: self imageExtent width @ self imageExtent height;
 		  at: #imageArrayLayers put: self imageArrayLayers;
 		  at: #usageNames put: (VkImageUsage nameForFlags: self imageUsage);

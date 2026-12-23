@@ -56,9 +56,7 @@ VkPipelineInputAssemblyStateCreateInfo >> inputAssemblyRows [
 
 	^ Dictionary new
 		  at: #topologyName
-		  put: ((VkPrimitiveTopology nameForValue: self topology)
-				   ifNil: [ self topology printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkPrimitiveTopology labelForValue: self topology);
 		  at: #primitiveRestart put: self primitiveRestartEnable ~= 0;
 		  yourself
 ]

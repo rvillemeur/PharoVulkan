@@ -166,6 +166,15 @@ VkBindingsTest >> testATypeDescriptorShowsItsMembersAsCDeclaresThem [
 		equals: #( #( 'pNext' 'void*' ) #( 'blendConstants' 'float[4]' ) #( 'mask' 'uint32_t:8' ) )
 ]
 
+{ #category : 'tests' }
+VkBindingsTest >> testAValueNoConstantCarriesIsLabelledWithItsNumber [
+	"A view shows the name of a value, and never a blank: a driver may answer a value newer than
+	 the registry these bindings were written from."
+
+	self assert: (VkFilter labelForValue: VkFilter linear) equals: 'linear'.
+	self assert: (VkFilter labelForValue: -1) equals: '-1'
+]
+
 { #category : 'tests - structures' }
 VkBindingsTest >> testAccessAndStageFlagsNameTheirOwnBits [
 	"The barrier's view shows four masks, so the two classes that hold the bits are the classes

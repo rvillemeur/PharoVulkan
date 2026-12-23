@@ -219,14 +219,10 @@ VkPipelineRasterizationStateCreateInfo >> rasterizationRows [
 
 	^ Dictionary new
 		  at: #polygonModeName
-		  put: ((VkPolygonMode nameForValue: self polygonMode)
-				   ifNil: [ self polygonMode printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkPolygonMode labelForValue: self polygonMode);
 		  at: #cullModeNames put: (VkCullMode nameForFlags: self cullMode);
 		  at: #frontFaceName
-		  put: ((VkFrontFace nameForValue: self frontFace)
-				   ifNil: [ self frontFace printString ]
-				   ifNotNil: [ :each | each asString ]);
+		  put: (VkFrontFace labelForValue: self frontFace);
 		  at: #lineWidth put: self lineWidth;
 		  at: #depthClamp put: self depthClampEnable ~= 0;
 		  at: #rasterizationDiscarded put: self rasterizerDiscardEnable ~= 0;
