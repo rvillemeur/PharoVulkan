@@ -4,7 +4,7 @@ Written 2026-12-23, against `bce2a17`. The review read PharoVulkan and VectorGra
 document holds the PharoVulkan findings, the rules both projects share, and the order of work for
 both. The VectorGraphics findings are in `VectorGraphics/doc/REVIEW-2-PLAN.md`.
 
-Points are executed one at a time, each on the user's word. Points 1 to 5 are done.
+Points are executed one at a time, each on the user's word. Points 1 to 6 are done.
 
 ## Verdict
 
@@ -104,7 +104,7 @@ For PharoVulkan:
 | 3 | Correct false documentation; add licence, `.gitignore`, CI for driver-free groups | high | low | done |
 | 4 | Change the rules, archive finished plans | high | low | done |
 | 5 | Delete dead code, narrow the broad handler | medium | low | done |
-| 6 | Cover `VectorGraphics-Engine` and the SVG commands | medium | low | |
+| 6 | Cover `VectorGraphics-Engine` and the SVG commands | medium | low | done |
 | 7 | Extract the glyph record reader, split `VGTiledFillEncoding` | medium | medium | |
 | 8 | Move demonstration classes out of library packages | low | medium | |
 
