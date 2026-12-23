@@ -161,7 +161,7 @@ PVLetterF class >> matrixForTurn: aNumber [
 	letterF := self new.
 	centre := letterF extent / 2.0.
 	^ (self projectionFor: letterF)
-	  * ((PVMat4 rotationY: aNumber)
+	  * ((self turnMatrixFor: aNumber)
 		   *
 		   (PVMat4
 			    translationX: centre x negated
@@ -330,6 +330,14 @@ PVLetterF class >> topRungRectangle [
 	"The upper arm of the F, reaching right from the column."
 
 	^ 30 @ 0 corner: 100 @ 30
+]
+
+{ #category : 'geometry' }
+PVLetterF class >> turnMatrixFor: aNumber [
+	"The turn about the y axis alone, which is what a direction such as a normal goes through:
+	 it has no place to move from and nothing to project."
+
+	^ PVMat4 rotationY: aNumber
 ]
 
 { #category : 'geometry' }

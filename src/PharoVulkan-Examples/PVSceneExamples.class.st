@@ -137,6 +137,23 @@ PVSceneExamples class >> renderedColouredFOnThisMachine [
 	  scene ] ensure: [ context destroy ]
 ]
 
+{ #category : 'examples' }
+PVSceneExamples class >> renderedLitFOnThisMachine [
+	"One click: the letter F under one light, drawn once into an image of its own on whatever
+	 device this machine offers, every Vulkan object released before the scene is handed back.
+	 The Expected versus measured tab holds each face it shows to the brightness its normal
+	 predicts: the front nearly full, the side beside it at the ambient floor."
+
+	<sampleInstance>
+	| context scene |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  scene := PVOffscreenLitFScene on: context extent: PVOffscreenLitFScene exampleExtent.
+	  scene renderOnce.
+	  scene destroy.
+	  scene ] ensure: [ context destroy ]
+]
+
 { #category : 'textured F' }
 PVSceneExamples class >> renderedSteepTexturedFOnThisMachine [
 	"One click: the textured letter F turned nearly edge on, so the front of its column shows

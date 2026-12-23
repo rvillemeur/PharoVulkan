@@ -37,6 +37,16 @@ PVDrawingExamples class >> descriptorsOfTheColouredF [
 ]
 
 { #category : 'examples' }
+PVDrawingExamples class >> litF [
+	"One click: the solid letter F under one directional light, which pushes two matrices and
+	 reads nine floats a vertex. The Light tab shows how bright its front is at each turn. Pure
+	 object memory."
+
+	<sampleInstance>
+	^ PVLitFDrawing new
+]
+
+{ #category : 'examples' }
 PVDrawingExamples class >> texturedF [
 	"One click: the solid letter F with a checkerboard on every face, which asks for depth,
 	 pushes a matrix and reads five floats a vertex. Pure object memory; the Shaders tab of its

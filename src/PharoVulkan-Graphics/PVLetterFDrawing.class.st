@@ -1,5 +1,5 @@
 "
-What every drawing of the solid letter F shares, whatever it paints the faces with: the PVLetterF it draws from (letterF), the vertex count, the depth a solid needs so the nearest face wins each pixel, and the matrix of the turn, matrixForTurn:, which recordDrawInto:layout:turn: pushes before the draw that reads it. A subclass names its shader pair and the vertex bytes that pair reads. Abstract.
+What every drawing of the solid letter F shares, whatever it paints the faces with: the PVLetterF it draws from (letterF), the vertex count, the depth a solid needs so the nearest face wins each pixel, and the matrix of the turn, matrixForTurn:, whose bytes pushedBytesForTurn: answers and recordDrawInto:layout:turn: pushes before the draw that reads them. A subclass names its shader pair and the vertex bytes that pair reads. Abstract.
 "
 Class {
 	#name : 'PVLetterFDrawing',
@@ -31,12 +31,20 @@ PVLetterFDrawing >> matrixForTurn: anAngle [
 ]
 
 { #category : 'recording' }
+PVLetterFDrawing >> pushedBytesForTurn: anAngle [
+	"What the frame pushes for one turn: the matrix the letter is placed with. A drawing whose
+	 shaders read more after it adds to these bytes."
+
+	^ (self matrixForTurn: anAngle) pushConstantBytes
+]
+
+{ #category : 'recording' }
 PVLetterFDrawing >> recordDrawInto: aCommandBuffer layout: aPipelineLayout turn: anAngle [
 	"The letter's shaders take its matrix as a push constant, which has to be recorded before
 	 the draw that reads it."
 
 	aCommandBuffer
-		pushConstants: (self matrixForTurn: anAngle) pushConstantBytes
+		pushConstants: (self pushedBytesForTurn: anAngle)
 		layout: aPipelineLayout.
 	super recordDrawInto: aCommandBuffer layout: aPipelineLayout turn: anAngle
 ]

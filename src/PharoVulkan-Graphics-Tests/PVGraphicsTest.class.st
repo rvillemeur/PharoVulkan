@@ -2398,6 +2398,28 @@ PVGraphicsTest >> testTheFacesOfTheSolidFAreToldApartAtAGlance [
 			description: pair printString , ' look alike' ]
 ]
 
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheFrontOfTheLetterBrightensAndDarkensAsItTurns [
+	"Seen square on the front shows 0.84 of its colour. Turned to face the light it shows all of
+	 it, and turned past sixty degrees the other way it keeps the ambient part alone, although a
+	 viewer still sees it."
+
+	| drawing front brightness |
+	drawing := PVLitFDrawing new.
+	front := drawing letterF faces first.
+	brightness := [ :angle | drawing brightnessOf: front atTurn: angle ].
+	self assert: (brightness value: 0.0) closeTo: 0.84.
+	self
+		assert: (brightness value: PVOffscreenLitFScene turnTowardsTheLight)
+		closeTo: 1.0.
+	self
+		assert: (brightness value: PVOffscreenLitFScene turnAwayFromTheLight)
+		closeTo: 0.2.
+	self
+		assert: (drawing litColourOf: front atTurn: PVOffscreenLitFScene turnAwayFromTheLight)
+		equals: (PVLetterF frontColumnColour collect: [ :each | (each * 0.2) rounded ])
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testTheIdentityMatrixLeavesAPointWhereItIs [
 	"The identity is the matrix every other one is built from, so it is the first fact."
@@ -2580,6 +2602,59 @@ PVGraphicsTest >> testTheLightThePixelRulesReadIsTheOneTheShaderSourceUses [
 ]
 
 { #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitDrawingPushesTheTurnAfterTheMatrixOfTheLetter [
+	"The block the vertex half declares holds the matrix that places a vertex and then the one
+	 that turns its normal, so the bytes go out in that order, and they fill the range the pair
+	 declares. The coloured drawing still pushes the first of them alone."
+
+	| angle placing turning |
+	angle := Float pi / 5.
+	placing := (PVLetterF matrixForTurn: angle) pushConstantBytes.
+	turning := (PVMat4 rotationY: angle) pushConstantBytes.
+	self assert: (PVLitFDrawing new pushedBytesForTurn: angle) equals: placing , turning.
+	self
+		assert: (PVLitFDrawing new pushedBytesForTurn: angle) size
+		equals: PVLitFShaders pushConstantByteCount.
+	self assert: (PVColouredFDrawing new pushedBytesForTurn: angle) equals: placing
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitDrawingUploadsNineFloatsAVertexAndDrawsWithTheLitPair [
+	| drawing |
+	drawing := PVLitFDrawing new.
+	self assert: PVLitFDrawing shaders equals: PVLitFShaders.
+	self assert: drawing vertexBytes equals: PVLetterF new litVertexBytes.
+	self assert: PVLitFDrawing vertexDataSize equals: drawing vertexBytes size.
+	self assert: drawing usesDepth
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitFOffscreenRenderKeepsItsPixelRulesAtEveryTurnOfTheGateOnThisMachine [
+	"The light the shader computes against the light the rules predict, on the pixels: square on,
+	 facing the light, turned away from it, and showing its back. A normal left unturned, turned
+	 the wrong way or read from the wrong offset fails one of the four."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self
+		rendered: PVOffscreenLitFScene
+		on: context
+		testingDepth: true
+		do: [ :scene |
+			PVOffscreenLitFScene gateTurns do: [ :angle |
+				scene turn: angle.
+				scene renderOnce.
+				self assert: scene pixelRules size >= 3.
+				scene pixelRules do: [ :rule |
+					self
+						assert: (rule holdsFor: (scene pixelAt: rule position))
+						description: rule description , ' at ' , rule position printString , ' found '
+							, (scene pixelAt: rule position) printString ] ] ] ] ensure: [
+		context destroy ]
+]
+
+{ #category : 'tests - lit F' }
 PVGraphicsTest >> testTheLitPairReadsThreeAttributesAndTwoPushedMatrices [
 	"The interface of the lit pair, read from the words of its modules: a position, a normal and
 	 a colour come in, one block holds both matrices, and the fragment half reads the two values
@@ -2604,6 +2679,33 @@ PVGraphicsTest >> testTheLitPairReadsThreeAttributesAndTwoPushedMatrices [
 	self
 		assert: PVLitFShaders pushConstantByteCount
 		equals: 2 * PVMat4 byteCount
+]
+
+{ #category : 'tests - lit F' }
+PVGraphicsTest >> testTheLitRulesNameEveryFaceWhoseMiddleIsSeen [
+	"Without a device: at every turn of the gate the rules hold the three rectangles that look at
+	 the viewer to a colour, and the two notches of the letter seen square on to the clear
+	 colour. Over the whole gate a face at full brightness and a face at the ambient floor are
+	 both probed, or the light could be left out of the shader unnoticed."
+
+	| scene descriptions |
+	scene := PVOffscreenLitFScene new.
+	scene turn: 0.0.
+	descriptions := (scene
+		                 predictedRulesOn: PVOffscreenLitFScene exampleExtent
+		                 testingDepth: true) collect: [ :each | each description ].
+	self assert: descriptions size equals: 5.
+	self assert: (descriptions count: [ :each | each = 'cleared' ]) equals: 2.
+	self
+		assert: (descriptions count: [ :each | each includesSubstring: 'lit 0.84' ])
+		equals: 3.
+	descriptions := PVOffscreenLitFScene gateTurns flatCollect: [ :angle |
+		                scene turn: angle.
+		                (scene
+			                 predictedRulesOn: PVOffscreenLitFScene exampleExtent
+			                 testingDepth: true) collect: [ :each | each description ] ].
+	self assert: (descriptions anySatisfy: [ :each | each includesSubstring: 'lit 1.0' ]).
+	self assert: (descriptions anySatisfy: [ :each | each includesSubstring: 'lit 0.2 ' ])
 ]
 
 { #category : 'tests - lit F' }
