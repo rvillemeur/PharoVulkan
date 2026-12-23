@@ -123,6 +123,16 @@ PVGeometryExamples class >> projectedLetterFTurnedASixth [
 ]
 
 { #category : 'examples' }
+PVGeometryExamples class >> projectedLettersOfTheCircle [
+	"One click: the five letters as the camera of the gate sees them. The Probes tab says how many
+	 faces of each show, where one hides another and where nothing stands between two."
+
+	<sampleInstance>
+	^ PVOffscreenLetterCircleScene new projectedOn:
+		  PVOffscreenLetterCircleScene exampleExtent
+]
+
+{ #category : 'examples' }
 PVGeometryExamples class >> quarterTurnAboutY [
 	"One click: the turn the window scene applies to the F, a quarter of the way through its
 	 revolution. Right-handed, so it sends z towards x. Pure object memory."

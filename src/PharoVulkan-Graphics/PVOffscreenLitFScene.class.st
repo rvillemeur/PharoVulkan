@@ -104,9 +104,14 @@ PVOffscreenLitFScene >> predictedRulesOn: anExtent testingDepth: aBoolean [
 
 { #category : 'private' }
 PVOffscreenLitFScene >> ruleAt: aPixel showing: aFace [
+	^ self ruleAt: aPixel showing: aFace turned: self turn
+]
+
+{ #category : 'private' }
+PVOffscreenLitFScene >> ruleAt: aPixel showing: aFace turned: radians [
 	| brightness colour |
-	brightness := self drawing brightnessOf: aFace atTurn: self turn.
-	colour := self drawing litColourOf: aFace atTurn: self turn.
+	brightness := self drawing brightnessOf: aFace atTurn: radians.
+	colour := self drawing litColourOf: aFace atTurn: radians.
 	^ PVPixelRule
 		  at: aPixel
 		  saying:

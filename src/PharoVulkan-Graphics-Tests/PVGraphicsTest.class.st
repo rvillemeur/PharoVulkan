@@ -180,6 +180,15 @@ PVGraphicsTest class >> testPackageNames [
 			   each name endsWith: self testPackageNameSuffix ] ]) collect: [ :each | each name ]
 ]
 
+{ #category : 'helpers - drawing' }
+PVGraphicsTest >> assertEveryPixelRuleOf: aScene [
+	aScene pixelRules do: [ :rule |
+		self
+			assert: (rule holdsFor: (aScene pixelAt: rule position))
+			description: rule description , ' at ' , rule position printString , ' found '
+				, (aScene pixelAt: rule position) printString ]
+]
+
 { #category : 'helpers - matrix' }
 PVGraphicsTest >> assertMatrix: aMatrix maps: aPoint to: expectedPoint [
 	"A rotation answers irrational floats, so the three coordinates are compared within a
@@ -316,6 +325,15 @@ PVGraphicsTest >> pressCloseOnEveryWatchedWindow [
 		window deliverEvent: (OSWindowCloseEvent new
 				 window: window;
 				 yourself) ]
+]
+
+{ #category : 'helpers - geometry' }
+PVGraphicsTest >> projectedLettersAtTurn: radians [
+	"The circle as the camera sees it that far round, on the extent the gate renders at."
+
+	^ PVOffscreenLetterCircleScene new
+		  turn: radians;
+		  projectedOn: PVOffscreenLetterCircleScene exampleExtent
 ]
 
 { #category : 'helpers - geometry' }
@@ -1580,6 +1598,16 @@ PVGraphicsTest >> testEveryGraphicsClassIsExercisedOnADeviceOrSaysWhyNot [
 	self
 		assertCollection: (exempt reject: [ :each | uncovered includes: each ])
 		hasSameElements: #(  )
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testEveryLetterOfTheCircleShowsTheMiddleOfAFaceAtEveryTurnOfTheGate [
+	PVOffscreenLetterCircleScene gateTurns do: [ :angle |
+		| probes |
+		probes := (self projectedLettersAtTurn: angle) faceProbesTestingDepth: true.
+		self
+			assert: (probes collect: [ :each | each value key ]) asSet size
+			equals: PVLetterCircleDrawing letterCount ]
 ]
 
 { #category : 'tests - lit F' }
@@ -2862,6 +2890,20 @@ PVGraphicsTest >> testTheFrontOfTheLetterBrightensAndDarkensAsItTurns [
 		equals: (PVLetterF frontColumnColour collect: [ :each | (each * 0.2) rounded ])
 ]
 
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheGateSeesALetterHideALetterDrawnAfterItAndAGapBetweenTwo [
+	"The letter that hides must be drawn before the one it hides, or the order of the draw alone
+	 would paint the right picture and the depth test would go unproved."
+
+	PVOffscreenLetterCircleScene gateTurns do: [ :angle |
+		| projected overlaps |
+		projected := self projectedLettersAtTurn: angle.
+		overlaps := projected overlapProbesTestingDepth: true.
+		self assert: (overlaps anySatisfy: [ :each |
+				 each value key < (projected visibleHitAt: each key testingDepth: false) key ]).
+		self deny: projected gapProbes isEmpty ]
+]
+
 { #category : 'tests - matrix' }
 PVGraphicsTest >> testTheIdentityMatrixLeavesAPointWhereItIs [
 	"The identity is the matrix every other one is built from, so it is the first fact."
@@ -2907,6 +2949,45 @@ PVGraphicsTest >> testTheInverseOfTheLettersMatrixUndoesIt [
 		self assert: ((back at: axis) - (point at: axis)) abs < 1.0e-9 ].
 	self assert: (back at: 4) equals: 1.0.
 	self assert: PVMat4 identity inverse elements equals: PVMat4 identity elements
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheLetterCircleKeepsItsPixelRulesAtEveryTurnOfTheGateOnThisMachine [
+	"Place, colour and light of each letter, the hiding of one by another and the gaps between
+	 them, on the pixels and from two places of the camera."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self
+		rendered: PVOffscreenLetterCircleScene
+		on: context
+		testingDepth: true
+		do: [ :scene |
+			PVOffscreenLetterCircleScene gateTurns do: [ :angle |
+				scene turn: angle.
+				scene renderOnce.
+				self assertEveryPixelRuleOf: scene ] ] ] ensure: [ context destroy ]
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheLetterCircleWithoutDepthPaintsAHiddenLetterOnThisMachine [
+	"The control: with no depth attachment the draw order decides, so the render keeps the rules
+	 predicted for that order and breaks at least one of those a depth test keeps."
+
+	| context |
+	context := VkContext offscreenGraphicsContext.
+	[
+	self
+		rendered: PVOffscreenLetterCircleScene
+		on: context
+		testingDepth: false
+		do: [ :scene |
+			| tested |
+			self assertEveryPixelRuleOf: scene.
+			tested := scene predictedRulesOn: scene target extent testingDepth: true.
+			self deny: (tested allSatisfy: [ :rule |
+					 rule holdsFor: (scene pixelAt: rule position) ]) ] ] ensure: [ context destroy ]
 ]
 
 { #category : 'tests - letter F shaders' }
@@ -3218,6 +3299,36 @@ PVGraphicsTest >> testTheMatrixViewShowsTheFourRowsAndThePushConstantSize [
 		assert: (values value: (presenter items detect: [ :each |
 					  (names value: each) = 'Origin maps to' ]))
 		equals: (matrix transformX: 0.0 y: 0.0 z: 0.0) printString
+]
+
+{ #category : 'tests - letter circle' }
+PVGraphicsTest >> testTheNearestOfSeveralLettersWinsAPixelAndTheLastDrawnWinsItWithoutDepth [
+	"Two letters one behind the other on the camera's axis: the near one wins whichever is drawn
+	 first, and without a depth test the last one drawn does."
+
+	| camera near far extent middle |
+	extent := PVOffscreenLetterCircleScene exampleExtent.
+	camera := PVCamera
+		          circlingAt: 0
+		          radius: 500.0
+		          height: 0.0
+		          aspectRatio: extent x / extent y.
+	near := PVLetterPlacement at: #( 0.0 0.0 -20.0 ) turn: 0.0.
+	far := PVLetterPlacement at: #( 0.0 0.0 60.0 ) turn: 0.0.
+	{ { near. far }. { far. near } } do: [ :placements |
+		| projected |
+		projected := PVProjectedLetters camera: camera placements: placements extent: extent.
+		middle := (projected letters at: (placements indexOf: near)) pixelOf:
+			          (PVLetterF new frontFaces first pointAtTextureCoordinates: 0.5 @ 0.5).
+		self
+			assert: (projected visibleHitAt: middle testingDepth: true) key
+			equals: (placements indexOf: near).
+		self assert: (projected visibleHitAt: middle testingDepth: false) key equals: 2 ].
+	self
+		assert: ((PVProjectedLetters camera: camera placements: { near } extent: extent)
+				 visibleHitAt: 0 @ 0
+				 testingDepth: true)
+		equals: nil
 ]
 
 { #category : 'tests - letter F' }

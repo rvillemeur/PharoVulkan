@@ -95,3 +95,12 @@ PVLetterCircleDrawing >> recordDrawInto: aCommandBuffer layout: aPipelineLayout 
 
 	aCommandBuffer draw: self vertexCount instances: self class letterCount
 ]
+
+{ #category : 'recording' }
+PVLetterCircleDrawing >> writeFrameInto: someDescriptors atTurn: radians aspectRatio: aRatio [
+	"What moves in a frame: the camera's matrix and the floats of the letters."
+
+	someDescriptors
+		writeCamera: (self cameraAtTurn: radians aspectRatio: aRatio);
+		writePlacements: (self placementsAtTurn: radians)
+]

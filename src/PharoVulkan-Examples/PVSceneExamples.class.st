@@ -150,6 +150,25 @@ PVSceneExamples class >> renderedColouredFOnThisMachine [
 ]
 
 { #category : 'examples' }
+PVSceneExamples class >> renderedLetterCircleOnThisMachine [
+	"One click: five lit letters on a circle, drawn once into an image of its own on whatever
+	 device this machine offers, every Vulkan object released before the scene is handed back.
+	 The Expected versus measured tab holds the letters to their places, their light and the
+	 order in which they hide one another."
+
+	<sampleInstance>
+	| context scene |
+	context := VkContext offscreenGraphicsContext.
+	^ [
+	  scene := PVOffscreenLetterCircleScene
+		           on: context
+		           extent: PVOffscreenLetterCircleScene exampleExtent.
+	  scene renderOnce.
+	  scene destroy.
+	  scene ] ensure: [ context destroy ]
+]
+
+{ #category : 'examples' }
 PVSceneExamples class >> renderedLitFOnThisMachine [
 	"One click: the letter F under one light, drawn once into an image of its own on whatever
 	 device this machine offers, every Vulkan object released before the scene is handed back.
