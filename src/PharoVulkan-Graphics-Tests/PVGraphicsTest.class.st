@@ -2428,6 +2428,20 @@ PVGraphicsTest >> testTheFacesOfTheSolidFAreToldApartAtAGlance [
 ]
 
 { #category : 'tests - lit F' }
+PVGraphicsTest >> testTheFrontIsStillSeenWhereItIsTurnedAwayFromTheLight [
+	"The turn away from the light is worth a render only because the front still faces the viewer
+	 there: its rule is the first, and holds it to a fifth of its colour."
+
+	| scene rule |
+	scene := PVOffscreenLitFScene new.
+	scene turn: PVOffscreenLitFScene turnAwayFromTheLight.
+	rule := (scene
+		         predictedRulesOn: PVOffscreenLitFScene exampleExtent
+		         testingDepth: true) first.
+	self assert: (rule holdsFor: #( 46 10 12 255 ))
+]
+
+{ #category : 'tests - lit F' }
 PVGraphicsTest >> testTheFrontOfTheLetterBrightensAndDarkensAsItTurns [
 	"Seen square on the front shows 0.84 of its colour. Turned to face the light it shows all of
 	 it, and turned past sixty degrees the other way it keeps the ambient part alone, although a
